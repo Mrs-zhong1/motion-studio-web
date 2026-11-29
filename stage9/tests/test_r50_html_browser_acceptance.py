@@ -45,6 +45,7 @@ def capture(page, template, viewport, moment):
         "file": path.name, "bytes": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "viewport": viewport, "template": template, "moment": moment,
+        "scrollY": round(page.evaluate("window.scrollY"), 1),
     })
 
 try:
@@ -371,15 +372,53 @@ try:
                     template, viewport, "horizontal overflow", geometry
                 )
 
+                rail = page.locator(".r14-story-rail")
+                rail.wait_for(state="visible", timeout=10000)
+                rail_audit = rail.evaluate("""el => {
+                    const rect = el.getBoundingClientRect();
+                    const list = el.querySelector(".r14-rail-chapters");
+                    const buttons = Array.from(el.querySelectorAll("button"));
+                    return {
+                        rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height},
+                        position: getComputedStyle(el).position,
+                        flexDirection: getComputedStyle(el).flexDirection,
+                        listFlexDirection: list ? getComputedStyle(list).flexDirection : null,
+                        trackDisplay: getComputedStyle(el.querySelector(".r14-rail-track")).display,
+                        buttonCount: buttons.length,
+                        buttonHeights: buttons.map(button => Math.round(button.getBoundingClientRect().height))
+                    };
+                }""")
+                assert rail_audit["buttonCount"] == 5, (
+                    template, viewport, "chapter rail must expose five chapter buttons", rail_audit
+                )
+                if viewport == "mobile":
+                    assert rail_audit["listFlexDirection"] == "row", (
+                        template, "mobile chapter rail must be horizontal", rail_audit
+                    )
+                    assert rail_audit["rect"]["y"] >= height - 100, (
+                        template, "mobile chapter rail must sit at the bottom edge", rail_audit
+                    )
+                    assert rail_audit["rect"]["x"] >= 0 and rail_audit["rect"]["x"] + rail_audit["rect"]["width"] <= width + 1, (
+                        template, "mobile chapter rail must stay inside the viewport", rail_audit
+                    )
+                    assert min(rail_audit["buttonHeights"]) >= 44, (
+                        template, "mobile chapter controls must have 44px targets", rail_audit
+                    )
+                template_result.setdefault("chapterRail", {})[viewport] = rail_audit
+
+                page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+                page.wait_for_timeout(120)
+                opening_scroll_y = page.evaluate("Math.round(window.scrollY)")
+                assert opening_scroll_y <= 1, (
+                    template, "opening screenshot must be captured at page top", opening_scroll_y
+                )
+
                 if template == "agency":
                     index = page.locator(".r43-agency-index")
                     index.wait_for(state="visible", timeout=10000)
                     buttons = index.locator("button")
                     count = buttons.count()
                     assert count >= 4, f"Agency project index too small: {count}"
-                    page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
-                    page.wait_for_timeout(100)
-                    assert page.evaluate("scrollY") <= 1, "Agency opening capture did not reset to page top"
                     first_section = page.locator(".page .section").nth(0).bounding_box()
                     second_section = page.locator(".page .section").nth(1).bounding_box()
                     index_box = index.bounding_box()

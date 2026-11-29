@@ -150,3 +150,15 @@ The following defects were observed in the actual exported HTML on base SHA b9e7
 - On base SHA b9e73693c4ab538f657282149679c797d7f875df, the one-shot run completed R47 save/reopen/export parity and product E2E successfully in Chromium, Firefox and WebKit across all eight templates; R48 was PASS_CANDIDATE_ONLY.
 - R50 exported-page screenshots were Chromium-only. The three-engine R47 result is a separate functional/round-trip gate, not a claim that Agency/SaaS visuals passed in all three engines.
 - The new R56.3 commit must rerun the build, R43–R46 contracts, R50 actual exports, R52/R53 validators and all three R47/E2E browser engines. Human visual approval, legal review, physical-device testing and live deployment remain separate gates.
+
+
+## 2026-11-29 exported-page audit corrections
+
+The review archive for candidate SHA `844026ba40e121dd2213696599dd9f62787c29d6` was inspected as actual screenshots and machine-readable reports. It exposed two evidence/product issues that were not obvious from a successful browser test:
+
+- **Mobile chapter rail:** the exported `.r14-story-rail` was a fixed vertical rail on the right edge at 390px. The archived Agency/SaaS mobile opening screenshots show it covering part of the visual canvas. The export CSS is being changed to a horizontal bottom pill with five 44px controls, safe-area spacing and additional body bottom padding; the R50 test now checks position, viewport bounds, orientation and target size.
+- **SaaS opening screenshot:** the R50 harness scrolls each iframe into view to capture chapter evidence. It reset to page top only in the Agency branch, so the files named `saas-*-opening.png` actually showed the last chapter (05/05). This is a capture-harness defect, not a SaaS runtime failure. The harness now resets to scrollY=0 and asserts it for both templates before taking either opening screenshot; the scroll position is recorded in the report.
+- **Cross-browser report stamping:** the raw R47 and E2E Firefox/WebKit JSON reports from candidate 844 have `pass: true`, but the workflow did not stamp their candidate SHA and the consolidated report reads a missing `status` field. As a result, the top-level report incorrectly says NOT_RUN/NOT_AVAILABLE even though the job steps completed successfully. The workflow now stamps all four Firefox/WebKit reports, and the stamp/archive scripts infer PASS/FAIL from the explicit boolean when a status field is absent.
+- **R53 per-file audit:** the existing validator already checked all 33 files, hashes, decoded dimensions and procedural source hashes, but its report exposed only the aggregate HOLD and page-reference list. It now emits per-slot expected/actual SHA-256, dimensions, decode result, source-code hash match, live-manifest reference and separate integrity/approval statuses. This keeps the 33 originals review-only while making file integrity auditable.
+
+The prior candidate report remains valid only for SHA `844026ba40e121dd2213696599dd9f62787c29d6`; these fixes require a fresh exact-SHA run. Human visual approval remains separate.

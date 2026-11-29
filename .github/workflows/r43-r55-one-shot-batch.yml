@@ -286,6 +286,7 @@ jobs:
         run: |
           mkdir -p ../batch-report
           python tests/test_r47_roundtrip_parity.py
+          python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
           cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_firefox.json
       - name: Firefox product journey E2E
         id: e2e_firefox
@@ -296,6 +297,7 @@ jobs:
         run: |
           mkdir -p ../batch-report
           python tests/test_web_product_e2e.py
+          python ../release/stamp_candidate_sha.py --file WEB_PRODUCT_E2E_RESULT_firefox.json
           cp WEB_PRODUCT_E2E_RESULT_firefox.json ../batch-report/E2E_firefox.json
       - name: R47 WebKit save/reopen/export parity
         id: r47_webkit
@@ -306,6 +308,7 @@ jobs:
         run: |
           mkdir -p ../batch-report
           python tests/test_r47_roundtrip_parity.py
+          python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
           cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_webkit.json
       - name: WebKit product journey E2E
         id: e2e_webkit
@@ -316,6 +319,7 @@ jobs:
         run: |
           mkdir -p ../batch-report
           python tests/test_web_product_e2e.py
+          python ../release/stamp_candidate_sha.py --file WEB_PRODUCT_E2E_RESULT_webkit.json
           cp WEB_PRODUCT_E2E_RESULT_webkit.json ../batch-report/E2E_webkit.json
       - name: Generate one consolidated result and human-action list
         id: consolidate

@@ -57,6 +57,100 @@ def audit_page_references(rows, manifest_path):
   "status":"PASS" if available and referenced==len(rows) else "HOLD"
  }
 
+def audit_asset_integrity(rows, asset_root, page_reference_audit):
+    """Expose per-file integrity separately from human approval and live-page use."""
+    references = {
+        item.get("slotId"): bool(item.get("referencedByLiveExportManifest"))
+        for item in page_reference_audit.get("items", [])
+    }
+    items = []
+    for row in rows:
+        slot = row.get("slotId", "")
+        filename = row.get("file", "")
+        path = asset_root / filename if filename and Path(filename).name == filename else None
+        errors = []
+        exists = bool(path and path.is_file())
+        actual_sha = None
+        actual_dims = None
+        decoded = False
+        file_bytes = None
+        if not exists:
+            errors.append("asset_file_missing_or_unsafe")
+        else:
+            raw = path.read_bytes()
+            file_bytes = len(raw)
+            actual_sha = hashlib.sha256(raw).hexdigest()
+            if actual_sha != row.get("sha256"):
+                errors.append("asset_sha256_mismatch")
+            declared_dims = row.get("nativeDimensions")
+            if not valid_dimensions(declared_dims):
+                errors.append("declared_dimensions_invalid")
+            try:
+                if path.suffix.lower() == ".svg":
+                    actual_dims = list(validate_svg(path))
+                else:
+                    with Image.open(path) as image:
+                        image.load()
+                        actual_dims = list(image.size)
+                decoded = True
+                if actual_dims != declared_dims:
+                    errors.append("decoded_dimensions_mismatch")
+            except (OSError, ValueError, ET.ParseError, UnidentifiedImageError) as exc:
+                errors.append("asset_decode_failed:" + str(exc))
+        source_path = None
+        source_actual_sha = None
+        source_matches = None
+        if row.get("mediaClass") == "procedural":
+            source_name = row.get("sourceCodePath", "")
+            source_path = Path(source_name) if source_name else None
+            if not source_path or not source_path.is_file():
+                errors.append("procedural_source_missing")
+            else:
+                source_actual_sha = hashlib.sha256(source_path.read_bytes()).hexdigest()
+                source_matches = source_actual_sha == row.get("sourceCodeSha256")
+                if not source_matches:
+                    errors.append("procedural_source_sha256_mismatch")
+        approval_ok = (
+            row.get("humanVisualApproval") is True
+            and row.get("productionEligible") is True
+            and row.get("reviewStatus") == "APPROVED"
+        )
+        items.append({
+            "slotId": slot,
+            "template": row.get("template"),
+            "chapter": row.get("chapter"),
+            "file": filename,
+            "exists": exists,
+            "bytes": file_bytes,
+            "expectedSha256": row.get("sha256"),
+            "actualSha256": actual_sha,
+            "sha256Matches": bool(actual_sha and actual_sha == row.get("sha256")),
+            "declaredDimensions": row.get("nativeDimensions"),
+            "actualDimensions": actual_dims,
+            "decoded": decoded,
+            "sourceCodePath": str(source_path) if source_path else None,
+            "sourceCodeSha256": row.get("sourceCodeSha256"),
+            "actualSourceCodeSha256": source_actual_sha,
+            "sourceCodeSha256Matches": source_matches,
+            "referencedByLiveExportManifest": references.get(slot, False),
+            "humanVisualApproval": row.get("humanVisualApproval") is True,
+            "reviewStatus": row.get("reviewStatus"),
+            "productionEligible": row.get("productionEligible") is True,
+            "integrityStatus": "PASS" if not errors else "FAIL",
+            "approvalStatus": "PASS" if approval_ok else "HOLD",
+            "integrityErrors": errors,
+        })
+    passed = sum(1 for item in items if item["integrityStatus"] == "PASS")
+    failed = len(items) - passed
+    return {
+        "expected": len(rows),
+        "passed": passed,
+        "failed": failed,
+        "status": "PASS" if len(rows) == 33 and failed == 0 else "FAIL",
+        "items": items,
+    }
+
+
 def main():
  ap=argparse.ArgumentParser()
  ap.add_argument("--register",type=Path,default=Path("release/R53_PRODUCTION_ASSET_REGISTER.json"))
@@ -66,6 +160,7 @@ def main():
  a=ap.parse_args(); doc=json.loads(a.register.read_text()); rows=doc.get("assets",[])
  errors=[]; accepted=[]; seen=set()
  page_reference_audit=audit_page_references(rows,a.asset_root/"manifest.json")
+ asset_integrity=audit_asset_integrity(rows,a.asset_root,page_reference_audit)
  for item in page_reference_audit["items"]:
   if not item["referencedByLiveExportManifest"]:
    errors.append(f"{item.get('slotId','')}: candidate file is not referenced by the live 39-chapter export manifest; remains review-only")
@@ -127,7 +222,11 @@ def main():
   if approval_ok: accepted.append(slot)
  missing=expected-seen
  if missing: errors.append(f"missing slots: {sorted(missing)}")
- report={"candidateSha":os.environ.get("MOTION_CANDIDATE_SHA"),"expected":33,"accepted":len(accepted),"acceptedSlots":accepted,"pageReferenceAudit":page_reference_audit,"errors":errors,"status":"PASS" if not errors and len(accepted)==33 and page_reference_audit["status"]=="PASS" else "HOLD"}
+ report={"candidateSha":os.environ.get("MOTION_CANDIDATE_SHA"),"expected":33,"accepted":len(accepted),"acceptedSlots":accepted,
+         "assetIntegrity":asset_integrity,
+         "humanApproval":{"approved":sum(1 for item in rows if item.get("humanVisualApproval") is True and item.get("productionEligible") is True and item.get("reviewStatus")=="APPROVED"),
+                          "held":sum(1 for item in rows if not (item.get("humanVisualApproval") is True and item.get("productionEligible") is True and item.get("reviewStatus")=="APPROVED"))},
+         "pageReferenceAudit":page_reference_audit,"errors":errors,"status":"PASS" if not errors and len(accepted)==33 and page_reference_audit["status"]=="PASS" else "HOLD"}
  print(json.dumps(report,indent=2))
  if a.report: a.report.write_text(json.dumps(report,indent=2)+"\n")
  if a.require_release and report["status"]!="PASS": raise SystemExit(1)

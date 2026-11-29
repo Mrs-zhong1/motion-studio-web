@@ -66,15 +66,22 @@ def main():
     else:missing.append(str(r56path))
     image(a.batch_dir/"R52_REVIEW_CONTACT_SHEET.png",Path("review-sheets/R52_REVIEW_CONTACT_SHEET.png"))
     image(a.batch_dir/"R53_REVIEW_CONTACT_SHEET.png",Path("review-sheets/R53_REVIEW_CONTACT_SHEET.png"))
-    def status(d):return d.get("status","NOT_AVAILABLE") if isinstance(d,dict) else "NOT_AVAILABLE"
+    def status(d):
+        if not isinstance(d,dict): return "NOT_AVAILABLE"
+        if d.get("status"): return str(d["status"])
+        if d.get("pass") is True: return "PASS"
+        if d.get("pass") is False or d.get("errors"): return "FAIL"
+        return "NOT_AVAILABLE"
     def count(d,k,default=0):return d.get(k,default) if isinstance(d,dict) else default
     page=r53.get("pageReferenceAudit",{}) if isinstance(r53,dict) else {}
     r47={b:status(load(a.batch_dir/f"R47_{b}.json")) for b in ("chromium","firefox","webkit")}
     e2e={b:status(load(a.batch_dir/f"E2E_{b}.json")) for b in ("chromium","firefox","webkit")}
+    integrity=r53.get("assetIntegrity",{}) if isinstance(r53,dict) else {}
     summary={"testedSha":a.tested_sha,"overall":"HOLD","R50":status(r50),"R56":status(r56),
       "R52":{"status":status(r52),"accepted":count(r52,"accepted"),"expected":count(r52,"expected",15)},
       "R53":{"status":status(r53),"accepted":count(r53,"accepted"),"expected":count(r53,"expected",33),
-             "referenced":count(page,"referenced"),"unreferenced":count(page,"unreferenced")},
+             "referenced":count(page,"referenced"),"unreferenced":count(page,"unreferenced"),
+             "fileIntegrity":{"status":status(integrity),"passed":count(integrity,"passed"),"failed":count(integrity,"failed"),"expected":count(integrity,"expected",33)}},
       "R47":r47,"E2E":e2e,"R48":status(r48),"R54":"HOLD_REAL_DEVICE_REQUIRED",
       "R55":"HOLD_DEPLOYMENT_NOT_AUTHORIZED","humanVisualApproval":False,"rightsApproval":False,
       "productionEligible":False,"missingEvidenceFiles":sorted(set(missing))}
@@ -82,7 +89,7 @@ def main():
       "Overall HOLD. This is a review archive, not visual, legal, device, merge or production approval.","",
       "| Gate | Result |","|---|---|",f"| R50 | {summary['R50']} |",f"| R56 | {summary['R56']} |",
       f"| R52 | {summary['R52']['status']} — {summary['R52']['accepted']}/{summary['R52']['expected']} accepted |",
-      f"| R53 | {summary['R53']['status']} — {summary['R53']['accepted']}/{summary['R53']['expected']} accepted; {summary['R53']['referenced']}/{summary['R53']['expected']} referenced |",
+      f"| R53 | {summary['R53']['status']} — files {summary['R53']['fileIntegrity']['passed']}/{summary['R53']['fileIntegrity']['expected']} intact; {summary['R53']['referenced']}/{summary['R53']['expected']} referenced; {summary['R53']['accepted']}/{summary['R53']['expected']} approved |",
       f"| R47 | {json.dumps(r47,sort_keys=True)} |",f"| E2E | {json.dumps(e2e,sort_keys=True)} |",
       f"| R48 | {status(r48)} |","| R54 | HOLD — physical device evidence required |",
       "| R55 | HOLD — no production deployment authorized |","","## Reports",

@@ -1,4 +1,4 @@
-# R56.1 — Reference register (verified 2026-11-28)
+# R56.1 — Reference register (latest live revalidation 2026-11-29; prior snapshot 2026-11-28)
 
 Branch: design/r43-immersive-template-system  
 Research baseline: PR #4 head b9e73693c4ab538f657282149679c797d7f875df (pre-R56.3 product correction baseline)  
@@ -15,7 +15,7 @@ Purpose: record real, inspectable references for visual and interaction study. T
 
 | Reference | URL | Observed mechanism / useful lesson | Mobile / complexity | Rights disposition |
 |---|---|---|---|---|
-| Pear | https://pear.no/ | Strong commercial positioning in the first screen; revenue-share offer, clear qualification, proof/measurement explanation, and service narrative. Useful for turning an agency story into a differentiated business proposition rather than a generic studio slogan. | Content-first page; medium | Reference only. Site copy, visual assets and implementation are not cleared for reuse. |
+| Pear | https://pear.no/ | Not a conventional creative portfolio: a performance-growth partner that funds strategy/software/content/link building and charges an agreed share of incremental revenue above a measured baseline. Useful for proposition, attribution, qualification and proof ordering—not Agency case-study art direction. | Content-first page; medium | Reference only. Site copy, visual assets and implementation are not cleared for reuse. |
 | Grande Charte | https://grandecharte.co/en | B2B agency hierarchy: positioning, capability groups, latest case studies, proof, collaboration model, and contact. Useful for case-study order and clear service taxonomy. | Responsive content layout; low–medium | Legal notice states site elements are protected and reproduction/exploitation requires authorization. No reuse. |
 | Locomotive — Work | https://locomotive.ca/en/work | A filterable project archive with category counts, client context, concise case summaries and direct case-study paths. Useful for the Agency project index and case navigation. | Responsive project grid; medium | Reference only; no source/asset license verified. |
 | Noomo — Work | https://noomoagency.com/work | Case-led portfolio that tags projects by medium (3D, storytelling, SaaS, WebGL, brand activation) and ties each to a business/brand outcome. Useful for varied case-card metadata and immersive case narratives. | Responsive case archive; medium–high | Reference only; client marks and case imagery remain third-party/protected. |
@@ -83,3 +83,31 @@ The following pages were opened and inspected on 2026-11-28. These notes describ
 ## Evidence limitations
 
 This is a public-page content/interaction inspection record, not a complete device lab. Live motion and all interactive states still require human browser review. Mobile screenshot capture is automated evidence, not physical-device acceptance. A reference's current appearance may change; use the exact capture date and screenshot hashes from the R50/R56 artifact.
+
+
+## 2026-11-29 live revalidation
+
+The public pages were reopened on 2026-11-29. This is a fresh content/structure check, not a license grant or a substitute for the exact-SHA browser captures archived with the candidate.
+
+### Three.js project index
+
+- [Three.js Project Index](https://threejs.cc/en/catalog/) currently reports **1,173 projects**. The visible taxonomy is Physics (104), Visual art (404), Science (74), RPG (58), Racing (117), Sim (38), Action (103), Sites (65), Map (29), Tools (52), Showcase (49), Puzzle (60), and Multiplayer (20).
+- The Sites category currently lists **Noomo Storytelling**, **Noomo — Immersive Showcase**, **Locomotive Agency Website**, **Bruno Simon Portfolio**, and **Active Theory** among its entries. This confirms the catalog's value as a discovery index; it does not make the listed projects downloadable templates or grant any underlying asset/code rights.
+- The 2026-11-28 snapshot recorded 1,172 projects. The one-project change is normal catalog churn; counts are not a product requirement and should never be hard-coded into the app.
+
+### Pear — commercial proposition comparator, not Agency art direction
+
+- [Pear](https://pear.no/) currently states that it charges no upfront or hourly fee and takes an agreed share of revenue growth above a jointly measured baseline. It describes financing strategy, software, content and link-building work, shared attribution through analytics/order/booking data, and explicit qualification of partner fit.
+- The transferable lesson is the information order: proposition → measurement/baseline → work scope → qualification → application. Do not copy its revenue-share model, language, visual assets or site implementation into Motion Studio.
+- Classification is corrected: Pear is a commercial growth-partner reference, not a creative-agency portfolio benchmark.
+
+### Grande Charte — agency hierarchy and rights boundary
+
+- [Grande Charte Digital](https://grandecharte.co/en) currently presents an 8+ years positioning statement, B2B web/e-commerce/mobile capabilities, a featured BI Newvision case, client proof, four service groups (UI/UX, Development, Digital Marketing, Content Production), case studies and a direct project-contact path.
+- Its [legal notice](https://grandecharte.co/en/legal-notice) says texts, photographs, illustrations, videos, graphics, logos, trademarks, interfaces, navigation, site structure, developments and source code are protected; reproduction, modification, extraction or exploitation without prior authorization is prohibited. Treat the site as hierarchy/positioning inspiration only. Do not copy its client marks, media, copy, code or page composition.
+
+### R56 transfer decisions
+
+- Agency: use the project archive / case-story pattern from Locomotive and Noomo, the clear B2B service and proof hierarchy from Grande Charte, and progressive 3D interaction principles from Bruno Simon/Three.js examples. Keep Pear only as a proposition/measurement comparator.
+- SaaS: use the self-paced step/progress and in-context product demonstration patterns from Vercel and Framer, plus the Noomo Salesforce case as an example of explaining a complex platform through a guided narrative.
+- All curated sources remain **reference-only**. Every exact asset, font, dependency, model, texture or source repository requires its own rights review before reuse.
