@@ -1,4 +1,249 @@
-.length<=2)return;frames.splice(l._selectedFrame,1);l._selectedFrame=Math.max(0,l._selectedFrame-1);renderLayerProps();refreshOverlays();saveDraft()};
+umber(input.value);
+    const output=document.getElementById('cam3dOut_'+key);if(output)output.textContent=input.value;saveDraft();window.stage11NotifyCamera?.(s);
+  });
+  document.getElementById('stage10CameraReset').onclick=()=>{s.camera3d=normStage10Camera(null);renderProps();saveDraft()};
+  const preview=()=>{const frame=document.getElementById('stage10PreviewFrame');if(frame)frame.srcdoc=exportDocument()};
+  document.getElementById('stage10CameraPreview').onclick=()=>{const wrap=document.getElementById('stage10PreviewWrap');wrap.style.display=wrap.style.display==='none'?'block':'none';if(wrap.style.display==='block')preview()};
+  document.getElementById('stage10PreviewRefresh').onclick=preview;
+ }
+ if(s.id==='offline-glb-scene'){
+   const panel=document.createElement('section');
+   panel.id='stage11CameraPanel';panel.className='camera-path';
+   p.appendChild(panel);
+   const labels={x:'X 水平偏移',y:'Y 垂直偏移',z:'Z 距离',yaw:'Yaw 偏航',pitch:'Pitch 俯仰',roll:'Roll 翻滚',fov:'FOV 焦距视角'};
+   const limits={x:[-4,4,.1],y:[-4,4,.1],z:[2,12,.1],yaw:[-120,120,1],pitch:[-80,80,1],roll:[-90,90,1],fov:[22,90,1]};
+   if(!Array.isArray(s.cameraPath11))s.cameraPath11=[];
+   let selected=0,drag=null;
+   function ensure(){
+     if(s.cameraPath11.length<2){
+       const base=normStage10Camera(s.camera3d);
+       const chapters=project.sections.filter(x=>x.id==='offline-glb-scene'&&x.glb);
+       const chapterIndex=chapters.findIndex(x=>x.uid===s.uid);
+       const dest=normStage10Camera(chapters[chapterIndex+1]?.camera3d||s.camera3d);
+       const mid={};for(const key of Object.keys(base))mid[key]=(base[key]+dest[key])/2;
+       mid.x=Math.max(-4,Math.min(4,mid.x+.8));
+       s.cameraPath11=[{...base,at:0,tension:0},{...mid,at:50,tension:0},{...dest,at:100,tension:0}];
+     }
+   }
+   function notify(){
+     saveDraft();
+     const frame=document.getElementById('stage10PreviewFrame');
+     if(frame?.contentWindow&&frame.srcdoc)frame.contentWindow.postMessage({
+       type:'motion-stage11-camera-patch',uid:s.uid,path:s.cameraPath11,camera3d:s.camera3d
+     },'*');
+   }
+   window.stage11NotifyCamera=notify;
+   function plot(){
+     const path=s.cameraPath11;if(path.length<2)return '';
+     const px=k=>16+k.at*3.06,py=k=>110-(k.x+4)*11;
+     const line=path.map((k,i)=>(i?'L':'M')+px(k).toFixed(2)+' '+py(k).toFixed(2)).join(' ');
+     return '<svg id="stage11Track" viewBox="0 0 340 132" style="width:100%;height:140px;touch-action:none;border:1px solid #586a77;border-radius:8px;background:#142431" role="img" aria-label="3D 镜头轨迹：横轴为滚动时间，纵轴为镜头 X 偏移">'
+      +'<path d="M16 66H322" stroke="#456075" stroke-dasharray="3 5"/><path d="'+line+'" fill="none" stroke="#d5ef96" stroke-width="2.5"/>'
+      +path.map((k,i)=>'<circle data-keypoint="'+i+'" cx="'+px(k)+'" cy="'+py(k)+'" r="'+(i===selected?8:6)+'" fill="'+(i===selected?'#d9ef9a':'#80c4df')+'" stroke="#193142" stroke-width="2"/>').join('')+'</svg>';
+   }
+   function refresh(){
+     const path=s.cameraPath11;
+     panel.innerHTML='<h3>Stage 11 · 3D 镜头轨迹与时间轴</h3><p class="small">每章的轨迹控制从当前 GLB 到下一 GLB 的过渡，最多 8 点。拖动圆点：左右改时间（端点固定），上下改 X；选择节点编辑七项镜头参数；改动即时发送到共享 3D 预览。</p>'
+       +'<div class="selected-controls"><button type="button" id="stage11Enable">'+(path.length?'重置为三点轨迹':'启用三点轨迹')+'</button><button type="button" id="stage11Add" '+(path.length>=8?'disabled':'')+'>＋ 增加关键帧</button><button type="button" id="stage11Delete" '+(path.length<=2?'disabled':'')+'>删除选中帧</button></div>'
+       +(path.length?plot()+'<div class="field"><label>当前关键帧 <select id="stage11KeySelect">'+path.map((k,i)=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>帧 '+(i+1)+' · '+k.at.toFixed(1)+'%</option>').join('')+'</select></label></div>'
+       +'<div class="field"><label>时间点 <output id="stage11TimeOut">'+path[selected].at.toFixed(1)+'%</output></label><input id="stage11Time" type="range" min="'+(selected===0?0:path[selected-1].at+.5)+'" max="'+(selected===path.length-1?100:path[selected+1].at-.5)+'" step=".5" value="'+path[selected].at+'" '+(selected===0||selected===path.length-1?'disabled':'')+'></div>'
+       +'<div class="field"><label>曲线手柄强度（0 自然、1 平直） <output id="stage12TensionOut">'+(path[selected].tension||0)+'</output></label><input id="stage12Tension" type="range" min="0" max="1" step=".05" value="'+(path[selected].tension||0)+'"></div>'
+       +'<div id="stage13Bezier"><h4>Stage 13 · 独立贝塞尔入/出手柄</h4><p class="small">入/出手柄分别控制到达和离开此帧的空间路径。参数为相对于关键帧的 X/Y/Z 位移，修改后实时同步到共享 Three.js 场景。</p>'
+       +['handleIn','handleOut'].map(side=>'<fieldset><legend>'+(side==='handleIn'?'入手柄':'出手柄')+'</legend>'+['x','y','z'].map(axis=>'<label>'+axis.toUpperCase()+' <input type="number" step="0.1" min="-8" max="8" data-stage13-handle="'+side+'" data-axis="'+axis+'" value="'+(path[selected][side]?.[axis]??0)+'"></label>').join('')+'</fieldset>').join('')
+       +'<button type="button" id="stage13ResetHandles">清除当前帧独立手柄（恢复自动切线）</button></div>'
+       +'<div class="cp-grid">'+Object.entries(limits).map(([key,[min,max,step]])=>'<label>'+labels[key]+' <output id="stage11Value_'+key+'">'+path[selected][key]+'</output><input data-stage11-param="'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+path[selected][key]+'"></label>').join('')+'</div>'
+       :'<p class="small">尚未启用轨迹，将使用 Stage 10 的章节级镜头关键帧。</p>');
+
+     const stage12Controls=document.createElement('div');
+     stage12Controls.id='stage12ViewportControls';
+     stage12Controls.style.cssText='padding:12px;margin:12px 0;border:1px solid #536a78;border-radius:10px;background:#122333';
+     stage12Controls.innerHTML='<h3>Stage 12 · 真实 Three.js 空间轨迹视口</h3>'
+       +'<p class="small">开启后在下方共享 WebGL 预览里显示三维轨迹和球形控制点。拖动球体沿指定 X/Y/Z 轴调整空间位置，保留关键帧时间；切换前/顶/侧视图查看不同方向。</p>'
+       +'<div class="selected-controls"><button type="button" id="stage12Toggle">开启空间 Gizmo</button><button id="stage12ViewFront" type="button">前视</button><button id="stage12ViewTop" type="button">顶视</button><button id="stage12ViewSide" type="button">侧视</button></div>'
+       +'<div class="selected-controls"><button id="stage12AxisX" type="button">拖动 X</button><button id="stage12AxisY" type="button">拖动 Y</button><button id="stage12AxisZ" type="button">拖动 Z</button></div>'
+       +'<p class="small" id="stage12Status">编辑模式未开启。需要至少两个已导入的 GLB 章节，并先启用 Stage 11 轨迹。</p>';
+     panel.appendChild(stage12Controls);
+     const active=window.__motionStage12State||{enabled:false,uid:s.uid,axis:'x',view:'front'};
+     if(active.uid!==s.uid){active.enabled=false;active.uid=s.uid;}
+     window.__motionStage12State=active;
+     const status=()=>{const el=document.getElementById('stage12Status');if(el)el.textContent=active.enabled?'空间编辑已开启 · '+active.view+' · 轴 '+active.axis+' · 鼠标拖动预览中的球形轨迹节点':'空间编辑关闭；导出网页不显示辅助线';};
+     status();
+     function pushMode(){
+       const frame=document.getElementById('stage10PreviewFrame');
+       if(!frame?.srcdoc||!frame.contentWindow)return;
+       const payload={type:'motion-stage12-gizmo-mode',uid:s.uid,enabled:active.enabled,axis:active.axis,view:active.view,selected,path:s.cameraPath11};
+       let tries=0;
+       const send=()=>{
+         if(!frame.contentWindow||!active.enabled)return;
+         try{
+           if(frame.contentWindow.__motionStage12Gizmo){frame.contentWindow.postMessage(payload,'*');return}
+         }catch(err){}
+         if(++tries<80)setTimeout(send,100);
+       };
+       if(!active.enabled){frame.contentWindow.postMessage(payload,'*');return}
+       send();
+     }
+     window.__motionStage12Current={
+       uid:s.uid,
+       receive:(msg,event)=>{
+         const frame=document.getElementById('stage10PreviewFrame');
+         if(!frame||event.source!==frame.contentWindow||msg.uid!==s.uid)return;
+         if(!Array.isArray(msg.path))return;
+         const validated=normStage11Path(msg.path);
+         if(validated.length<2)return;
+         s.cameraPath11=validated;
+         selected=Math.max(0,Math.min(validated.length-1,Number(msg.index)||0));
+         saveDraft();refresh();
+       }
+     };
+     if(!window.__motionStage12MessageInstalled){
+       window.__motionStage12MessageInstalled=true;
+       window.addEventListener('message',event=>{
+         if(event.data?.type!=='motion-stage12-gizmo-change')return;
+         window.__motionStage12Current?.receive(event.data,event);
+       });
+     }
+     panel.querySelector('#stage12Toggle').onclick=()=>{
+       if(s.cameraPath11.length<2){status();return}
+       active.enabled=!active.enabled;
+       const wrap=document.getElementById('stage10PreviewWrap');
+       if(active.enabled&&wrap?.style.display==='none')document.getElementById('stage10CameraPreview')?.click();
+       panel.querySelector('#stage12Toggle').textContent=active.enabled?'关闭空间 Gizmo':'开启空间 Gizmo';
+       status();pushMode();
+     };
+     panel.querySelector('#stage12Toggle').textContent=active.enabled?'关闭空间 Gizmo':'开启空间 Gizmo';
+     for(const view of ['Front','Top','Side']){
+       panel.querySelector('#stage12View'+view).onclick=()=>{active.view=view.toLowerCase();status();pushMode();};
+     }
+     for(const axis of ['X','Y','Z']){
+       panel.querySelector('#stage12Axis'+axis).onclick=()=>{active.axis=axis.toLowerCase();status();pushMode();};
+     }
+ 
+     panel.querySelector('#stage11Enable').onclick=()=>{s.cameraPath11=[];ensure();selected=1;refresh();notify()};
+     panel.querySelector('#stage11Add').onclick=()=>{
+       ensure();if(s.cameraPath11.length>=8)return;
+       const path=s.cameraPath11;let index=Math.max(1,Math.min(selected,path.length-2));
+       // Pick widest time gap to guarantee a distinct insertion.
+       let width=-1;for(let j=0;j<path.length-1;j++){const gap=path[j+1].at-path[j].at;if(gap>width){width=gap;index=j;}}
+       const left=path[index],right=path[index+1],v={};
+       for(const k of Object.keys(limits))v[k]=(left[k]+right[k])/2;
+       v.at=(left.at+right.at)/2;v.tension=((Number(left.tension)||0)+(Number(right.tension)||0))/2;path.splice(index+1,0,v);selected=index+1;refresh();notify();
+     };
+     panel.querySelector('#stage11Delete').onclick=()=>{
+       if(s.cameraPath11.length<=2||selected===0||selected===s.cameraPath11.length-1)return;
+       s.cameraPath11.splice(selected,1);selected=Math.max(0,selected-1);refresh();notify();
+     };
+     if(!path.length)return;
+     panel.querySelector('#stage11KeySelect').onchange=e=>{selected=Number(e.target.value);refresh()};
+     panel.querySelectorAll('[data-stage13-handle]').forEach(input=>input.onchange=()=>{
+       const side=input.dataset.stage13Handle,axis=input.dataset.axis;
+       if(!path[selected][side])path[selected][side]={};
+       path[selected][side][axis]=Math.max(-8,Math.min(8,Number(input.value)||0));
+       input.value=path[selected][side][axis];notify();
+     });
+     panel.querySelector('#stage13ResetHandles').onclick=()=>{delete path[selected].handleIn;delete path[selected].handleOut;refresh();notify()};
+     panel.querySelector('#stage12Tension').oninput=e=>{path[selected].tension=Number(e.target.value);panel.querySelector('#stage12TensionOut').textContent=e.target.value;notify();};
+     panel.querySelector('#stage11Time').oninput=e=>{
+       path[selected].at=Number(e.target.value);panel.querySelector('#stage11TimeOut').textContent=e.target.value+'%';redrawSvg();notify();
+     };
+     panel.querySelectorAll('[data-stage11-param]').forEach(el=>el.oninput=e=>{
+       const key=el.dataset.stage11Param;path[selected][key]=Number(el.value);panel.querySelector('#stage11Value_'+key).textContent=el.value;
+       redrawSvg();notify();
+     });
+     const svg=panel.querySelector('#stage11Track');
+     function redrawSvg(){if(!svg)return;const doc=new DOMParser().parseFromString(plot(),'image/svg+xml');svg.innerHTML=doc.documentElement.innerHTML;}
+     svg.onpointerdown=e=>{
+       const circle=e.target.closest('[data-keypoint]');if(!circle)return;
+       selected=Number(circle.dataset.keypoint);drag={pointerId:e.pointerId};svg.setPointerCapture(e.pointerId);
+     };
+     svg.onpointermove=e=>{
+       if(!drag)return;const bounds=svg.getBoundingClientRect(),p=s.cameraPath11[selected];
+       const x=Math.max(0,Math.min(1,((e.clientX-bounds.left)/Math.max(1,bounds.width)*340-16)/306));
+       const y=Math.max(0,Math.min(1,(e.clientY-bounds.top)/Math.max(1,bounds.height)));
+       if(selected>0&&selected<path.length-1)p.at=Math.max(path[selected-1].at+.5,Math.min(path[selected+1].at-.5,x*100));
+       p.x=Math.max(-4,Math.min(4,(110-y*132)/11-4));
+       const circles=svg.querySelectorAll('[data-keypoint]');circles.forEach((c,i)=>{c.setAttribute('cx',16+path[i].at*3.06);c.setAttribute('cy',110-(path[i].x+4)*11);});
+       redrawSvg();notify();
+     };
+     svg.onpointerup=()=>{if(drag){drag=null;refresh();}};
+     svg.onpointercancel=()=>{drag=null;refresh()};
+   }
+   refresh();
+ }
+  $('moveUp').onclick=()=>moveBy(-1);$('moveDown').onclick=()=>moveBy(1);$('duplicate').onclick=()=>{if(project.sections.length>=40){notify('每个工程最多 40 个章节');return;}const c=normSection({...s,uid:rid(),layers:s.layers.map(l=>({...l,id:rid()}))});project.sections.splice(i+1,0,c);active=c.uid;render()};$('remove').onclick=()=>{project.sections.splice(i,1);active=project.sections[Math.min(i,project.sections.length-1)]?.uid||null;render()};const bind=(id,key,map=v=>v)=>{$(id).addEventListener('input',e=>{const val=map(e.target.value);updateSection(key,val);if(id==='propSpeed')$('speedOut').textContent=val+'%';if(id==='propDepth')$('depthOut').textContent=val+'%';if(id==='propHeight')$('heightOut').textContent=val+'px'})};bind('propText','text');bind('propSpeed','speed',Number);bind('propDepth','depth',Number);bind('propAccent','accent');bind('propHeight','height',Number);$('propMotion').value=s.motion;bind('propMotion','motion');
+const sceneEl=p.querySelector('.scene-controls');sceneEl.insertAdjacentHTML('beforeend',`<div class="camera-path"><label><input type="checkbox" id="cameraAdvanced" ${s.camera.advanced?'checked':''}> 使用三点镜头路径（覆盖预设镜头）</label><p class="small">起始 0% · 中段 50% · 结束 100%；连续镜头是 CSS 透视，不是 WebGL 摄像机。</p>${s.camera.path.map((shot,j)=>`<div class="cp-row"><div class="cp-title"><strong>镜头帧 ${j+1}</strong><span>${shot.at}%</span></div><div class="cp-grid">${[['x','横移',-200,200],['y','纵移',-200,200],['zoom','缩放',50,200],['tilt','旋转',-60,60],['opacity','透明度',0,100]].map(([key,title,min,max])=>`<label>${title} <output id="cpv_${j}_${key}">${shot[key]}</output><input type="range" data-cp-index="${j}" data-cp-key="${key}" min="${min}" max="${max}" value="${shot[key]}"></label>`).join('')}</div></div>`).join('')}</div>`);
+$('cameraAdvanced').onchange=e=>{s.camera.advanced=e.target.checked;refreshOverlays();renderMultitrack();saveDraft()};sceneEl.querySelectorAll('[data-cp-key]').forEach(inp=>inp.oninput=e=>{const j=Number(inp.dataset.cpIndex),k=inp.dataset.cpKey;s.camera.path[j][k]=Number(inp.value);$('cpv_'+j+'_'+k).textContent=inp.value;refreshOverlays();renderMultitrack();saveDraft()});
+$('cameraPreset').value=s.camera.preset;$('cameraPreset').onchange=e=>{s.camera.preset=e.target.value;refreshOverlays();saveDraft()};['start','end','power'].forEach(key=>{$('cam_'+key).oninput=e=>{s.camera[key]=Number(e.target.value);$('cam_out_'+key).textContent=e.target.value;refreshOverlays();saveDraft()}});
+$('snapToggle').onclick=()=>{snapEnabled=!snapEnabled;renderProps();notify(snapEnabled?'网格吸附已开启':'网格吸附已关闭')};$('alignHorizontal').onclick=()=>alignSelected('x');$('alignVertical').onclick=()=>alignSelected('y');$('groupLayers').onclick=()=>{const s=project.sections.find(x=>x.uid===active);const ls=s.layers.filter(l=>selectedLayers.has(l.id)&&!l.locked);if(ls.length<2)return notify('请至少选择两个未锁定图层');const gid='group-'+rid();ls.forEach(l=>l.groupId=gid);render();notify('已组合 '+ls.length+' 个图层')};$('ungroupLayers').onclick=()=>{const s=project.sections.find(x=>x.uid===active);const ls=s.layers.filter(l=>selectedLayers.has(l.id));ls.forEach(l=>l.groupId='');render();notify('已解除组合')};
+$('addTitleLayer').onclick=()=>addLayer('title');$('addCaptionLayer').onclick=()=>addLayer('caption');$('addImageLayer').onclick=()=>addLayer('image');
+$('layerList').querySelectorAll('[data-select-layer]').forEach(btn=>btn.onclick=e=>selectLayer(btn.dataset.selectLayer,e.shiftKey));renderLayerProps();
+['X','Y'].forEach(axis=>{const input=$('imageFocus'+axis);input.addEventListener('input',e=>{const value=Number(e.target.value);updateSection('imageFocus'+axis,value);$('imageFocus'+axis+'Out').textContent=value+'%';});});$('propImage').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1500000){notify('图片超过 1.5 MB');return}const data=await new Promise((res,rej)=>{let r=new FileReader;r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});if(!/^data:image\/(png|jpeg|webp);base64,/.test(data)){notify('不支持的图片类型');return}updateSection('image',data);renderProps()};if($('clearImage'))$('clearImage').onclick=()=>{updateSection('image','');renderProps()};
+ if(s.id==='offline-glb-scene'){
+  const panel=document.createElement('div');panel.className='field';panel.innerHTML='<label for="stage9GlbInput">上传本地 GLB（最多 4 MB）</label><input type="file" accept=".glb,model/gltf-binary" id="stage9GlbInput"><p class="small">模型作为 Base64 直接写入工程 JSON 和最终离线 HTML；支持 GLB 2.0 的 PBR、纹理、骨骼与 Morph 动画基础示例；云端软件 WebGL 已测，实机 Safari / GPU 尚未验收。</p><p id="stage9ModelInfo" class="small"></p><button id="stage9ClearModel" type="button">移除模型，恢复示例</button>';
+  p.append(panel);$('stage9ModelInfo').textContent=s.glb?'已内嵌模型 · '+Math.round(s.glb.length*.75/1024)+' KB':'尚未导入 · 显示示例立方体';
+  $('stage9ClearModel').onclick=()=>{s.glb='';const fr=document.querySelector(`.section[data-uid="${s.uid}"] iframe`);if(fr)fr.srcdoc=frameMarkup(getItem(s),s);saveDraft();renderProps()};
+  $('stage9GlbInput').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{
+   if(file.size>4*1024*1024)throw Error('单个模型请控制在 4 MB 以内');const buf=await file.arrayBuffer(),v=new DataView(buf);
+   if(v.byteLength<28||v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==v.byteLength)throw Error('不是有效 GLB 2.0 文件');
+   const bytes=new Uint8Array(buf);
+   const jsonLength=v.getUint32(12,true),jsonChunkType=v.getUint32(16,true);
+   if(jsonChunkType!==0x4e4f534a||jsonLength<2||20+jsonLength>v.byteLength)throw Error('GLB JSON 分块无效');
+   let doc;
+   try{doc=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(20,20+jsonLength)))}catch{throw Error('GLB JSON 无法解析')}
+   if(doc.asset?.version!=='2.0'||!Array.isArray(doc.meshes))throw Error('GLB 结构缺失或版本不兼容');
+   if([...(doc.buffers||[]),...(doc.images||[])].some(x=>typeof x.uri==='string' && !x.uri.startsWith('data:')))throw Error('离线模式不支持引用外部文件');
+   const unsupported=(doc.extensionsRequired||[]).filter(x=>['KHR_draco_mesh_compression','KHR_texture_basisu'].includes(x));
+   if(unsupported.length)throw Error('此离线版本缺少压缩解码器：'+unsupported.join('、')+'；请先导出普通 GLB');
+   if(doc.extensionsRequired?.includes('EXT_meshopt_compression')){
+     const views=(doc.bufferViews||[]).filter(v=>v.extensions?.EXT_meshopt_compression);
+     if(!views.length||views.some(v=>{
+       const e=v.extensions.EXT_meshopt_compression;
+       return !Number.isInteger(e.count)||e.count<1||!Number.isInteger(e.byteStride)||e.byteStride<1
+         ||!Number.isInteger(e.byteOffset)||e.byteOffset<0||!Number.isInteger(e.byteLength)||e.byteLength<1
+         ||!['ATTRIBUTES','TRIANGLES','INDICES'].includes(e.mode)
+         ||!Number.isInteger(e.buffer)||!doc.buffers?.[e.buffer];
+     }))throw Error('meshopt 压缩元数据无效');
+   }
+   if(doc.extensionsRequired?.some(x=>!['EXT_meshopt_compression','KHR_materials_unlit','KHR_materials_clearcoat','KHR_materials_transmission','KHR_materials_ior','KHR_materials_sheen','KHR_materials_specular','KHR_materials_emissive_strength','KHR_texture_transform','KHR_lights_punctual'].includes(x)))throw Error('GLB 包含未验证的必需扩展，请先转换为普通 GLB');
+   let raw='';for(let j=0;j<bytes.length;j+=32768)raw+=String.fromCharCode(...bytes.subarray(j,j+32768));
+   s.glb=btoa(raw);const fr=document.querySelector(`.section[data-uid="${s.uid}"] iframe`);if(fr)fr.srcdoc=frameMarkup(getItem(s),s);saveDraft();renderProps();notify('GLB 已加入章节并将内嵌导出');
+  }catch(err){notify('GLB 导入失败：'+err.message);}};
+ }
+}
+let previewComponentId=null;
+function componentPreviewDocument(id){
+ const meta=registry.find(c=>c.id===id);
+ if(!meta)return '';
+ return frameMarkup(meta,normSection({id:meta.id,text:meta.defaultText,speed:100,depth:65,accent:'#d9ff67'}));
+}
+function openComponentPreview(id){
+ const meta=registry.find(c=>c.id===id);
+ if(!meta)return;
+ previewComponentId=id;
+ $('componentPreviewTitle').textContent=meta.title;
+ $('componentPreview').hidden=false;
+ $('componentPreviewFrame').srcdoc=componentPreviewDocument(id);
+}
+function closeComponentPreview(){
+ $('componentPreview').hidden=true;
+ $('componentPreviewFrame').removeAttribute('srcdoc');
+ previewComponentId=null;
+}
+$('componentPreviewClose').onclick=closeComponentPreview;
+$('componentPreviewReplay').onclick=()=>{if(previewComponentId)$('componentPreviewFrame').srcdoc=componentPreviewDocument(previewComponentId)};
+$('componentPreviewAdd').onclick=()=>{const id=previewComponentId;closeComponentPreview();if(id)addComponent(id)};
+$('componentPreview').addEventListener('click',e=>{if(e.target===$('componentPreview'))closeComponentPreview()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('componentPreview').hidden)closeComponentPreview()});
+function renderLibrary(){const q=$('search').value.toLowerCase();$('componentList').replaceChildren();registry.filter(c=>(filterCategory==='全部'||c.category===filterCategory)&&(c.title+' '+c.id).toLowerCase().includes(q)).forEach(c=>{const div=document.createElement('div');div.className='comp';div.draggable=true;div.setAttribute('data-id',c.id);div.innerHTML=`<div class="comp-visual" data-motion-type="${safe(c.category)}" aria-hidden="true"><span>${safe(c.title.slice(0,2))}</span></div><div class="comp-summary"><strong>${safe(c.title)}</strong><small>${safe(c.category)} · 拖拽到画布或先体验</small></div><button type="button" class="component-preview-trigger" title="真实预览 ${safe(c.title)}" aria-label="预览 ${safe(c.title)}">预览</button><button type="button" class="component-add-trigger" title="添加到画布" aria-label="添加 ${safe(c.title)}">＋</button>`;div.querySelector('.component-preview-trigger').onclick=()=>openComponentPreview(c.id);div.querySelector('.component-add-trigger').onclick=()=>addComponent(c.id);div.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/motion-component',c.id);e.dataTransfer.effectAllowed='copy'});$('componentList').append(div)})}
+function filtersInit(){['全部',...new Set(registry.map(r=>r.category))].forEach(cat=>{let b=document.createElement('button');b.textContent=cat;b.className=cat==='全部'?'active':'';b.onclick=()=>{filterCategory=cat;[...$('filters').children].forEach(x=>x.classList.toggle('active',x===b));renderLibrary()};$('filters').append(b)})}
+function addLayer(kind){const s=project.sections.find(x=>x.uid===active);if(!s)return;if(s.layers.length>=12){notify('每章最多 12 个图层');return}const l=normLayer({kind,text:kind==='caption'?'EXPLORE THE DETAILS':kind==='title'?'NEW HEADLINE':'',enabled:true,x:50,y:30+s.layers.length*13},s.layers.length);s.layers.push(l);activeLayer=l.id;selectedLayers=new Set([l.id]);render();notify('已添加图层')}
+function updateLayer(k,v){const l=currentLayer();if(!l||l.locked){if(l?.locked)notify('图层已锁定');return;}l[k]=v;if(l.keyframes?.length){const first=l.keyframes[0],last=l.keyframes[l.keyframes.length-1];if(k==='start')first.at=clamp(v,0,Math.max(0,last.at-1),first.at);if(k==='end')last.at=clamp(v,Math.min(100,first.at+1),100,last.at);if(k==='fromX')first.dx=v;if(k==='toX')last.dx=v;if(k==='fromY')first.dy=v;if(k==='toY')last.dy=v;if(k==='fromOpacity')first.opacity=v;if(k==='toOpacity')last.opacity=v;if(k==='easing')l.keyframes.slice(0,-1).forEach(f=>f.easing=v);}const s=project.sections.find(x=>x.uid===active);const el=document.querySelector(`.motion-layer[data-layer-id="${l.id}"]`);if(el&&k==='text')el.textContent=v||s.text.slice(0,55);if(el&&k==='src')el.innerHTML=v?`<img src="${v}" alt="用户图片">`:'<span>上传图片</span>';refreshOverlays();saveDraft();if(k==='src')renderAssetOverview()}
+function renderLayerProps(){const p=$('layerProps'),s=project.sections.find(x=>x.uid===active),l=currentLayer();if(!l){p.innerHTML='<p class="layer-empty">请添加或选择图层。</p>';return}p.innerHTML=`<div class="selected-controls"><button id="layerUp">↑ 前移</button><button id="layerDown">↓ 后移</button><button id="layerClone">复制</button><button id="layerRemove">删除</button></div><div class="field"><label><input id="layerLocked" type="checkbox" ${l.locked?'checked':''}> 🔒 锁定图层（禁止拖动和编辑）</label></div><div class="field"><label>组 ID：${safe(l.groupId||'未分组')}</label></div><div class="field"><label><input id="layerVisible" type="checkbox" ${l.enabled?'checked':''}> 显示图层</label></div>${l.kind!=='image'?`<div class="field"><label for="layerText">图层文字</label><textarea id="layerText" maxlength="140">${safe(l.text)}</textarea></div><div class="field"><label for="layerColor">文字颜色</label><input type="color" id="layerColor" value="${l.color}"></div>`:`<div class="field"><label>上传图层图片 (PNG/JPG/WebP)</label><input type="file" id="layerFile" accept="image/png,image/jpeg,image/webp">${l.src?'<button id="layerClear">移除图像</button>':''}<small>图片内嵌至工程及导出 HTML，单张不超过 1.5 MB。</small></div>`}<div class="field"><label for="layerEasing">关键帧缓动方式</label><select id="layerEasing"><option value="smooth">平滑过渡</option><option value="linear">线性</option><option value="easeIn">慢入</option><option value="easeOut">慢出</option></select></div><div class="overlay-grid">${[['x','水平位置',5,95],['y','垂直位置',5,95],['scale','缩放',30,250],['rotation','旋转',-180,180],['start','入场进度',0,95],['end','出场进度',5,100],['fromX','开始水平位移',-260,260],['toX','结束水平位移',-260,260],['fromY','开始纵向位移',-260,260],['toY','结束纵向位移',-260,260],['fromOpacity','开始透明度',0,100],['toOpacity','结束透明度',0,100]].map(([k,label,min,max])=>`<div class="field"><label>${label} <output id="layerOut_${k}">${l[k]}</output></label><input id="layer_${k}" type="range" min="${min}" max="${max}" value="${l[k]}"></div>`).join('')}</div>`;
+const frames=l.keyframes||[];if(!Number.isInteger(l._selectedFrame)||l._selectedFrame>=frames.length)l._selectedFrame=0;const selected=frames[l._selectedFrame]||frames[0];
+p.insertAdjacentHTML('beforeend',`<div class="kf-panel"><h4>Stage 6 · 多点关键帧（${frames.length}/8）</h4><small>节点为章节滚动进度百分比。当前故事进度可用于添加关键帧。</small><div class="kf-track"><div class="kf-line"></div>${frames.map((f,j)=>`<button type="button" class="kf-dot ${l._selectedFrame===j?'active':''}" data-kf-index="${j}" style="left:${f.at}%" title="关键帧 ${j+1}：${f.at}%"></button>`).join('')}</div><div class="kf-actions"><button id="kfAdd">＋ 当前进度加帧</button><button id="kfRemove" ${frames.length<=2?'disabled':''}>删除选中帧</button></div><div class="field"><label>关键帧进度 <output id="kfAtOut">${selected.at}%</output></label><input id="kf_at" type="range" min="0" max="100" value="${selected.at}"></div><div class="overlay-grid">${[['dx','横向位移',-260,260],['dy','纵向位移',-260,260],['opacity','不透明度',0,100],['scale','动效缩放',20,300],['rotation','动效旋转',-180,180]].map(([k,name,min,max])=>`<div class="field"><label>${name} <output id="kfOut_${k}">${selected[k]}</output></label><input id="kf_${k}" type="range" min="${min}" max="${max}" value="${selected[k]}"></div>`).join('')}</div><div class="field"><label>此帧到下一帧的缓动</label><select id="kf_easing"><option value="smooth">平滑</option><option value="linear">线性</option><option value="easeIn">慢入</option><option value="easeOut">慢出</option></select></div></div>`);
+p.addEventListener('input',()=>requestAnimationFrame(renderMultitrack));p.addEventListener('click',()=>requestAnimationFrame(renderMultitrack));p.querySelectorAll('[data-kf-index]').forEach(b=>b.onclick=()=>{l._selectedFrame=Number(b.dataset.kfIndex);renderLayerProps()});
+$('kfAdd').onclick=()=>{if(frames.length>=8)return notify('每个图层最多八个关键帧');let at=Math.round(chapterProgress(document.querySelector(`.section[data-uid="${s.uid}"]`))*100);if(frames.some(f=>f.at===at)){at=Array.from({length:101},(_,i)=>i).find(n=>!frames.some(f=>f.at===n))??at;}const existing=keyframeState(l,at/100);frames.push({at,dx:Math.round(existing.dx),dy:Math.round(existing.dy),opacity:Math.round(existing.opacity*100),scale:Math.round(existing.scale),rotation:Math.round(existing.rotation),easing:'smooth'});frames.sort((a,b)=>a.at-b.at);l._selectedFrame=frames.findIndex(f=>f.at===at);renderLayerProps();refreshOverlays();saveDraft();};
+$('kfRemove').onclick=()=>{if(frames.length<=2)return;frames.splice(l._selectedFrame,1);l._selectedFrame=Math.max(0,l._selectedFrame-1);renderLayerProps();refreshOverlays();saveDraft()};
 $('kf_at').oninput=e=>{const i=l._selectedFrame,previous=frames[i-1]?.at??-1,next=frames[i+1]?.at??101,at=clamp(+e.target.value,previous+1,next-1,frames[i].at);frames[i].at=at;$('kfAtOut').textContent=at+'%';refreshOverlays();saveDraft()};
 ['dx','dy','opacity','scale','rotation'].forEach(k=>{$('kf_'+k).oninput=e=>{frames[l._selectedFrame][k]=+e.target.value;$('kfOut_'+k).textContent=e.target.value;refreshOverlays();saveDraft()}});
 $('kf_easing').value=selected.easing;$('kf_easing').onchange=e=>{frames[l._selectedFrame].easing=e.target.value;refreshOverlays();saveDraft()};
@@ -69,10 +314,24 @@ body[data-motion-template="architecture"] .r14-story-rail button[aria-current="s
 body[data-motion-template="fashion"] .r14-story-rail button[aria-current="step"],
 body[data-motion-template="saas"] .r14-story-rail button[aria-current="step"]{background:#1b252019}
 @media(max-width:760px){
- .r14-story-rail{right:8px;padding:8px 6px;border-radius:12px;gap:5px}
+ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+ .r14-story-rail{
+  left:50%;right:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);
+  padding:6px 8px;border-radius:999px;gap:0;max-height:none;
+ }
+ .r14-story-rail .r14-rail-track{display:none}
+ .r14-story-rail .r14-rail-chapters{
+  display:flex;flex-direction:row;gap:4px;max-height:none;max-width:100%;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+ }
+ .r14-story-rail .r14-rail-chapters::-webkit-scrollbar{display:none}
+ .r14-story-rail button{
+  flex:0 0 44px;width:44px;min-width:44px;max-width:none;
+  min-height:44px;justify-content:center;padding:8px;border-radius:999px;
+ }
  .r14-story-rail .r14-rail-label{display:none}
- .r14-story-rail button{padding:8px;min-width:33px;min-height:37px;justify-content:center}
- .r14-story-rail .r14-rail-num{font-size:9px}
+ .r14-story-rail .r14-rail-num{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.r14-story-rail .r14-rail-fill{transition:none!important}}
 `;
@@ -414,7 +673,7 @@ $('aiAssetFolder').onchange=async e=>{
   }finally{e.target.value=''}
 };
 $('saveProject').onclick=()=>download(JSON.stringify(project,null,2),'Motion-Studio-Project.json','application/json');$('openProject').onclick=()=>$('openFile').click();$('openFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>16_000_000)throw Error('工程文件过大');loadProject(JSON.parse(await file.text()),{resetHistory:true})}catch(err){notify('打开失败：'+err.message)}e.target.value=''};$('exportPage').onclick=()=>{download(exportDocument(),(project.title||'Motion-Studio').replace(/[^\w\u4e00-\u9fa5-]+/g,'-')+'.html','text/html');notify('已生成完整 HTML')};$('loadTemplate').onclick=()=>{const tpl=templateSets[$('templateChoice').value]||templateSets.story;project={schema:'motion-studio-composition-v1',title:tpl.title,transition:'fade',sections:tpl.sections.map((entry,index)=>normSection({...entry,layers:templateLayers(index,entry)}))};active=project.sections[0].uid;activeLayer=project.sections[0].layers[0]?.id||null;render();saveDraft();notify('模板已加载：'+tpl.title)};$('desktopView').onclick=()=>{viewport='desktop';$('canvasWrap').classList.remove('mobile');$('desktopView').classList.add('active');$('mobileView').classList.remove('active')};$('mobileView').onclick=()=>{viewport='mobile';$('canvasWrap').classList.add('mobile');$('mobileView').classList.add('active');$('desktopView').classList.remove('active')};$('playPreview').onclick=()=>{showInteractive=!showInteractive;$('playPreview').classList.toggle('active',showInteractive);$('playPreview').textContent=showInteractive?'退出交互预览':'交互预览';$('sections').querySelectorAll('iframe').forEach(f=>f.style.pointerEvents=showInteractive?'auto':'none');notify(showInteractive?'可以在画布操作动效':'已切回编辑模式')};
-$('previewClose').onclick=closeTemplatePreview;$('previewImmersive').onclick=()=>setImmersivePreview(!$('templatePreview').classList.contains('immersive-preview'));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('templatePreview').hidden){event.preventDefault();if($('templatePreview').classList.contains('immersive-preview'))setImmersivePreview(false);else closeTemplatePreview();}});$('previewDesktop').onclick=()=>{$('previewDevice').classList.remove('mobile');$('previewDesktop').classList.add('active');$('previewMobile').classList.remove('active')};$('previewMobile').onclick=()=>{$('previewDevice').classList.add('mobile');$('previewMobile').classList.add('active');$('previewDesktop').classList.remove('active')};$('previewReplay').onclick=()=>{if(!previewTemplateId)return;const frame=$('templatePreviewFrame'),src=buildTemplatePreviewDocument(previewTemplateId);frame.srcdoc='';requestAnimationFrame(()=>frame.srcdoc=src)};$('previewUse').onclick=()=>{if(previewTemplateId)useTemplate(previewTemplateId)};$('previewUsePanel').onclick=()=>{if(previewTemplateId)useTemplate(previewTemplateId)};$('backToLibrary').onclick=showDiscovery;
+$('previewClose').onclick=closeTemplatePreview;$('previewImmersive').onclick=()=>setImmersivePreview(!$('templatePreview').classList.contains('r41-info-open'));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('templatePreview').hidden){event.preventDefault();if($('templatePreview').classList.contains('r41-info-open'))setImmersivePreview(false);else closeTemplatePreview();}});$('previewDesktop').onclick=()=>{$('previewDevice').classList.remove('mobile');$('previewDesktop').classList.add('active');$('previewMobile').classList.remove('active')};$('previewMobile').onclick=()=>{$('previewDevice').classList.add('mobile');$('previewMobile').classList.add('active');$('previewDesktop').classList.remove('active')};$('previewReplay').onclick=()=>{if(!previewTemplateId)return;const frame=$('templatePreviewFrame'),src=buildTemplatePreviewDocument(previewTemplateId);frame.srcdoc='';requestAnimationFrame(()=>frame.srcdoc=src)};$('previewUse').onclick=()=>{if(previewTemplateId)useTemplate(previewTemplateId)};$('previewUsePanel').onclick=()=>{if(previewTemplateId)useTemplate(previewTemplateId)};$('backToLibrary').onclick=showDiscovery;
 $('discoveryCategories').querySelectorAll('[data-category]').forEach(button=>button.onclick=()=>{$('discoveryCategories').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===button));renderTemplateGrid(button.dataset.category)});document.querySelectorAll('[data-discovery-category]').forEach(button=>button.onclick=()=>{const category=button.dataset.discoveryCategory;document.querySelectorAll('.discovery-nav nav button').forEach(x=>x.classList.toggle('active',x===button));renderTemplateGrid(category)});
 document.querySelectorAll('[data-asset-tier-button]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-asset-tier-button]').forEach(x=>x.classList.toggle('active',x===button));document.querySelectorAll('[data-asset-tier]').forEach(x=>x.classList.toggle('active',x.dataset.assetTier===button.dataset.assetTierButton))});
 $('modeToggle').onclick=()=>{document.body.classList.toggle('simple-mode');const simple=document.body.classList.contains('simple-mode');$('modeLabel').textContent=simple?'简易编辑':'专业编辑';$('modeToggle').textContent=simple?'进入专业模式':'返回简易模式';$('editorTimeline').classList.toggle('collapsed',simple);$('timelineToggle').textContent=simple?'展开':'收起'};$('timelineToggle').onclick=()=>{const collapsed=$('editorTimeline').classList.toggle('collapsed');$('timelineToggle').textContent=collapsed?'展开':'收起'};$('togglePanels').onclick=()=>{const hidden=document.body.classList.toggle('panels-hidden');$('togglePanels').textContent=hidden?'展开侧栏':'收起侧栏'};function applyCanvasZoom(next){canvasZoom=Math.max(.6,Math.min(1.4,next));$('canvasWrap').style.setProperty('--canvas-zoom',canvasZoom);$('zoomReadout').textContent=Math.round(canvasZoom*100)+'%'}$('zoomOut').onclick=()=>applyCanvasZoom(canvasZoom-.1);$('zoomIn').onclick=()=>applyCanvasZoom(canvasZoom+.1);$('fullscreenCanvas').onclick=()=>{const el=$('canvasViewport');if(document.fullscreenElement)document.exitFullscreen?.();else el.requestFullscreen?.().catch(()=>notify('浏览器未允许全屏'))};$('loadTemplate').onclick=()=>useTemplate($('templateChoice').value||templateCatalog[0].id);
@@ -471,7 +730,7 @@ $('r15BulkImageInput').onchange=async e=>{
  catch(err){status.textContent='导入失败：'+err.message;notify('批量导入失败：'+err.message);}
  finally{input.value='';button.disabled=false}
 };
-historyStack=[];futureStack=[];lastHistoryState=snapshot();syncHistoryButtons();window.MotionStudioUnified={undo:()=>restoreHistory('undo'),redo:()=>restoreHistory('redo'),getProject:()=>structuredClone(project),add:addComponent,build:exportDocument,load:loadProject,registry,templates:templateCatalog.map(({sections,...meta})=>meta),createProjectFromTemplate,useTemplate,previewTemplate};
+historyStack=[];futureStack=[];lastHistoryState=snapshot();syncHistoryButtons();;(function(){const previous=exportDocument;exportDocument=function(){const result=previous();const id=project&&project.templateId;if(!['agency','saas'].includes(id))return result;const css=document.getElementById('r43-template-pilot-css').textContent;const runtime=document.getElementById('r43-template-pilot-runtime').textContent;const marked=result.replace('<html','<html data-r43-template="'+id+'"');return marked.replace('</head>','<style id="r43-export-css">'+css+'</style></head>').replace('</body>','<script id="r43-export-runtime">'+runtime+'<'+'/script></body>')}})();;(function(){const previous=exportDocument;exportDocument=function(){const result=previous();if(!result||!result.includes('</head>'))return result;const css=document.getElementById('r45-scene-composition-css').textContent;return result.replace('</head>','<style id="r45-export-composition">'+css+'</style></head>')}})();;(function(){const previous=exportDocument;exportDocument=function(){const result=previous();if(!result||!result.includes('</head>'))return result;const css=document.getElementById('r46-responsive-accessibility-css').textContent;return result.replace('</head>','<style id="r46-export-accessibility">'+css+'</style></head>')}})();window.MotionStudioUnified={undo:()=>restoreHistory('undo'),redo:()=>restoreHistory('redo'),getProject:()=>structuredClone(project),add:addComponent,build:exportDocument,load:loadProject,registry,templates:templateCatalog.map(({sections,...meta})=>meta),createProjectFromTemplate,useTemplate,previewTemplate};
 </script><style id="r30-trial-controls">
 .r30-trial-button,#r30TrialEditorButton{border:1px solid #cab98b;background:#f6eed9;color:#171b1d;border-radius:7px;padding:10px 13px;font-weight:700;cursor:pointer}
 .r30-trial-button:focus-visible,#r30TrialEditorButton:focus-visible{outline:3px solid #a16d3a;outline-offset:3px}
@@ -756,5 +1015,215 @@ window.MotionStudioR30={importTwo,originalImage:imageOriginal,getState:()=>({
  const descriptions=['An immersive story told through light, atmosphere, and movement.','The landscape becomes part of the journey.','We move from one memory into another.','Distance changes our sense of place.','A closing view invites the next beginning.'];
  const captions=sections.map((s,i)=>'<section class="r39-caption" data-index="'+i+'" aria-label="Scene '+(i+1)+'"><div class="r39-kicker">'+String(i+1).padStart(2,'0')+' / '+String(count).padStart(2,'0')+' · '+(i===0?'PROLOGUE':i===count-1?'FINALE':'THE STORY')+'</div><h1>'+titles[i]+'</h1><p>'+esc((s.description||descriptions[i%descriptions.length]))+'</p></section>').join('');
  const nav=sections.map((s,i)=>'<button type="button" data-seek="'+i+'"><span>'+String(i+1).padStart(2,'0')+' · '+titles[i]+'</span><span>'+Math.round(i/(count-1)*100)+'%</span></button>').join('');
- return '<!doctype html><html lang="en" data-r39-film="continuous"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(project.title||'Cinematic Journey')+' · Motion Studio</title><style>'+"*{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;background:#081019;color:#f7f5eb;font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden}\n.r39-story{height:var(--r39-story-height);position:relative}.r39-stage{position:sticky;top:0;width:100%;height:100svh;min-height:100svh;overflow:hidden;isolation:isolate;background:#081019}\n.r39-frame{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;object-position:var(--focus-x,50%) var(--focus-y,50%);opacity:0;will-change:opacity,transform;pointer-events:none;filter:contrast(1.05) saturate(.91)}\n.r39-frame:first-child{opacity:1}.r39-grade{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,#050a13df,rgba(4,9,15,.46) 54%,transparent 95%),linear-gradient(0deg,#050a14a8,transparent 40%,#050a1350)}\n.r39-vignette{position:absolute;inset:0;z-index:5;background:#060d15;opacity:0;pointer-events:none}\n.r39-caption{position:absolute;left:clamp(24px,7vw,120px);bottom:clamp(140px,21vh,235px);z-index:7;width:min(760px,73vw);opacity:0;pointer-events:none;visibility:hidden}\n.r39-caption[data-index=\"0\"]{opacity:1;visibility:visible}.r39-kicker{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.2em;color:#daedb9;margin:0 0 19px}\n.r39-caption h1{font:500 clamp(52px,8.3vw,138px)/.92 Georgia,serif;letter-spacing:-.065em;text-transform:uppercase;text-wrap:balance;margin:0 0 23px;text-shadow:0 6px 46px #01050ab5;max-width:100%;overflow-wrap:break-word}\n.r39-caption p{font:400 clamp(13px,1.15vw,18px)/1.6 system-ui,sans-serif;color:#f1ebe2;margin:0;max-width:450px;text-shadow:0 2px 20px #000}\n.r39-header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:clamp(20px,3vw,46px) clamp(20px,5vw,80px);z-index:30;pointer-events:none}\n.r39-brand{pointer-events:none;font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.17em;color:#e4f1db}.r39-brand:before{content:\"\";display:inline-block;width:7px;height:7px;border-radius:50%;background:#d9ff81;margin-right:12px;box-shadow:0 0 12px #d9ff81}\n.r39-menu-toggle{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:11px 18px;background:#08121ba8;border:1px solid #ffffff55;border-radius:24px;color:#fff;cursor:pointer;backdrop-filter:blur(17px);font:700 11px ui-monospace,monospace;letter-spacing:.12em}\n.r39-menu-toggle:focus-visible,.r39-drawer button:focus-visible{outline:2px solid #d9ff81;outline-offset:3px}\n.r39-drawer{position:absolute;top:calc(clamp(20px,3vw,46px) + 48px);right:clamp(20px,5vw,80px);width:min(320px,calc(100vw - 40px));padding:12px;background:#07111cf0;border:1px solid #ffffff42;border-radius:15px;box-shadow:0 20px 60px #0008;backdrop-filter:blur(20px);pointer-events:auto;max-height:65svh;overflow-y:auto}\n.r39-drawer[hidden]{display:none}.r39-drawer button{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-bottom:1px solid #ffffff24;background:none;padding:13px 9px;color:#f4f2ea;font:500 12px system-ui;text-align:left;cursor:pointer}.r39-drawer button:hover{color:#e3faaa}\n.r39-footer{position:absolute;z-index:20;left:clamp(24px,7vw,120px);right:clamp(24px,7vw,120px);bottom:clamp(22px,5vh,60px);display:flex;justify-content:space-between;align-items:center;gap:20px;font:700 10px ui-monospace,monospace;letter-spacing:.18em}.r39-meta{display:flex;align-items:center;gap:14px}.r39-progress{width:min(220px,25vw);height:2px;background:#ffffff50}.r39-progress-fill{height:100%;background:#d6efa5;width:0}\n@media(max-width:700px){.r39-brand{font-size:9px;letter-spacing:.075em;max-width:55%}.r39-menu-toggle{padding:10px 12px;font-size:10px}.r39-caption{left:6%;bottom:22%;width:88%}.r39-caption h1{font-size:clamp(39px,11.5vw,72px)}.r39-caption p{max-width:300px}.r39-grade{background:linear-gradient(0deg,#020812d4,transparent 80%),linear-gradient(90deg,#05101a75,transparent)}.r39-footer{left:6%;right:6%;gap:9px}.r39-progress{width:100px}}\n@media(prefers-reduced-motion:reduce){.r39-frame{will-change:auto;transform:none!important}.r39-caption{transform:none!important}}"+'</style></head><body><main class="r39-story" id="r39-story" style="--r39-story-height:'+(count*125+90)+'svh"><div class="r39-stage" id="r39-stage">'+images+'<div class="r39-grade"></div><div class="r39-vignette" id="r39-shade"></div>'+captions+'<header class="r39-header"><span class="r39-brand">MOTION STUDIO / CINEMATIC</span><button class="r39-menu-toggle" id="r39-menu-toggle" type="button" aria-label="Open chapters" aria-expanded="false" aria-controls="r39-chapter-menu">CHAPTERS <span aria-hidden="true">☰</span></button><nav class="r39-drawer" id="r39-chapter-menu" aria-label="Story chapters" hidden>'+nav+'</nav></header><footer class="r39-footer"><span>SCROLL TO EXPLORE ↓</span><span class="r39-meta"><span id="r39-current">01 / '+String(count).padStart(2,'0')+'</span><span class="r39-progress"><span class="r39-progress-fill" id="r39-progress-fill" style="display:block"></span></span><span id="r39-percent">0%</span></span></footer></div></main><script>'+"(function(){\n'use strict';\nconst story=document.getElementById('r39-story'),stage=document.getElementById('r39-stage');\nif(!story||!stage)return;\nconst frames=Array.from(stage.querySelectorAll('.r39-frame'));\nconst labels=Array.from(stage.querySelectorAll('.r39-caption'));\nconst n=frames.length;\nconst menu=document.getElementById('r39-chapter-menu');\nconst toggle=document.getElementById('r39-menu-toggle');\nconst fill=document.getElementById('r39-progress-fill');\nconst pct=document.getElementById('r39-percent');\nconst current=document.getElementById('r39-current');\nconst shade=document.getElementById('r39-shade');\nconst reduce=matchMedia('(prefers-reduced-motion:reduce)');\nlet scheduled=false,px=0,py=0;\nconst clamp=x=>Math.max(0,Math.min(1,x));\nconst ease=x=>{x=clamp(x);return x*x*(3-2*x)};\nfunction update(){\n scheduled=false;\n const total=Math.max(1,story.offsetHeight-innerHeight);\n const progress=clamp(-story.getBoundingClientRect().top/total);\n const phase=progress*(n-1);\n for(let i=0;i<n;i++){\n  const enter=i===0?1:ease((phase-(i-1)-.14)/.72);\n  const leave=i===n-1?0:ease((phase-i-.14)/.72);\n  const alpha=enter*(1-leave);\n  const textIn=i===0?1:ease((phase-(i-1)-.53)/.28);\n  const textOut=i===n-1?0:ease((phase-i-.08)/.22);\n  const textAlpha=textIn*(1-textOut);\n  frames[i].style.opacity=alpha.toFixed(3);\n  labels[i].style.opacity=textAlpha.toFixed(3);\n  labels[i].style.transform='translate3d(0,'+((1-textIn)*28-textOut*33).toFixed(1)+'px,0)';\n  labels[i].style.visibility=textAlpha<.03?'hidden':'visible';\n  if(!reduce.matches){\n    frames[i].style.transform='translate3d('+((px*(i%2?-.65:.65))).toFixed(1)+'px,'+\n       (-phase*13+i*12+py*.5).toFixed(1)+'px,0) scale('+(1.035+Math.max(0,phase-i)*.035).toFixed(4)+')';\n  }else frames[i].style.transform='none';\n }\n const idx=Math.min(n-1,Math.round(phase));\n current.textContent=String(idx+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');\n pct.textContent=Math.round(progress*100)+'%';\n fill.style.width=(progress*100).toFixed(2)+'%';\n shade.style.opacity=reduce.matches?'0':(.16*Math.pow(Math.sin(Math.PI*(phase%1)),2)).toFixed(3);\n document.documentElement.dataset.r39Chapter=String(idx+1);\n document.documentElement.dataset.r39Progress=progress.toFixed(3);\n}\nconst schedule=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update)}};\nfunction closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open chapters')}\ntoggle.addEventListener('click',()=>{const open=menu.hidden;menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close chapters':'Open chapters')});\nmenu.querySelectorAll('[data-seek]').forEach(button=>button.addEventListener('click',()=>{\n const index=Number(button.dataset.seek);const p= n<=1?0:index/(n-1);\n document.documentElement.style.scrollBehavior='auto';\n scrollTo({top:story.offsetTop+p*(story.offsetHeight-innerHeight),behavior:reduce.matches?'instant':'smooth'});\n closeMenu();\n}));\naddEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();closeMenu()}});\ndocument.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!toggle.contains(e.target))closeMenu()},{passive:true});\nstage.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||reduce.matches)return;const r=stage.getBoundingClientRect();px=((e.clientX-r.left)/r.width-.5)*18;py=((e.clientY-r.top)/r.height-.5)*12;schedule()},{passive:true});\nstage.addEventListener('pointerleave',()=>{px=0;py=0;schedule()},{passive:true});\naddEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});reduce.addEventListener?.('change',schedule);\nupdate();\n})();"+'<'+'/script></body></html>';
-};exportDocument=function(){if(project.templateId==="cinematic")return buildFilm(project);return previous()};if(window.MotionStudioUnified)window.MotionStudioUnified.build=exportDocument})();</script></body></html>
+ return '<!doctype html><html lang="en" data-r39-film="continuous"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(project.title||'Cinematic Journey')+' · Motion Studio</title><style>'+"*{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;background:#081019;color:#f7f5eb;font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden}\n.r39-story{height:var(--r39-story-height);position:relative}.r39-stage{position:sticky;top:0;width:100%;height:100svh;min-height:100svh;overflow:hidden;isolation:isolate;background:#081019}\n.r39-frame{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;object-position:var(--focus-x,50%) var(--focus-y,50%);opacity:0;will-change:opacity,transform;pointer-events:none;filter:contrast(1.05) saturate(.91)}\n.r39-frame:first-child{opacity:1}.r39-grade{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,#050a13df,rgba(4,9,15,.46) 54%,transparent 95%),linear-gradient(0deg,#050a14a8,transparent 40%,#050a1350)}\n.r39-vignette{position:absolute;inset:0;z-index:5;background:#060d15;opacity:0;pointer-events:none}\n.r39-caption{position:absolute;left:clamp(24px,7vw,120px);bottom:clamp(140px,21vh,235px);z-index:7;width:min(760px,73vw);opacity:0;pointer-events:none;visibility:hidden}\n.r39-caption[data-index=\"0\"]{opacity:1;visibility:visible}.r39-kicker{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.2em;color:#daedb9;margin:0 0 19px}\n.r39-caption h1{font:500 clamp(52px,8.3vw,138px)/.92 Georgia,serif;letter-spacing:-.065em;text-transform:uppercase;text-wrap:balance;margin:0 0 23px;text-shadow:0 6px 46px #01050ab5;max-width:100%;overflow-wrap:break-word}\n.r39-caption p{font:400 clamp(13px,1.15vw,18px)/1.6 system-ui,sans-serif;color:#f1ebe2;margin:0;max-width:450px;text-shadow:0 2px 20px #000}\n.r39-header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:clamp(20px,3vw,46px) clamp(20px,5vw,80px);z-index:30;pointer-events:none}\n.r39-brand{pointer-events:none;font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.17em;color:#e4f1db}.r39-brand:before{content:\"\";display:inline-block;width:7px;height:7px;border-radius:50%;background:#d9ff81;margin-right:12px;box-shadow:0 0 12px #d9ff81}\n.r39-menu-toggle{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:11px 18px;background:#08121ba8;border:1px solid #ffffff55;border-radius:24px;color:#fff;cursor:pointer;backdrop-filter:blur(17px);font:700 11px ui-monospace,monospace;letter-spacing:.12em}\n.r39-menu-toggle:focus-visible,.r39-drawer button:focus-visible{outline:2px solid #d9ff81;outline-offset:3px}\n.r39-drawer{position:absolute;top:calc(clamp(20px,3vw,46px) + 48px);right:clamp(20px,5vw,80px);width:min(320px,calc(100vw - 40px));padding:12px;background:#07111cf0;border:1px solid #ffffff42;border-radius:15px;box-shadow:0 20px 60px #0008;backdrop-filter:blur(20px);pointer-events:auto;max-height:65svh;overflow-y:auto}\n.r39-drawer[hidden]{display:none}.r39-drawer button{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-bottom:1px solid #ffffff24;background:none;padding:13px 9px;color:#f4f2ea;font:500 12px system-ui;text-align:left;cursor:pointer}.r39-drawer button:hover{color:#e3faaa}\n.r39-footer{position:absolute;z-index:20;left:clamp(24px,7vw,120px);right:clamp(24px,7vw,120px);bottom:clamp(22px,5vh,60px);display:flex;justify-content:space-between;align-items:center;gap:20px;font:700 10px ui-monospace,monospace;letter-spacing:.18em}.r39-meta{display:flex;align-items:center;gap:14px}.r39-progress{width:min(220px,25vw);height:2px;background:#ffffff50}.r39-progress-fill{height:100%;background:#d6efa5;width:0}\n@media(max-width:700px){.r39-brand{font-size:9px;letter-spacing:.075em;max-width:55%}.r39-menu-toggle{padding:10px 12px;font-size:10px}.r39-caption{left:6%;bottom:22%;width:88%}.r39-caption h1{font-size:clamp(39px,11.5vw,72px)}.r39-caption p{max-width:300px}.r39-grade{background:linear-gradient(0deg,#020812d4,transparent 80%),linear-gradient(90deg,#05101a75,transparent)}.r39-footer{left:6%;right:6%;gap:9px}.r39-progress{width:100px}}\n@media(prefers-reduced-motion:reduce){.r39-frame{will-change:auto;transform:none!important}.r39-caption{transform:none!important}}"+'</style></head><body><main class="r39-story" id="r39-story" style="--r39-story-height:'+(count*125+90)+'svh"><div class="r39-stage" id="r39-stage">'+images+'<div class="r39-grade"></div><div class="r39-vignette" id="r39-shade"></div>'+captions+'<header class="r39-header"><span class="r39-brand">MOTION STUDIO / CINEMATIC</span><button class="r39-menu-toggle" id="r39-menu-toggle" type="button" aria-label="Open chapters" aria-expanded="false" aria-controls="r39-chapter-menu">CHAPTERS <span aria-hidden="true">☰</span></button><nav class="r39-drawer" id="r39-chapter-menu" aria-label="Story chapters" hidden>'+nav+'</nav></header><footer class="r39-footer"><span>SCROLL TO EXPLORE ↓</span><span class="r39-meta"><span id="r39-current">01 / '+String(count).padStart(2,'0')+'</span><span class="r39-progress"><span class="r39-progress-fill" id="r39-progress-fill" style="display:block"></span></span><span id="r39-percent">0%</span></span></footer></div></main><script>'+"(function(){\n'use strict';\nconst story=document.getElementById('r39-story'),stage=document.getElementById('r39-stage');\nif(!story||!stage)return;\nconst frames=Array.from(stage.querySelectorAll('.r39-frame'));\nconst labels=Array.from(stage.querySelectorAll('.r39-caption'));\nconst n=frames.length;\nconst menu=document.getElementById('r39-chapter-menu');\nconst toggle=document.getElementById('r39-menu-toggle');\nconst fill=document.getElementById('r39-progress-fill');\nconst pct=document.getElementById('r39-percent');\nconst current=document.getElementById('r39-current');\nconst shade=document.getElementById('r39-shade');\nconst reduce=matchMedia('(prefers-reduced-motion:reduce)');\nlet scheduled=false,px=0,py=0,lastPosted=-1;\nconst clamp=x=>Math.max(0,Math.min(1,x));\nconst ease=x=>{x=clamp(x);return x*x*(3-2*x)};\nfunction update(){\n scheduled=false;\n const total=Math.max(1,story.offsetHeight-innerHeight);\n const progress=clamp(-story.getBoundingClientRect().top/total);\n const phase=progress*(n-1);\n for(let i=0;i<n;i++){\n  const enter=i===0?1:ease((phase-(i-1)-.14)/.72);\n  const leave=i===n-1?0:ease((phase-i-.14)/.72);\n  const alpha=enter*(1-leave);\n  const textIn=i===0?1:ease((phase-(i-1)-.53)/.28);\n  const textOut=i===n-1?0:ease((phase-i-.08)/.22);\n  const textAlpha=textIn*(1-textOut);\n  frames[i].style.opacity=alpha.toFixed(3);\n  labels[i].style.opacity=textAlpha.toFixed(3);\n  labels[i].style.transform='translate3d(0,'+((1-textIn)*28-textOut*33).toFixed(1)+'px,0)';\n  labels[i].style.visibility=textAlpha<.03?'hidden':'visible';\n  if(!reduce.matches){\n    frames[i].style.transform='translate3d('+((px*(i%2?-.65:.65))).toFixed(1)+'px,'+\n       (-phase*13+i*12+py*.5).toFixed(1)+'px,0) scale('+(1.035+Math.max(0,phase-i)*.035).toFixed(4)+')';\n  }else frames[i].style.transform='none';\n }\n const idx=Math.min(n-1,Math.round(phase));\n current.textContent=String(idx+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');\n pct.textContent=Math.round(progress*100)+'%';\n fill.style.width=(progress*100).toFixed(2)+'%';\n shade.style.opacity=reduce.matches?'0':(.16*Math.pow(Math.sin(Math.PI*(phase%1)),2)).toFixed(3);\n document.documentElement.dataset.r39Chapter=String(idx+1);\n if(idx!==lastPosted){\n   lastPosted=idx;\n   if(window.parent!==window)window.parent.postMessage({type:'motion-studio-preview-state',chapter:idx,total:n},'*');\n }\n document.documentElement.dataset.r39Progress=progress.toFixed(3);\n}\nconst schedule=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update)}};\nfunction closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open chapters')}\nwindow.addEventListener('message',event=>{\n if(event.source!==window.parent||event.data?.type!=='motion-studio-preview-goto')return;\n const i=Number(event.data.chapter);if(!Number.isInteger(i)||i<0||i>=n)return;\n const top=story.offsetTop+(n<2?0:i/(n-1))*(story.offsetHeight-innerHeight);\n scrollTo({top,behavior:reduce.matches?'instant':'smooth'});\n});\ntoggle.addEventListener('click',()=>{const open=menu.hidden;menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close chapters':'Open chapters')});\nmenu.querySelectorAll('[data-seek]').forEach(button=>button.addEventListener('click',()=>{\n const index=Number(button.dataset.seek);const p= n<=1?0:index/(n-1);\n document.documentElement.style.scrollBehavior='auto';\n scrollTo({top:story.offsetTop+p*(story.offsetHeight-innerHeight),behavior:reduce.matches?'instant':'smooth'});\n closeMenu();\n}));\naddEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();closeMenu()}});\ndocument.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!toggle.contains(e.target))closeMenu()},{passive:true});\nstage.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||reduce.matches)return;const r=stage.getBoundingClientRect();px=((e.clientX-r.left)/r.width-.5)*18;py=((e.clientY-r.top)/r.height-.5)*12;schedule()},{passive:true});\nstage.addEventListener('pointerleave',()=>{px=0;py=0;schedule()},{passive:true});\naddEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});reduce.addEventListener?.('change',schedule);\nupdate();\n})();"+'<'+'/script></body></html>';
+};exportDocument=function(){if(project.templateId==="cinematic")return buildFilm(project);return previous()};if(window.MotionStudioUnified)window.MotionStudioUnified.build=exportDocument})();</script><script type="text/plain" id="r40-product-runtime">(function(){
+ if(document.body.dataset.motionTemplate!=='product-3d')return;
+ const section=document.querySelector('.page[data-template="product-3d"] > section[data-index="1"]');
+ if(!section||section.querySelector('.r40-lab'))return;
+ const modelFrame=section.querySelector(':scope > iframe');
+ if(!modelFrame)return;
+ const lab=document.createElement('div');lab.className='r40-lab';
+ lab.setAttribute('aria-label','Interactive material laboratory');
+ const groups=[
+  ['light','光线',[['warm','暖光'],['cool','冷光'],['neutral','中性']]],
+  ['material','材质',[['original','原色'],['graphite','石墨'],['pearl','珍珠']]],
+  ['camera','镜头',[['front','正面'],['angle','斜角'],['detail','细节']]],
+  ['backdrop','背景',[['noir','深色'],['porcelain','瓷白'],['cobalt','钴蓝']]]
+ ];
+ const heading=document.createElement('h3');heading.textContent='OBJECT / MATERIAL / LIGHT';lab.appendChild(heading);
+ for(const [group,label,values] of groups){
+  const row=document.createElement('div');row.className='r40-group';
+  const tag=document.createElement('span');tag.className='r40-group-label';tag.textContent=label;row.append(tag);
+  for(const [value,text] of values){
+   const button=document.createElement('button');button.type='button';
+   button.className='r40-control';button.textContent=text;
+   button.dataset.group=group;button.dataset.value=value;
+   button.setAttribute('aria-pressed','false');
+   button.addEventListener('click',()=>{
+    status.textContent='正在请求 3D 渲染器更改'+label+'…';
+    modelFrame.contentWindow?.postMessage({type:'motion-studio-product-control',group,value},'*');
+   });
+   row.append(button);
+  }
+  lab.append(row);
+ }
+ const status=document.createElement('p');status.className='r40-status';
+ status.setAttribute('role','status');status.textContent='拖动模型旋转；上方按钮更改真实 3D 场景。';
+ lab.append(status);
+ section.appendChild(lab);
+ window.addEventListener('message',e=>{
+  if(e.source!==modelFrame.contentWindow||e.data?.type!=='motion-studio-product-applied')return;
+  const {group,value}=e.data;
+  if(!groups.some(x=>x[0]===group&&x[2].some(o=>o[0]===value)))return;
+  lab.querySelectorAll('.r40-control[data-group="'+group+'"]').forEach(button=>
+   button.setAttribute('aria-pressed',String(button.dataset.value===value)));
+  status.textContent='3D 场景已更新：'+group+' / '+value;
+  document.documentElement.dataset.r40LastApplied=group+':'+value;
+ });
+ document.documentElement.dataset.r40Controls='ready';
+})();</script><script id="r40-product-editor">(function(){
+ const previous=exportDocument;
+ exportDocument=function(){
+  let result=previous();
+  if(project.templateId!=='product-3d')return result;
+  const css=document.getElementById('r40-product-css').textContent;
+  const runtime=document.getElementById('r40-product-runtime').textContent;
+  return result.replace('</head>','<style id="r40-export-css">'+css+'</style></head>')
+   .replace('</body>','<script id="r40-export-runtime">'+runtime+'<'+'/script></body>');
+ };
+ if(window.MotionStudioUnified)window.MotionStudioUnified.build=exportDocument;
+})();</script><script id="r42-editorial-director">(function(){const old=exportDocument;const render=function buildR42Editorial(project){
+ const safe=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ const chapters=Array.isArray(project.sections)?project.sections:[];
+ if(chapters.length<2)throw Error('Editorial requires at least two chapters');
+ const style="*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#eeeae1;color:#202823;font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden}\n.e42-header{height:62px;display:flex;justify-content:space-between;align-items:center;padding:0 clamp(18px,3vw,54px);background:#eeebe4;border-bottom:1px solid #242c251e;position:relative;z-index:8}\n.e42-mark{font:700 11px ui-monospace,monospace;letter-spacing:.18em}.e42-edition{font:500 10px ui-monospace,monospace;letter-spacing:.14em;color:#667267}\n.e42-spread{height:var(--spread-height,175svh);min-height:175svh;position:relative;background:var(--paper,#edeae0);isolation:isolate}\n.e42-spread:nth-of-type(even){--paper:#d9ded3;--ink:#1d2a27}\n.e42-spread:nth-of-type(odd){--paper:#efece3;--ink:#232826}\n.e42-sticky{height:100svh;position:sticky;top:0;overflow:hidden;background:var(--paper);isolation:isolate}\n.e42-sticky:before{content:\"\";position:absolute;inset:16px;z-index:8;border:1px solid #132e2526;pointer-events:none}\n.e42-toprule{position:absolute;z-index:8;top:clamp(35px,6vh,70px);left:clamp(35px,6vw,110px);right:clamp(35px,6vw,110px);display:flex;justify-content:space-between;gap:20px;padding-top:16px;border-top:1px solid #30453366;color:#304236;font:700 clamp(9px,.9vw,12px) ui-monospace,monospace;letter-spacing:.16em}\n.e42-photostage{position:absolute;z-index:1;top:clamp(110px,17vh,170px);bottom:clamp(82px,12vh,125px);left:35%;width:53%;display:block;overflow:hidden;transform:translate3d(0,calc((1 - var(--e42-progress,0)) * 42px),0);clip-path:inset(0 calc((1 - var(--e42-progress,0)) * 18%) 0 0);box-shadow:0 22px 65px #202d231f}\n.e42-spread:nth-of-type(even) .e42-photostage{left:10%;width:54%}\n.e42-image{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;object-position:var(--focus-x,50%) var(--focus-y,50%);transform:scale(calc(1.08 - var(--e42-progress,0)*.075)) translate3d(var(--e42-pointer-x,0px),var(--e42-pointer-y,0px),0);filter:saturate(.84) contrast(1.07)}\n.e42-photostage:after{content:\"\";position:absolute;inset:0;border:14px solid #eee9df1c;pointer-events:none}\n.e42-type{position:absolute;z-index:5;left:clamp(32px,7vw,128px);top:clamp(245px,31vh,370px);width:min(69vw,1050px);pointer-events:none;transform:translateY(calc((1 - var(--e42-progress,0))*35px));opacity:calc(.55 + var(--e42-progress,0)*.45)}\n.e42-spread:nth-of-type(even) .e42-type{left:45%;width:53%}\n.e42-type h1{margin:0;color:var(--ink);font:500 clamp(48px,8.6vw,152px)/.87 Georgia,'Times New Roman',serif;letter-spacing:-.076em;text-wrap:balance;max-width:100%;overflow-wrap:break-word;text-shadow:0 3px 0 #f8f6ef5c}\n.e42-type p{max-width:350px;margin:22px 0 0;background:#eeeae1d9;padding:9px 12px;color:#3f5048;font:500 clamp(12px,1.12vw,16px)/1.6 system-ui;letter-spacing:.005em}\n.e42-bottom{position:absolute;bottom:clamp(36px,7vh,80px);left:clamp(35px,6vw,110px);right:clamp(35px,6vw,110px);z-index:8;display:flex;align-items:flex-end;justify-content:space-between;gap:22px;color:#3d5347}\n.e42-bottom .e42-statement{font:500 clamp(14px,1.3vw,18px)/1.5 Georgia,serif;max-width:300px;font-style:italic}\n.e42-folio{font:800 clamp(22px,3vw,48px)/1 ui-monospace,monospace;letter-spacing:-.09em}\n.e42-progress{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:99px;border:1px solid #52634b50;background:#f8f6f0ee;box-shadow:0 15px 38px #14251c2a;backdrop-filter:blur(14px)}\n.e42-progress button{border:0;background:none;color:#355244;cursor:pointer;font:700 10px ui-monospace,monospace;letter-spacing:.12em;padding:7px 8px;border-radius:99px}\n.e42-progress button[aria-current=\"step\"]{background:#2c483a;color:#f6f7eb}.e42-progress button:focus-visible{outline:2px solid #385b3f;outline-offset:2px}\n.e42-progress .e42-numbers{font:700 11px ui-monospace,monospace;white-space:nowrap;color:#526355}\n@media(max-width:760px){.e42-header{height:50px}.e42-edition{font-size:8px}.e42-spread{height:155svh;min-height:155svh}.e42-toprule{top:34px;left:7%;right:7%;font-size:8px}.e42-photostage,.e42-spread:nth-of-type(even) .e42-photostage{top:18%;bottom:19%;left:12%;width:78%;box-shadow:0 12px 45px #202d231f}.e42-type,.e42-spread:nth-of-type(even) .e42-type{top:26%;left:6%;width:89%}.e42-type h1{font-size:clamp(48px,13vw,91px);line-height:.9}.e42-type p{max-width:220px;font-size:12px}.e42-bottom{bottom:9%;left:7%;right:7%}.e42-bottom .e42-statement{font-size:12px;max-width:160px}.e42-folio{font-size:30px}.e42-progress{bottom:10px;gap:3px;padding:8px 10px}.e42-progress button{font-size:9px;padding:7px}.e42-progress .e42-numbers{font-size:9px}}\n@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.e42-image,.e42-type,.e42-photostage{transform:none!important;clip-path:none!important;opacity:1!important}}\n",motion="(function(){\nconst spreads=Array.from(document.querySelectorAll('.e42-spread'));\nconst controls=Array.from(document.querySelectorAll('.e42-progress button[data-seek]'));\nif(!spreads.length)return;\nconst reduce=matchMedia('(prefers-reduced-motion:reduce)');\nlet tick=false,lastPosted=-1;\nconst clamp=x=>Math.max(0,Math.min(1,x));\nconst ease=x=>x*x*(3-2*x);\nfunction update(){\n tick=false;\n let nearest=0,dist=Infinity;\n spreads.forEach((spread,i)=>{\n  const box=spread.getBoundingClientRect();\n  const d=Math.abs(box.top);\n  if(d<dist){dist=d;nearest=i}\n  const range=Math.max(1,box.height-innerHeight);\n  const progress=ease(clamp((-box.top)/range));\n  spread.style.setProperty('--e42-progress',progress.toFixed(3));\n });\n controls.forEach((button,i)=>button.setAttribute('aria-current',i===nearest?'step':'false'));\n document.documentElement.dataset.e42Active=String(nearest+1);\n document.documentElement.dataset.e42Progress=spreads[nearest].style.getPropertyValue('--e42-progress');\n if(nearest!==lastPosted){\n   lastPosted=nearest;\n   if(window.parent!==window)window.parent.postMessage({type:'motion-studio-preview-state',chapter:nearest,total:spreads.length},'*');\n }\n const num=document.querySelector('.e42-numbers');\n if(num)num.textContent=String(nearest+1).padStart(2,'0')+' / '+String(spreads.length).padStart(2,'0');\n}\nfunction schedule(){if(!tick){tick=true;requestAnimationFrame(update)}}\nwindow.addEventListener('message',event=>{\n if(event.source!==window.parent||event.data?.type!=='motion-studio-preview-goto')return;\n const i=Number(event.data.chapter);if(!Number.isInteger(i)||i<0||i>=spreads.length)return;\n const target=spreads[i];const top=scrollY+target.getBoundingClientRect().top;\n scrollTo({top,behavior:reduce.matches?'instant':'smooth'});\n});\ncontrols.forEach((button,i)=>button.addEventListener('click',()=>{\n const spread=spreads[i];\n document.documentElement.style.scrollBehavior='auto';\n window.scrollTo({top:window.scrollY+spread.getBoundingClientRect().top,behavior:reduce.matches?'instant':'smooth'});\n}));\nspreads.forEach(spread=>{\n const image=spread.querySelector('.e42-photostage');\n image?.addEventListener('pointermove',event=>{\n  if(reduce.matches||event.pointerType==='touch')return;\n  const r=image.getBoundingClientRect();\n  spread.style.setProperty('--e42-pointer-x',(((event.clientX-r.left)/Math.max(1,r.width)-.5)*13).toFixed(2)+'px');\n  spread.style.setProperty('--e42-pointer-y',(((event.clientY-r.top)/Math.max(1,r.height)-.5)*9).toFixed(2)+'px');\n },{passive:true});\n image?.addEventListener('pointerleave',()=>{\n  spread.style.setProperty('--e42-pointer-x','0px');\n  spread.style.setProperty('--e42-pointer-y','0px');\n },{passive:true});\n});\naddEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});\nupdate();\n})();";
+ const spread=chapters.map((s,i)=>{
+  const title=safe(s.text||'UNTITLED STORY');
+  const idx=String(i+1).padStart(2,'0'),total=String(chapters.length).padStart(2,'0');
+  const desc=['A practice in perspective, material and meaningful visual stories.','Selected work. Made to be looked at twice.','Identity takes shape through composition and movement.','Every idea is a conversation between image and form.'];
+  const visual=safe(s.image||'');
+  const x=Math.max(0,Math.min(100,Number(s.imageFocusX)||50));
+  const y=Math.max(0,Math.min(100,Number(s.imageFocusY)||50));
+  return '<section class="e42-spread" data-chapter="'+i+'" aria-label="Editorial spread '+idx+'"><div class="e42-sticky"><div class="e42-toprule"><span>SELECTED PRACTICE / '+idx+'</span><span>VISUAL STORIES — EDITION '+total+'</span></div>'+
+  '<div class="e42-photostage"><img class="e42-image" src="'+visual+'" alt="'+title+'" style="--focus-x:'+x+'%;--focus-y:'+y+'%"></div>'+
+  '<div class="e42-type"><h1>'+title+'</h1><p>'+safe(s.description||desc[i%desc.length])+'</p></div>'+
+  '<div class="e42-bottom"><span class="e42-statement">A visual journal of people, objects and ideas.</span><span class="e42-folio">'+idx+' — '+total+'</span></div></div></section>';
+ }).join('');
+ const nav=chapters.map((s,i)=>'<button type="button" data-seek="'+i+'" aria-label="Go to editorial chapter '+(i+1)+'" aria-current="'+(i===0?'step':'false')+'">'+String(i+1).padStart(2,'0')+'</button>').join('');
+ return '<!doctype html><html lang="en" data-e42-editorial="coherent-print"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safe(project.title||'Editorial Portfolio')+'</title><style>'+style+'</style></head><body><header class="e42-header"><strong class="e42-mark">MOTION STUDIO / EDITORIAL</strong><span class="e42-edition">INDEPENDENT VISUAL JOURNAL / 2026</span></header><main>'+spread+'</main><nav class="e42-progress" aria-label="Editorial folios">'+nav+'<span class="e42-numbers" role="status">01 / '+String(chapters.length).padStart(2,'0')+'</span></nav><script>'+motion+'<'+'/script></body></html>';
+};function addExportStyles(html){if(!html||!html.includes("</head>"))return html;const r45=document.getElementById("r45-scene-composition-css")?.textContent||"";const r46=document.getElementById("r46-responsive-accessibility-css")?.textContent||"";let styles="";if(!html.includes("id=\"r45-export-composition\""))styles+="<style id=\"r45-export-composition\">"+r45+"</style>";if(!html.includes("id=\"r46-export-accessibility\""))styles+="<style id=\"r46-export-accessibility\">"+r46+"</style>";return styles?html.replace("</head>",styles+"</head>"):html}exportDocument=function(){const html=project.templateId==="editorial"?render(project):old();return addExportStyles(html)};if(window.MotionStudioUnified)window.MotionStudioUnified.build=exportDocument})();</script><script type="text/plain" id="r43-template-pilot-runtime">
+(function(){
+ const root=document.documentElement,kind=root.dataset.r43Template;
+ if(!['agency','saas'].includes(kind)||root.dataset.r43PilotReady==='yes')return;
+ root.dataset.r43PilotReady='yes';
+ const page=document.querySelector('.page')||document.body;
+ const sections=[...document.querySelectorAll('.page .section')];
+ const text=(el,selector)=>el?.querySelector(selector)?.textContent?.trim()||'';
+ const make=(tag,cls,content)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;return el};
+ if(kind==='agency'){
+   // Reuse the source template's own hero. R43 must not stack a second headline or duplicate nav/status copy.
+   const index=make('ol','r43-agency-index');
+   const labels=sections.map((s,i)=>text(s,'.designed-chapter-heading')||('Selected project '+String(i+1).padStart(2,'0')));
+   const setActive=activeIndex=>index.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===activeIndex)));
+   sections.forEach((section,i)=>{
+     const li=make('li'),button=make('button');button.type='button';button.setAttribute('aria-pressed',String(i===0));
+     const small=make('small',null,'CASE / '+String(i+1).padStart(2,'0'));
+     const strong=make('strong',null,labels[i]);button.append(small,strong);
+     button.addEventListener('mouseenter',()=>setActive(i));
+     button.addEventListener('focus',()=>setActive(i));
+     button.addEventListener('click',()=>{setActive(i);section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+     li.append(button);index.append(li);
+   });
+   if(sections[0]) sections[0].after(index); else page.prepend(index);
+   // Keep the project index truthful while users scroll, not only after a button click.
+   if('IntersectionObserver' in window){
+     const observer=new IntersectionObserver(entries=>{
+       const current=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+       if(current){const activeIndex=sections.indexOf(current.target);if(activeIndex>=0)setActive(activeIndex)}
+     },{rootMargin:'-15% 0px -55% 0px',threshold:[0.1,0.25,0.5,0.75]});
+     sections.forEach(section=>observer.observe(section));
+   }
+ } else {
+   const shell=make('section','r43-saas-shell');shell.setAttribute('aria-label','Interactive product workflow demo');shell.dataset.r43SaasDemo='true';
+   const top=make('div','r43-saas-top'),topBrand=make('span',null,'NORTHSTAR / PRODUCT WORKSPACE'),topStatus=make('span',null,'ILLUSTRATIVE DEMO DATA');top.append(topBrand,topStatus);
+   const tabs=make('div','r43-saas-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Product workflow steps');
+   const workflow=make('div','r43-saas-workflow'),copy=make('div','r43-saas-copy'),preview=make('div','r43-saas-preview');
+   preview.id='r43-saas-preview';preview.setAttribute('aria-label','Illustrative product workspace; not connected to a live account');
+   const title=make('h2'),desc=make('p'),cta=make('button','r43-saas-cta','CONTINUE TO SHAPE');cta.type='button';
+   copy.append(title,desc,cta);
+   const previewHeader=make('div','r43-saas-preview-header');
+   previewHeader.append(make('strong','r43-saas-preview-brand','SIGNAL WORKSPACE'),make('span','r43-saas-preview-status','DEMO DATA'));
+   const metrics=make('div','r43-saas-preview-kpis');
+   const body=make('div','r43-saas-preview-body'),list=make('div','r43-saas-preview-list'),side=make('aside','r43-saas-preview-side');
+   const progress=make('div','r43-saas-progress');progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Workflow progress');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');
+   const fill=make('span');progress.append(fill);
+   body.append(list,side);
+   const footer=make('div','r43-saas-preview-footer','ILLUSTRATIVE WORKSPACE · SAMPLE DATA');
+   preview.append(previewHeader,metrics,body,footer);workflow.append(copy,preview);
+   const steps=[
+    {name:'Capture',title:'Bring every signal into one place.',desc:'Collect customer requests, support themes and sales feedback while keeping every item connected to its source.',progress:33,
+     metrics:[['Signals','24'],['Sources','06'],['High priority','03']],
+     items:[
+      {source:'CUSTOMER VOICE',tag:'HIGH',title:'Checkout friction on mobile',detail:'14 mentions · Last 7 days',owner:'PRODUCT'},
+      {source:'SUPPORT INBOX',tag:'MEDIUM',title:'Saved views are hard to find',detail:'8 mentions · Last 7 days',owner:'DESIGN'},
+      {source:'SALES CALLS',tag:'HIGH',title:'Need a shared approval trail',detail:'5 mentions · Last 14 days',owner:'OPERATIONS'}
+     ],
+     sideKicker:'SIGNAL SOURCES',sideTitle:'Keep the context.',sideCopy:'Customer voice, support and sales notes stay connected to the original request instead of becoming disconnected tasks.',sideNote:'24 signals grouped from 6 sample sources.'},
+    {name:'Shape',title:'Turn raw input into clear work.',desc:'Group related signals, assign an owner and make priority, scope and the next action visible to the whole team.',progress:66,
+     metrics:[['Work groups','08'],['Owners','04'],['Ready','06']],
+     items:[
+      {source:'PRIORITY / 01',tag:'P1',title:'Reduce checkout friction',detail:'Owner: Maya · Due: 12 Dec',owner:'MAYA'},
+      {source:'PRIORITY / 02',tag:'P2',title:'Surface saved views',detail:'Owner: Leo · Due: 15 Dec',owner:'LEO'},
+      {source:'PRIORITY / 03',tag:'P2',title:'Add approval activity log',detail:'Owner: Ana · Due: 18 Dec',owner:'ANA'}
+     ],
+     sideKicker:'DECISION QUEUE',sideTitle:'Make ownership clear.',sideCopy:'A small, ranked queue turns repeated feedback into work with an owner, a due date and a visible reason to act.',sideNote:'3 sample priorities have named owners.'},
+    {name:'Deliver',title:'Move from decision to delivery.',desc:'Review the finished work, confirm release readiness and share a clear outcome with the people who raised the need.',progress:100,
+     metrics:[['Released','05'],['Ready to share','02'],['Next up','01']],
+     items:[
+      {source:'RELEASE / 01',tag:'SHIPPED',title:'Checkout flow improvements',detail:'QA complete · 4 of 4 checks',owner:'LIVE'},
+      {source:'RELEASE / 02',tag:'READY',title:'Saved views navigation',detail:'Release notes ready · 3 of 3 checks',owner:'LIVE'},
+      {source:'NEXT / 03',tag:'NEXT',title:'Approval activity log',detail:'Queued for the next cycle · 2 checks',owner:'TEAM'}
+     ],
+     sideKicker:'RELEASE HEALTH',sideTitle:'Close the loop.',sideCopy:'The team can see what shipped, what is ready to share and which request is moving into the next cycle.',sideNote:'2 sample updates are ready to share.'}
+   ];
+   let active=0;
+   function setStep(n){
+     active=n;const step=steps[n];title.textContent=step.title;desc.textContent=step.desc;
+     preview.dataset.step=step.name.toLowerCase();topStatus.textContent='DEMO DATA / '+String(n+1).padStart(2,'0')+' OF 03';
+     metrics.replaceChildren(...step.metrics.map(([label,value])=>{const metric=make('div','r43-saas-kpi');metric.append(make('span',null,label),make('strong',null,value));return metric}));
+     list.replaceChildren(...step.items.map(item=>{
+       const row=make('article','r43-saas-preview-item');row.setAttribute('data-demo-item','true');
+       const meta=make('div','r43-saas-preview-item-meta');meta.append(make('span','r43-saas-preview-source',item.source),make('span','r43-saas-preview-tag',item.tag));
+       row.append(meta,make('strong','r43-saas-preview-title',item.title),make('p','r43-saas-preview-item-detail',item.detail),make('span','r43-saas-preview-owner',item.owner));
+       return row;
+     }));
+     side.replaceChildren(make('span','r43-saas-preview-side-kicker',step.sideKicker),make('h3',null,step.sideTitle),make('p',null,step.sideCopy),progress,make('span','r43-saas-preview-side-note',step.sideNote));
+     progress.setAttribute('aria-valuenow',String(step.progress));fill.style.width=step.progress+'%';
+     footer.textContent='ILLUSTRATIVE WORKSPACE · SAMPLE DATA · NOT A LIVE ACCOUNT';
+     tabs.querySelectorAll('button').forEach((button,i)=>{button.setAttribute('aria-pressed',String(i===n));button.setAttribute('aria-selected',String(i===n))});
+     cta.textContent=n===2?'RESTART WORKFLOW':'CONTINUE TO '+steps[n+1].name.toUpperCase();cta.setAttribute('aria-label',cta.textContent);
+   }
+   steps.forEach((step,i)=>{const button=make('button',null,step.name);button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-controls',preview.id);button.addEventListener('click',()=>setStep(i));tabs.append(button)});
+   cta.addEventListener('click',()=>setStep(active===2?0:active+1));
+   shell.append(top,tabs,workflow);const anchor=sections[0]||page.firstChild;if(anchor)anchor.before(shell);else page.append(shell);setStep(0);
+ }
+})();
+</script><script type="text/plain" id="r45-composition-source">
+body[data-r38-family] .page .section{position:relative!important;isolation:isolate!important;overflow:hidden}
+body[data-r38-family] .page .section .section-art{z-index:0!important}
+body[data-r38-family] .page .section iframe{position:relative!important;z-index:2!important;pointer-events:auto!important}
+body[data-r38-family] .page .section .designed-chapter-heading{position:absolute!important;z-index:5!important;width:auto!important;max-width:78%!important}
+body[data-r38-family] .page .section::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#07100b12,transparent 38%,#07100b70)}
+html[data-r43-template="agency"] .page{position:relative!important}
+html[data-r43-template="agency"] .page .section{min-height:100svh!important}
+html[data-r43-template="agency"] .page .section .section-art{inset:0!important;width:100%!important;height:100%!important;max-width:none!important;clip-path:none!important;transform:none!important;object-fit:cover!important}
+html[data-r43-template="agency"] .page .section::after{background:linear-gradient(90deg,#101719bd,transparent 85%),linear-gradient(0deg,#101719dc,transparent 55%)!important}
+html[data-r43-template="agency"] .page>.r43-agency-intro{position:absolute!important;z-index:14!important;top:13vh!important;left:6vw!important;width:78vw!important;margin:0!important;font-size:clamp(52px,10vw,150px)!important;line-height:.82!important;pointer-events:none}
+html[data-r43-template="agency"] .page>.r43-scene-control{position:absolute!important;z-index:15!important;top:4vh!important;left:6vw!important;width:auto!important;margin:0!important;padding:0!important}
+html[data-r43-template="agency"] .page>.r43-agency-index{position:relative!important;z-index:16!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:min(100% - 48px,1320px)!important;margin:0 auto 7vh!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px!important}
+html[data-r43-template="agency"] .r43-agency-index button{min-height:72px!important;padding:12px!important;background:#101719c9!important;backdrop-filter:blur(14px)!important;border-color:#ffffff55!important}
+html[data-r43-template="agency"] .page .section .designed-chapter-heading{left:6vw!important;bottom:22vh!important;top:auto!important;width:70vw!important;max-width:78%!important;color:#fff!important;font-size:clamp(36px,6vw,92px)!important;text-shadow:0 3px 24px #0009!important}
+html[data-r43-template="saas"] .r43-saas-shell{width:min(100% - 48px,1320px)!important;margin:4vh auto 8vh!important;border-radius:28px!important}
+html[data-r43-template="saas"] .r43-saas-workflow{display:grid!important;grid-template-columns:minmax(260px,.82fr) minmax(0,1.18fr)!important;align-items:stretch!important;gap:clamp(18px,3vw,42px)!important;padding:clamp(22px,4vw,54px)!important;min-height:460px!important}
+html[data-r43-template="saas"] .r43-saas-copy{width:100%!important;max-width:none!important;position:relative!important;z-index:2!important}
+html[data-r43-template="saas"] .r43-saas-copy h2{max-width:14ch!important;font-size:clamp(38px,6.6vw,88px)!important;line-height:.91!important}
+html[data-r43-template="saas"] .r43-saas-preview{width:100%!important;min-height:clamp(360px,36vw,460px)!important;border-radius:22px!important;padding:clamp(18px,2.6vw,30px)!important;display:grid!important;grid-template-rows:auto auto 1fr auto!important;align-content:stretch!important;gap:12px!important}
+body[data-r38-family="play"] .page .section .section-art{inset:0!important;width:100%!important;height:100%!important;max-width:none!important;clip-path:none!important;transform:none!important;object-fit:cover!important}
+body[data-r38-family="play"] .page .section .designed-chapter-heading{left:6%!important;bottom:20%!important;top:auto!important;max-width:78%!important}
+body[data-r38-family="print"] .page .section .section-art{inset:5% 7% 8%!important;width:86%!important;height:78%!important;max-width:none!important;clip-path:none!important;opacity:.78!important}
+body[data-r38-family="print"] .page .section .designed-chapter-heading{left:9%!important;bottom:12%!important;top:auto!important;max-width:72%!important;font-size:clamp(38px,7vw,104px)!important}
+body[data-r38-family="object"] .page .section .section-art{inset:5% 12% 8%!important;width:76%!important;height:82%!important;max-width:none!important;clip-path:none!important;transform:none!important}
+body[data-r38-family="object"] .page .section .designed-chapter-heading{left:6%!important;bottom:8%!important;top:auto!important;max-width:60%!important}
+body[data-r38-family="film"] .page .section .section-art{inset:0!important;width:100%!important;height:100%!important;max-width:none!important;clip-path:none!important;transform:none!important;filter:brightness(.76)!important}
+body[data-r38-family="film"] .page .section .designed-chapter-heading{left:8%!important;bottom:12%!important;top:auto!important;width:78%!important;font-size:clamp(40px,7vw,104px)!important}
+body[data-r38-family="plan"] .page .section .section-art{inset:8% 8% 12%!important;width:84%!important;height:76%!important;max-width:none!important;clip-path:none!important;transform:none!important;opacity:.72!important}
+body[data-r38-family="plan"] .page .section .designed-chapter-heading{left:8%!important;bottom:8%!important;top:auto!important;max-width:72%!important}
+body[data-r38-family="runway"] .page .section .section-art{inset:0 22%!important;width:56%!important;height:100%!important;max-width:none!important;clip-path:none!important;transform:none!important}
+body[data-r38-family="runway"] .page .section .designed-chapter-heading{left:6%!important;bottom:13%!important;top:auto!important;max-width:65%!important;font-family:Georgia,serif!important;font-style:italic!important}
+body[data-r38-family="museum"] .page .section .section-art{inset:7% 16% 13%!important;width:68%!important;height:76%!important;max-width:none!important;clip-path:none!important;border:14px solid #fdfdf9!important}
+body[data-r38-family="museum"] .page .section .designed-chapter-heading{left:7%!important;bottom:6%!important;top:auto!important;max-width:80%!important}
+body[data-r38-family="system"] .page .section .section-art{inset:8% 7% 12%!important;width:86%!important;height:72%!important;max-width:none!important;clip-path:none!important;transform:none!important}
+body[data-r38-family="system"] .page .section .designed-chapter-heading{left:8%!important;bottom:7%!important;top:auto!important;max-width:72%!important}
+@media(max-width:760px){html[data-r43-template="agency"] .page>.r43-agency-intro{top:12vh!important;left:18px!important;width:90vw!important;font-size:clamp(48px,14vw,84px)!important}html[data-r43-template="agency"] .page>.r43-agency-index{left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:calc(100% - 28px)!important;margin:0 auto 6vh!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}html[data-r43-template="agency"] .r43-agency-index button{min-height:54px!important;padding:8px!important}html[data-r43-template="agency"] .page>.r43-agency-index li:last-child{grid-column:1/-1}html[data-r43-template="agency"] .page .section .designed-chapter-heading{left:18px!important;bottom:30vh!important;width:88vw!important;font-size:clamp(32px,9vw,54px)!important}html[data-r43-template="saas"] .r43-saas-workflow{grid-template-columns:1fr!important;gap:20px!important;padding:22px!important;min-height:0!important}html[data-r43-template="saas"] .r43-saas-preview{min-height:0!important}html[data-r43-template="saas"] .r43-saas-preview-body{grid-template-columns:1fr!important}html[data-r43-template="saas"] .r43-saas-preview-side{min-height:150px!important}body[data-r38-family] .page .section .designed-chapter-heading{left:6%!important;bottom:8%!important;max-width:88%!important;font-size:clamp(30px,9vw,54px)!important}body[data-r38-family="runway"] .page .section .section-art{inset:4% 12%!important;width:76%!important;height:88%!important}}
+@media(prefers-reduced-motion:reduce){body[data-r38-family] .page .section .section-art{transform:none!important}}
+</script></body></html>

@@ -1607,6 +1607,49 @@ body[data-r38-family="runway"] .page .section .designed-chapter-heading{top:20%!
 body[data-r38-family] .r38-marker{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){body[data-r38-family="play"] .page .section .section-art{transform:none!important}}
-</style></head><body class="simple-mode">
-<section class="discovery-view" id="discoveryView"><aside class="discovery-nav"><div class="discovery-brand">✳ MOTION <i>STUDIO</i></div><nav><button class="active">发现模板</button><button data-discovery-category="Portfolio">作品集</button><button data-discovery-category="Commerce">产品与商业</button><button data-discovery-category="Story">叙事体验</button><button data-discovery-category="All">全部模板</button></nav><p class="discovery-nav-note">挑选喜欢的风格，预览完整网页，再开始自由创作。</p></aside><main class="discovery-main"><header class="discovery-header"><h1>先看见作品，<br>再开始创作。</h1><p>选择一套真正不同的交互骨架。每个模板都可以完整预览、编辑、保存并导出为独立网页。</p></header><div class="discovery-quick-actions"><button id="discoveryBlank" type="button">＋ 从空白页面开始</button><span>或者探索下方的动态模板</span></div><div class="category-row" id="discoveryCategories"><button class="active" data-category="All">全部</button><button data-category="Portfolio">作品集</button><button data-category="Commerce">产品</button><button data-category="Story">叙事</button><button data-category="Studio">工作室</button><button data-category="Technology">科技</button></div><div class="library-section-heading"><div><span class="library-eyebrow">CURATED INTERACTIVE WEBSITES</span><h2>可探索的作品 <span id="templateResultCount">08</span></h2></div><p>打开任意模板体验完整的多章节网页，而非静态封面。</p></div><div class="template-grid" id="templateGrid"></div></main></section>
-<section class="preview-overlay" id="templatePreview" role="dialog" aria-modal="true" aria-labelledby="previewTitle" hidden><header class="preview-toolbar"><div class="preview-title"><strong id="previewTitle">Template preview</strong><span id="previewMeta">真实 renderer 预览</span></div><div class="preview-device-controls"><button id="previewDesktop" class="active">桌面</button><button id="previewMobile">手机</button><div class="r17-preview-chapters" aria-label="章节导航"><button id="r17PreviewPrev" type="button" aria-label="上一章节" disabled>‹</button><span id="r17PreviewPosition" role="status" aria-live="polite">01 / 01</span><button id="r17PreviewNext" type="button" aria-label="下一章节" disabled>›</button></div></div><div class="preview-actions"><button id=
+</style><style id="r40-product-css">
+body[data-motion-template="product-3d"] .r40-lab{
+ position:absolute;z-index:31;bottom:clamp(18px,4vh,54px);
+ left:clamp(18px,4vw,65px);width:min(365px,calc(100% - 35px));
+ padding:16px 18px;border:1px solid #ffffff3e;
+ border-radius:18px;background:rgba(6,15,21,.86);
+ color:#f5f8ef;backdrop-filter:blur(23px);box-shadow:0 18px 65px #0007;
+}
+body[data-motion-template="product-3d"] .r40-lab h3{
+ margin:0 0 8px;color:#d1efb2;letter-spacing:.13em;
+ font:700 11px ui-monospace,monospace
+}
+body[data-motion-template="product-3d"] .r40-group{
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;
+}
+body[data-motion-template="product-3d"] .r40-group-label{
+ font:600 10px ui-monospace,monospace;letter-spacing:.1em;
+ min-width:60px;color:#c9d8d0
+}
+body[data-motion-template="product-3d"] .r40-control{
+ border:1px solid #ffffff36;border-radius:16px;padding:7px 11px;
+ color:#ecf7e9;background:#ffffff15;
+ cursor:pointer;font:600 11px system-ui;
+}
+body[data-motion-template="product-3d"] .r40-control[aria-pressed="true"]{
+ border-color:#d9ff8f;background:#d9ff8f29;color:#e7ffc2
+}
+body[data-motion-template="product-3d"] .r40-control:focus-visible{
+ outline:2px solid #caff81;outline-offset:2px
+}
+body[data-motion-template="product-3d"] .r40-status{
+ font:500 10px system-ui;line-height:1.5;color:#b3c8c0;margin:10px 0 0
+}
+body[data-motion-template="product-3d"] .r40-lab + iframe{pointer-events:auto!important}
+@media(max-width:720px){
+body[data-motion-template="product-3d"] .r40-lab{
+ bottom:16px;left:5%;width:90%;padding:11px 12px
+}
+body[data-motion-template="product-3d"] .r40-group{gap:4px;margin:5px 0}
+body[data-motion-template="product-3d"] .r40-control{padding:6px 8px;font-size:10px}
+body[data-motion-template="product-3d"] .r40-group-label{min-width:45px;font-size:9px}
+}
+</style><style id="r41-preview-first-css">
+/* R41: template preview is the work, not a 34/66 sales-page split. */
+.preview-overlay{background:#0a1015!important}
+.preview-overlay .preview-toolbar{height:56px!important;flex:0 0 56px!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:
