@@ -37,6 +37,27 @@ body[data-r38-family="system"] .page .section .section-art{inset:8% 7% 12%!impor
 body[data-r38-family="system"] .page .section .designed-chapter-heading{left:8%!important;bottom:7%!important;top:auto!important;max-width:72%!important}
 @media(max-width:760px){html[data-r43-template="agency"] .page>.r43-agency-intro{top:12vh!important;left:18px!important;width:90vw!important;font-size:clamp(48px,14vw,84px)!important}html[data-r43-template="agency"] .page>.r43-agency-index{left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:calc(100% - 28px)!important;margin:0 auto 6vh!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}html[data-r43-template="agency"] .r43-agency-index button{min-height:54px!important;padding:8px!important}html[data-r43-template="agency"] .page>.r43-agency-index li:last-child{grid-column:1/-1}html[data-r43-template="agency"] .page .section .designed-chapter-heading{left:18px!important;bottom:30vh!important;width:88vw!important;font-size:clamp(32px,9vw,54px)!important}html[data-r43-template="saas"] .r43-saas-workflow{grid-template-columns:1fr!important;gap:20px!important;padding:22px!important;min-height:0!important}html[data-r43-template="saas"] .r43-saas-preview{min-height:0!important}html[data-r43-template="saas"] .r43-saas-preview-body{grid-template-columns:1fr!important}html[data-r43-template="saas"] .r43-saas-preview-side{min-height:150px!important}body[data-r38-family] .page .section .designed-chapter-heading{left:6%!important;bottom:8%!important;max-width:88%!important;font-size:clamp(30px,9vw,54px)!important}body[data-r38-family="runway"] .page .section .section-art{inset:4% 12%!important;width:76%!important;height:88%!important}}
 @media(prefers-reduced-motion:reduce){body[data-r38-family] .page .section .section-art{transform:none!important}}
+
+/* R50 exported Agency opening cleanup: the opening mark already carries the
+   campaign eyebrow/signature, so suppress the duplicate scene mark on chapter 1.
+   Rotated Agency sections clip small edge content on narrow screens. */
+html[data-r43-template="agency"] .page .section.template-opening .r15-scene-mark{
+ display:none!important;
+}
+@media(max-width:760px){
+ html[data-r43-template="agency"] .page .section{
+  transform:none!important;
+ }
+ html[data-r43-template="agency"] .page .section.template-opening .template-opening-mark{
+  display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;
+  justify-content:space-between!important;gap:8px!important;
+  padding:8px 0 14px!important;
+ }
+ html[data-r43-template="agency"] .page .section.template-opening .template-opening-mark span{
+  max-width:48%!important;overflow-wrap:anywhere!important;line-height:1.35!important;
+ }
+}
+
 `;
 export function applyR45TemplateComposition(html){
  if(typeof html!=='string'||!html.includes('</head>')||!html.includes('</body>'))throw Error('R45 requires complete editor HTML');
