@@ -377,34 +377,61 @@ try:
                 rail_audit = rail.evaluate("""el => {
                     const rect = el.getBoundingClientRect();
                     const list = el.querySelector(".r14-rail-chapters");
-                    const buttons = Array.from(el.querySelectorAll("button"));
+                    const toggle = el.querySelector(".r46-chapter-toggle");
+                    const toggleRect = toggle?.getBoundingClientRect();
+                    const buttons = Array.from(list?.querySelectorAll("button") || []);
                     return {
                         rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height},
                         position: getComputedStyle(el).position,
-                        flexDirection: getComputedStyle(el).flexDirection,
-                        listFlexDirection: list ? getComputedStyle(list).flexDirection : null,
+                        compactClass: el.classList.contains("r46-compact"),
+                        expanded: el.classList.contains("r46-expanded"),
+                        toggleExists: !!toggle,
+                        toggleWidth: toggleRect ? Math.round(toggleRect.width) : 0,
+                        toggleHeight: toggleRect ? Math.round(toggleRect.height) : 0,
+                        toggleExpanded: toggle?.getAttribute("aria-expanded") || null,
+                        toggleText: toggle?.textContent?.trim() || "",
+                        listDisplay: list ? getComputedStyle(list).display : null,
                         trackDisplay: getComputedStyle(el.querySelector(".r14-rail-track")).display,
                         buttonCount: buttons.length,
                         buttonHeights: buttons.map(button => Math.round(button.getBoundingClientRect().height))
                     };
                 }""")
-                assert rail_audit["buttonCount"] == 5, (
-                    template, viewport, "chapter rail must expose five chapter buttons", rail_audit
+                assert rail_audit["compactClass"] and rail_audit["toggleExists"], (
+                    template, viewport, "chapter navigation must start as an explicit compact control", rail_audit
+                )
+                assert not rail_audit["expanded"] and rail_audit["toggleExpanded"] == "false", (
+                    template, viewport, "chapter navigation must not cover the story by default", rail_audit
+                )
+                assert rail_audit["listDisplay"] == "none" and rail_audit["buttonCount"] == 5, (
+                    template, viewport, "five chapter links must be present but collapsed", rail_audit
+                )
+                assert rail_audit["toggleWidth"] >= 44 and rail_audit["toggleHeight"] >= 44, (
+                    template, viewport, "chapter toggle must meet the 44px touch target", rail_audit
+                )
+                assert rail_audit["rect"]["width"] <= 56 and rail_audit["rect"]["height"] <= 56, (
+                    template, viewport, "collapsed chapter control must not cover the scene", rail_audit
                 )
                 if viewport == "mobile":
-                    assert rail_audit["listFlexDirection"] == "row", (
-                        template, "mobile chapter rail must be horizontal", rail_audit
-                    )
-                    assert rail_audit["rect"]["y"] >= height - 100, (
-                        template, "mobile chapter rail must sit at the bottom edge", rail_audit
+                    assert rail_audit["rect"]["y"] >= height - 90, (
+                        template, "mobile chapter toggle must sit in the bottom safe-area zone", rail_audit
                     )
                     assert rail_audit["rect"]["x"] >= 0 and rail_audit["rect"]["x"] + rail_audit["rect"]["width"] <= width + 1, (
-                        template, "mobile chapter rail must stay inside the viewport", rail_audit
+                        template, "mobile chapter toggle must stay inside the viewport", rail_audit
                     )
-                    assert min(rail_audit["buttonHeights"]) >= 44, (
-                        template, "mobile chapter controls must have 44px targets", rail_audit
+                else:
+                    assert rail_audit["rect"]["x"] >= 0 and rail_audit["rect"]["x"] + rail_audit["rect"]["width"] <= width + 1, (
+                        template, "desktop chapter toggle must stay inside the viewport", rail_audit
                     )
                 template_result.setdefault("chapterRail", {})[viewport] = rail_audit
+
+                # Verify that the navigator remains usable when explicitly opened,
+                # then closes after a chapter is selected.
+                rail.locator(".r46-chapter-toggle").click()
+                page.wait_for_function("document.querySelector('.r14-story-rail')?.classList.contains('r46-expanded')")
+                assert rail.locator(".r14-rail-chapters").is_visible()
+                assert rail.locator(".r14-rail-chapters button").count() == 5
+                rail.locator(".r14-rail-chapters button").nth(1).click()
+                page.wait_for_function("!document.querySelector('.r14-story-rail')?.classList.contains('r46-expanded')")
 
                 page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
                 page.wait_for_timeout(120)
@@ -419,6 +446,43 @@ try:
                     buttons = index.locator("button")
                     count = buttons.count()
                     assert count >= 4, f"Agency project index too small: {count}"
+                    opening_layout = page.locator(".page .section.template-opening").evaluate("""section => {
+                        const rect = element => {
+                            if (!element) return null;
+                            const r = element.getBoundingClientRect();
+                            return {x:r.x,y:r.y,width:r.width,height:r.height};
+                        };
+                        const mark = section.querySelector(".template-opening-mark");
+                        const heading = section.querySelector(".designed-chapter-heading");
+                        const sceneMark = section.querySelector(".r15-scene-mark");
+                        const spans = Array.from(mark?.children || []).map(element => rect(element));
+                        const spanOverlap = spans.length > 1 &&
+                            spans[0].x < spans[1].x + spans[1].width &&
+                            spans[0].x + spans[0].width > spans[1].x &&
+                            spans[0].y < spans[1].y + spans[1].height &&
+                            spans[1].y < spans[0].y + spans[0].height;
+                        const mr = rect(mark), hr = rect(heading);
+                        const markHeadingOverlap = !!(mr && hr && mr.x < hr.x + hr.width &&
+                            mr.x + mr.width > hr.x && mr.y < hr.y + hr.height && mr.y + mr.height > hr.y);
+                        return {
+                            sceneMarkDisplay: sceneMark ? getComputedStyle(sceneMark).display : "absent",
+                            sectionTransform: getComputedStyle(section).transform,
+                            openingMark: mr, heading: hr, markHeadingOverlap, spanOverlap,
+                            openingMarkScrollWidth: mark?.scrollWidth || 0,
+                            openingMarkClientWidth: mark?.clientWidth || 0
+                        };
+                    }""")
+                    assert opening_layout["sceneMarkDisplay"] in ("none", "absent"), (
+                        "Agency opening must not repeat the scene label over the opening eyebrow", opening_layout
+                    )
+                    assert not opening_layout["markHeadingOverlap"] and not opening_layout["spanOverlap"], (
+                        "Agency opening metadata and heading must not overlap", opening_layout
+                    )
+                    if viewport == "mobile":
+                        assert opening_layout["sectionTransform"] == "none", (
+                            "Agency mobile sections must not rotate content beyond the viewport", opening_layout
+                        )
+                    template_result.setdefault("openingLayout", {})[viewport] = opening_layout
                     first_section = page.locator(".page .section").nth(0).bounding_box()
                     second_section = page.locator(".page .section").nth(1).bounding_box()
                     index_box = index.bounding_box()
