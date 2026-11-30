@@ -110,7 +110,7 @@ export function applyR46ResponsiveAccessibility(html){
  if(typeof html!=='string'||!html.includes('</head>')||!html.includes('</body>'))throw Error('R46 requires complete editor HTML');
  if(html.includes('id="r46-responsive-accessibility-css"'))throw Error('R46 duplicate injection');
  if(!html.includes('function exportDocument('))throw Error('R46 exportDocument hook missing');
- const hook=`;(function(){const previous=exportDocument;exportDocument=function(){const result=previous();if(!result||!result.includes('</head>')||!result.includes('</body>'))return result;const css=document.getElementById('r46-responsive-accessibility-css').textContent;let output=result.replace('</head>','<style id="r46-export-accessibility">'+css+'</style></head>');const runtime=\x60<script id="r46-export-chapter-nav">\x60+R46_EXPORT_NAV_RUNTIME+\x60</script>\x60;return output.replace('</body>',runtime+'</body>')}})();`;
+ const hook=`;(function(){const previous=exportDocument;exportDocument=function(){const result=previous();if(!result||!result.includes('</head>')||!result.includes('</body>'))return result;const css=document.getElementById('r46-responsive-accessibility-css').textContent;let output=result.replace('</head>','<style id="r46-export-accessibility">'+css+'</style></head>');const runtime='<script id="r46-export-chapter-nav">'+${JSON.stringify(R46_EXPORT_NAV_RUNTIME)}+'</script>';return output.replace('</body>',runtime+'</body>')}})();`;
  const apiAnchor='window.MotionStudioUnified={undo:';
  if(!html.includes(apiAnchor))throw Error('R46 public API insertion anchor missing');
  return html.replace(apiAnchor,hook+apiAnchor).replace('</head>','<style id="r46-responsive-accessibility-css">'+R46_CSS+'</style></head>');
