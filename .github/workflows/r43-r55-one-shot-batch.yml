@@ -23,6 +23,7 @@ on:
       - 'release/fetch_r52_candidate_evidence.py'
       - 'release/discover_r52_commons_candidates.py'
       - 'release/tests/test_asset_validation.py'
+      - 'release/tests/test_r52_discovery.py'
       - 'release/R56_REFERENCE_REGISTER.md'
       - 'release/R56_AGENCY_SAAS_VISUAL_SPEC.md'
   push:
@@ -47,6 +48,7 @@ on:
       - 'release/fetch_r52_candidate_evidence.py'
       - 'release/discover_r52_commons_candidates.py'
       - 'release/tests/test_asset_validation.py'
+      - 'release/tests/test_r52_discovery.py'
       - 'release/R56_REFERENCE_REGISTER.md'
       - 'release/R56_AGENCY_SAAS_VISUAL_SPEC.md'
 permissions:
@@ -141,15 +143,20 @@ jobs:
         id: r52_unit
         continue-on-error: true
         run: python -m unittest release.tests.test_asset_validation -v
+      - name: R52 Commons discovery pagination and bounded retry unit tests
+        id: r52_discovery_unit
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -m unittest release.tests.test_r52_discovery -v
       - name: Discover additional Wikimedia Commons photo candidates (metadata-only; no approval)
         id: r52_discover
-        if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
         continue-on-error: true
         run: |
           python release/discover_r52_commons_candidates.py --max-new 10
       - name: R52 fetch candidate originals (review only; bounded per-file retries)
         id: r52_fetch
-        if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
         continue-on-error: true
         run: python release/fetch_r52_candidate_evidence.py
       - name: Generate 33 original procedural artworks (no paid API, no stock imagery)
@@ -216,7 +223,7 @@ jobs:
           cp R50_HTML_BROWSER_ACCEPTANCE.json ../batch-report/R50_HTML_BROWSER_ACCEPTANCE.json
       - name: R52 itemized rights evidence report (never auto-approve)
         id: r52_validate
-        if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
         continue-on-error: true
         run: |
           mkdir -p batch-report
@@ -349,7 +356,7 @@ jobs:
               doc=read_report(f'batch-report/{prefix}_{browser}.json')
               stage_shas[f'{prefix}_{browser}']=doc.get('candidateSha')
           sha_mismatches={name:value for name,value in stage_shas.items() if value and value!=tested_sha}
-          technical=['r53_generate','r53_commit_assets','build_editor','design_contracts','r50_browser','r52_unit','r52_discover','r52_fetch','r52_validate','r52_contact_sheet','r53_validate','r53_contact_sheet','r47_chromium','e2e_chromium','r48_candidate','r47_firefox','e2e_firefox','r47_webkit','e2e_webkit']
+          technical=['r53_generate','r53_commit_assets','build_editor','design_contracts','r50_browser','r52_unit','r52_discovery_unit','r52_discover','r52_fetch','r52_validate','r52_contact_sheet','r53_validate','r53_contact_sheet','r47_chromium','e2e_chromium','r48_candidate','r47_firefox','e2e_firefox','r47_webkit','e2e_webkit']
           failed=[name for name in technical if steps.get(name,{}).get('outcome') not in ('success','skipped')]
           if sha_mismatches: failed.append('exact_sha_mismatch')
           report={

@@ -10,7 +10,8 @@ from pathlib import Path
 
 LEDGER = Path("release/R52_CANDIDATE_EVIDENCE_LEDGER.csv")
 API = "https://commons.wikimedia.org/w/api.php"
-USER_AGENT = "MotionStudioR52CandidateDiscovery/1.0 (https://github.com/Mrs-zhong1/motion-studio-web)"
+USER_AGENT = "MotionStudioR52CandidateDiscovery/1.1 (https://github.com/Mrs-zhong1/motion-studio-web)"
+API_MAX_ATTEMPTS = 3
 LICENSES = {
     "CC0": ("CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
     "CC0 1.0": ("CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
@@ -26,9 +27,9 @@ SLOTS = {
 }
 QUERIES = {
     # Multiple independent phrases avoid treating one narrow Commons search as exhaustive.
-    "architecture": ['modern architecture building facade exterior', 'architecture interior public building hall', 'office building skyscraper architecture', 'museum university campus architecture'],
-    "cinematic": ['film production movie set behind the scenes', 'cinematography film studio camera lighting', 'movie production sound stage film crew', 'cinema theater film production equipment'],
-    "editorial": ['editorial photography still life magazine', 'studio still life product editorial photography', 'magazine editorial portrait photography', 'editorial fashion photography composition'],
+    "architecture": ['modern architecture building facade exterior', 'architecture interior public building hall', 'office building skyscraper architecture', 'museum university campus architecture', 'museum exterior architectural photography', 'architectural interior lobby atrium'],
+    "cinematic": ['film production movie set behind the scenes', 'cinematography film studio camera lighting', 'movie production sound stage film crew', 'cinema theater film production equipment', 'theater stage lighting production', 'film camera on movie set'],
+    "editorial": ['editorial photography still life magazine', 'studio still life product editorial photography', 'magazine editorial portrait photography', 'editorial fashion photography composition', 'editorial portrait photography studio', 'product still life editorial photography'],
     "fashion": ['fashion editorial clothing runway', 'traditional clothing fashion portrait', 'fashion design garment studio photography', 'fashion model clothing editorial'],
 }
 
@@ -37,15 +38,33 @@ def api(params):
     url = API + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent":USER_AGENT,"Accept":"application/json"})
     last = None
-    for attempt in range(5):
+    for attempt in range(API_MAX_ATTEMPTS):
         try:
             with urllib.request.urlopen(req, timeout=35) as response:
                 return json.loads(response.read().decode("utf-8"))
         except Exception as exc:
             last = exc
-            if attempt == 4: raise
+            if attempt == API_MAX_ATTEMPTS - 1: raise
             time.sleep(2 ** attempt)
     raise last
+
+def search_pages(term, max_pages=2):
+    """Yield Commons search pages, following continuation tokens within a strict page cap."""
+    params = {
+        "generator": "search",
+        "gsrsearch": f"filetype:bitmap {term}",
+        "gsrnamespace": 6,
+        "gsrlimit": 50,
+        "prop": "imageinfo",
+        "iiprop": "url|size|sha1|extmetadata",
+    }
+    for _ in range(max_pages):
+        data = api(params)
+        yield from data.get("query", {}).get("pages", [])
+        continuation = data.get("continue") or {}
+        if not continuation:
+            break
+        params.update(continuation)
 
 def plain(value):
     return html.unescape(re.sub(r"<[^>]+>", " ", value or "")).strip()
@@ -87,22 +106,22 @@ def write_ledger(path, fields, rows):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--max-new",type=int,default=10)
+    ap.add_argument("--max-pages",type=int,choices=(1,2,3),default=2)
     args=ap.parse_args()
     fields, rows = read_ledger(LEDGER)
     used_slots={r.get("proposed_slot","") for r in rows}
     used_pages={r.get("source_page_url","") for r in rows}
     next_id=max([int(m.group(1)) for r in rows if (m:=re.match(r"R52-CAND-(\d+)$",r.get("candidate_id","")))]+[0])+1
-    added=[]; rejected=[]; seen_files=set()
+    added=[]; rejected=[]; seen_files={r.get("original_file_url","") for r in rows if r.get("original_file_url")}
+    pages_scanned=0
     for template, chapters in SLOTS.items():
         for chapter in chapters:
             slot=f"{template}-{chapter:02d}"
             if slot in used_slots or len(added)>=args.max_new: continue
             found=None
             for term in QUERIES[template]:
-                data=api({"generator":"search","gsrsearch":f"filetype:bitmap {term}",
-                          "gsrnamespace":6,"gsrlimit":30,
-                          "prop":"imageinfo","iiprop":"url|size|sha1|extmetadata"})
-                for page in data.get("query",{}).get("pages",[]):
+                for page in search_pages(term,args.max_pages):
+                    pages_scanned += 1
                     info=(page.get("imageinfo") or [{}])[0]
                     meta=info.get("extmetadata") or {}
                     license_name=plain((meta.get("LicenseShortName") or {}).get("value"))
@@ -137,7 +156,9 @@ def main():
             used_slots.add(slot); used_pages.add(page_url); seen_files.add(info["url"])
     write_ledger(LEDGER, fields, rows)
     report={"discovered":len(added),"candidates":added,"unfilledSlots":rejected,
-            "ledgerRows":len(rows),"status":"REVIEW_ONLY","autoApproval":False}
+            "ledgerRows":len(rows),"pagesScanned":pages_scanned,"pagesPerQuery":args.max_pages,
+            "apiAttemptsPerRequest":API_MAX_ATTEMPTS,"queriesByTemplate":{k:len(v) for k,v in QUERIES.items()},
+            "status":"REVIEW_ONLY","autoApproval":False}
     Path("r52-candidates").mkdir(exist_ok=True)
     Path("r52-candidates/discovery-report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2))

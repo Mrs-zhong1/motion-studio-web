@@ -162,3 +162,10 @@ The review archive for candidate SHA `844026ba40e121dd2213696599dd9f62787c29d6` 
 - **R53 per-file audit:** the existing validator already checked all 33 files, hashes, decoded dimensions and procedural source hashes, but its report exposed only the aggregate HOLD and page-reference list. It now emits per-slot expected/actual SHA-256, dimensions, decode result, source-code hash match, live-manifest reference and separate integrity/approval statuses. This keeps the 33 originals review-only while making file integrity auditable.
 
 The prior candidate report remains valid only for SHA `844026ba40e121dd2213696599dd9f62787c29d6`; these fixes require a fresh exact-SHA run. Human visual approval remains separate.
+
+
+## 2026-11-30 reference alignment
+
+- **Agency:** Grande Charte informs the B2B service/proof hierarchy; Locomotive and Noomo Work inform the project archive and case metadata; Noomo Storytelling informs one scroll-led authored case; Bruno Simon and Active Theory inform progressive 3D and cinematic motion. Pear remains a commercial-model comparator only and is not an Agency art-direction benchmark.
+- **SaaS:** Vercel informs a self-guided sequence; Preface and Guideflow inform real-screen walkthroughs, hotspots, CTAs, step progression and measurement; Framer informs editable chapters and reopen/update behavior. Motion Studio must implement these patterns natively in its own editor/export rather than depend on hosted competitor services.
+- **Acceptance:** each step must change real content/state, expose progress, work with keyboard and touch, and respect reduced motion. A static dashboard image, decorative tab strip, copied brand asset or external-service dependency does not satisfy the product-demo requirement.

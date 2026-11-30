@@ -12,6 +12,7 @@ from PIL import Image, UnidentifiedImageError
 ROOT=Path("r52-candidates")
 LEDGER=Path("release/R52_CANDIDATE_EVIDENCE_LEDGER.csv")
 ALLOWED_HOSTS={"upload.wikimedia.org"}
+MAX_DOWNLOAD_ATTEMPTS=3
 def main():
     ROOT.mkdir(parents=True,exist_ok=True)
     rows=list(csv.DictReader(LEDGER.open(newline="",encoding="utf-8-sig")))
@@ -34,14 +35,14 @@ def main():
         try:
             raw=None
             last_error=None
-            for attempt in range(7):
+            for attempt in range(MAX_DOWNLOAD_ATTEMPTS):
                 try:
                     with urllib.request.urlopen(request,timeout=45) as response:
                         raw=response.read()
                     break
                 except urllib.error.HTTPError as exc:
                     last_error=exc
-                    if exc.code not in (429,500,502,503,504) or attempt==6:
+                    if exc.code not in (429,500,502,503,504) or attempt==MAX_DOWNLOAD_ATTEMPTS - 1:
                         raise
                     retry_after=exc.headers.get("Retry-After")
                     delay=min(180.0,10.0*(2**attempt))
@@ -55,7 +56,7 @@ def main():
                                 delay=min(300.0,max(2.0,(retry_at-datetime.now(timezone.utc)).total_seconds()))
                             except (TypeError,ValueError,OverflowError):
                                 pass
-                    print("RETRY {}: HTTP {}; attempt {}/7; wait {:.1f}s".format(row.get("candidate_id"),exc.code,attempt+1,delay),flush=True)
+                    print("RETRY {}: HTTP {}; attempt {}/{}; wait {:.1f}s".format(row.get("candidate_id"),exc.code,attempt+1,MAX_DOWNLOAD_ATTEMPTS,delay),flush=True)
                     time.sleep(delay)
             if raw is None:
                 raise last_error or RuntimeError("download failed without response bytes")

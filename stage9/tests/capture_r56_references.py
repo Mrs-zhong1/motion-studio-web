@@ -17,15 +17,18 @@ OUT = Path(os.environ.get("R56_REFERENCE_DIR", "/tmp/r56-reference-screenshots")
 CANDIDATE_SHA = os.environ.get("R56_REFERENCE_SHA") or None
 VIEWPORTS = (("desktop", 1440, 900), ("mobile", 390, 844))
 REFERENCES = (
-    {"id": "pear", "templates": ["agency"], "url": "https://pear.no/", "label": "Pear — differentiated agency model and proof order"},
-    {"id": "grande-charte", "templates": ["agency"], "url": "https://grandecharte.co/en", "label": "Grande Charte — agency narrative and service taxonomy"},
-    {"id": "locomotive-work", "templates": ["agency"], "url": "https://locomotive.ca/en/work", "label": "Locomotive — filterable project archive"},
+    {"id": "threejs-catalog", "templates": ["discovery-index"], "url": "https://threejs.cc/en/catalog/", "label": "Three.js Project Index — live discovery taxonomy, not a template marketplace"},
+    {"id": "pear", "templates": ["commercial-comparator"], "url": "https://pear.no/", "label": "Pear — incremental-revenue model, baseline measurement and proof order"},
+    {"id": "grande-charte", "templates": ["agency"], "url": "https://grandecharte.co/en", "label": "Grande Charte — B2B agency hierarchy, services and case proof"},
+    {"id": "locomotive-work", "templates": ["agency"], "url": "https://locomotive.ca/en/work", "label": "Locomotive — filterable project archive and case navigation"},
     {"id": "noomo-work", "templates": ["agency", "saas"], "url": "https://noomoagency.com/work", "label": "Noomo — case-led portfolio and Salesforce SaaS story"},
+    {"id": "noomo-storytelling", "templates": ["agency"], "url": "https://storytelling.noomoagency.com/", "label": "Noomo Storytelling — scroll-led immersive case narrative"},
     {"id": "bruno-simon", "templates": ["agency"], "url": "https://bruno-simon.com/", "label": "Bruno Simon — navigable 3D portfolio and progressive controls"},
     {"id": "active-theory", "templates": ["agency"], "url": "https://activetheory.net/", "label": "Active Theory — cinematic WebGL agency work"},
     {"id": "vercel-product-tour", "templates": ["saas"], "url": "https://vercel.com/product-tour", "label": "Vercel — staged self-guided product tour"},
     {"id": "vercel-tour-article", "templates": ["saas"], "url": "https://vercel.com/blog/designing-the-vercel-virtual-product-tour", "label": "Vercel — product-tour design rationale"},
-    {"id": "threeui", "templates": ["saas"], "url": "https://threeui.com/", "label": "ThreeUI — source-backed component discovery"},
+    {"id": "preface", "templates": ["saas"], "url": "https://www.usepreface.ai/", "label": "Preface — capture, annotate, publish and measure product demos"},
+    {"id": "guideflow", "templates": ["saas"], "url": "https://www.guideflow.com/", "label": "Guideflow — interactive demos, demo pages, centers and sandboxes"},
     {"id": "framer-product-demo", "templates": ["saas"], "url": "https://www.framer.com/marketplace/plugins/product-demo-builder/", "label": "Framer — clickable demo chapters and reopen/update workflow"},
 )
 

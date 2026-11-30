@@ -1,4 +1,4 @@
-# R56.1 — Reference register (latest live revalidation 2026-11-29; prior snapshot 2026-11-28)
+# R56.1 — Reference register (latest live revalidation 2026-11-30; prior snapshot 2026-11-28)
 
 Branch: design/r43-immersive-template-system  
 Research baseline: PR #4 head b9e73693c4ab538f657282149679c797d7f875df (pre-R56.3 product correction baseline)  
@@ -111,3 +111,43 @@ The public pages were reopened on 2026-11-29. This is a fresh content/structure 
 - Agency: use the project archive / case-story pattern from Locomotive and Noomo, the clear B2B service and proof hierarchy from Grande Charte, and progressive 3D interaction principles from Bruno Simon/Three.js examples. Keep Pear only as a proposition/measurement comparator.
 - SaaS: use the self-paced step/progress and in-context product demonstration patterns from Vercel and Framer, plus the Noomo Salesforce case as an example of explaining a complex platform through a guided narrative.
 - All curated sources remain **reference-only**. Every exact asset, font, dependency, model, texture or source repository requires its own rights review before reuse.
+
+
+## 2026-11-30 live revalidation — refreshed source set
+
+The public pages were reopened on 2026-11-30. This update supersedes the 2026-11-29 live catalog count and refines the shortlist so the Agency art-direction references are not mixed with commercial-model comparators.
+
+### Three.js Project Index — current snapshot
+
+- The [English catalog](https://threejs.cc/en/catalog/) reports **1,201 projects**. The visible category counts are Puzzle (63), Visual art (415), Physics (113), RPG (59), Map (30), Racing (118), Science (76), Sim (38), Action (103), Sites (65), Tools (52), Showcase (49), and Multiplayer (20).
+- The catalog remains a discovery/index layer, not a template marketplace. Its Sites category is useful for locating original creator pages such as Noomo Storytelling, Locomotive Agency Website, Bruno Simon Portfolio and Active Theory.
+- These counts are a dated research snapshot, not product requirements. They must not be hard-coded into Motion Studio.
+
+### Agency — six visual/interaction references
+
+1. [Grande Charte Digital](https://grandecharte.co/en) — B2B positioning, service taxonomy, case proof and contact hierarchy. Its [legal notice](https://grandecharte.co/en/legal-notice) explicitly protects text, photography, illustration, video, graphics, logos, trademarks, interfaces, navigation, site structure, developments and source code; reproduction or exploitation without prior authorization is prohibited. Use hierarchy as inspiration only.
+2. [Locomotive — Work](https://locomotive.ca/en/work) — filterable project archive, category context and direct case-study paths. Useful for the Agency project index and case navigation.
+3. [Noomo — Work](https://noomoagency.com/work) — case-led archive with medium tags such as 3D, storytelling, SaaS, WebGL and enterprise; useful for varied case metadata and business-outcome framing.
+4. [Noomo Storytelling](https://storytelling.noomoagency.com/) — the live page leads with “The power of digital storytelling”, “Tap to explore”, “Reimagine Phoenix” and “Scroll to explore”. The associated Three.js listing describes a glass-phoenix narrative with scroll-led transitions. Useful for one authored immersive case chapter, not a generic site-wide skeleton.
+5. [Bruno Simon](https://bruno-simon.com/) — navigable 3D world with documented keyboard, touch, tablet and gamepad controls and quality options. The public-source MIT statement is only a lead for an exact repository/dependency audit; it does not clear the live site's third-party media.
+6. [Active Theory](https://activetheory.net/) — cinematic WebGL and high-craft motion direction. Treat as a visual/interaction benchmark only; no source or media reuse is authorized.
+
+### SaaS — five product-demo references
+
+1. [Vercel Product Tour](https://vercel.com/product-tour) — self-guided, step-based journey through Develop, Import, Commit, Check build, View deployment, Monitor, Preview, Comment, Ship and Inspect.
+2. [Preface](https://www.usepreface.ai/) — an explicit Capture → Annotate/Narrate → Publish/Embed/Measure workflow using real product screens, tooltips, hotspots, CTAs, lead capture and step analytics. This is the clearest reference for making the SaaS sample demonstrably interactive rather than a static dashboard.
+3. [Guideflow](https://www.guideflow.com/) — separates Interactive Demo, Demo Page, Demo Center, Sandbox and Live Demo. Useful for demo discovery and packaging, not a reason to depend on its hosted service.
+4. [Framer Product Demo Builder](https://www.framer.com/marketplace/plugins/product-demo-builder/) — clickable hotspots, chapters, phone layouts and reopen/update workflow. Its marketplace listing shows a **Limited** license; it is a workflow comparator only, not an implementation or asset license.
+5. [Noomo — Salesforce Platform case](https://noomoagency.com/work) — enterprise/SaaS storytelling through a case narrative and interactive 3D; useful for making complex product architecture explorable.
+
+[Vercel's product-tour design article](https://vercel.com/blog/designing-the-vercel-virtual-product-tour) remains a supporting rationale source for self-paced discovery and the “aha” moment, but it is the same vendor/domain as the Vercel tour and is not counted as an independent product reference.
+
+### Commercial comparator — not Agency art direction
+
+- [Pear](https://pear.no/) is retained as a separate commercial-model comparator. Its proposition is based on no upfront/hourly fee and an agreed share of incremental revenue above a jointly measured baseline, supported by attribution, qualification and proof. Transfer only the information order (proposition → baseline → scope → qualification → application); do not count Pear as a creative-portfolio visual reference or copy its business model, language, visuals or implementation.
+
+### Reference capture set and rights boundary
+
+- The exact-SHA capture set now includes the Three.js catalog, Pear comparator, six Agency references, five SaaS references and the Vercel design article: **13 unique URLs × desktop/mobile = 26 expected first-screen captures**.
+- Captures are reference-only evidence. A screenshot, outbound link, catalog listing or MIT statement does not grant permission to reuse a page's images, logos, copy, models, textures, fonts, source code or dependencies.
+- A blocked or unavailable third-party capture must remain explicitly unavailable; it must not be inferred from a search result. First-screen captures are not full interactive parity, legal approval, or physical-device acceptance.
