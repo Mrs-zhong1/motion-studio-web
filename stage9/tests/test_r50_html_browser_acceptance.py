@@ -24,7 +24,7 @@ report = {
     "screenshots": [],
     "pageScreenshots": [],
     "errors": [],
-    "iframeCaptureStrategy": "direct-srcdoc-capture-plus-full-page-composite",
+    "iframeCaptureStrategy": "parent-viewport-clip-live-iframe-plus-full-page-composite",
     "commitSha": None,
     "workflowSha": os.environ.get("GITHUB_SHA") or None,
     "expectedCommitSha": os.environ.get("R50_COMMIT_SHA") or None,
@@ -281,8 +281,8 @@ try:
                     )
                     assert (
                         clip["x"] >= 0 and clip["y"] >= 0
-                        and clip["x"] + clip["width"] <= width + 1
-                        and clip["y"] + clip["height"] <= height + 1
+                        and clip["x"] + clip["width"] <= viewport_width + 1
+                        and clip["y"] + clip["height"] <= viewport_height + 1
                     ), ("chapter iframe clip is outside the parent viewport", template, viewport, frame_index, clip)
                     frame_path = SHOTS / f"{template}-{viewport}-frame-{frame_index + 1:02d}.png"
                     page.screenshot(path=str(frame_path), clip=clip, animations="disabled", timeout=90000)
