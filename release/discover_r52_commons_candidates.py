@@ -27,10 +27,33 @@ SLOTS = {
 }
 QUERIES = {
     # Multiple independent phrases avoid treating one narrow Commons search as exhaustive.
-    "architecture": ['modern architecture building facade exterior', 'architecture interior public building hall', 'office building skyscraper architecture', 'museum university campus architecture', 'museum exterior architectural photography', 'architectural interior lobby atrium'],
-    "cinematic": ['film production movie set behind the scenes', 'cinematography film studio camera lighting', 'movie production sound stage film crew', 'cinema theater film production equipment', 'theater stage lighting production', 'film camera on movie set'],
-    "editorial": ['editorial photography still life magazine', 'studio still life product editorial photography', 'magazine editorial portrait photography', 'editorial fashion photography composition', 'editorial portrait photography studio', 'product still life editorial photography'],
-    "fashion": ['fashion editorial clothing runway', 'traditional clothing fashion portrait', 'fashion design garment studio photography', 'fashion model clothing editorial'],
+    # Broadened after the first bounded pass left seven slots without suitable leads.
+    "architecture": [
+        'modern architecture building facade exterior', 'architecture interior public building hall',
+        'office building skyscraper architecture', 'museum university campus architecture',
+        'museum exterior architectural photography', 'architectural interior lobby atrium',
+        'modernist architecture building exterior daylight', 'public library university campus architecture',
+        'contemporary museum building facade', 'urban architecture plaza office tower',
+        'modern architecture interior atrium staircase', 'residential architecture exterior building',
+    ],
+    "cinematic": [
+        'film production movie set behind the scenes', 'cinematography film studio camera lighting',
+        'movie production sound stage film crew', 'cinema theater film production equipment',
+        'theater stage lighting production', 'film camera on movie set',
+        'film studio lighting setup behind the scenes', 'movie camera dolly film production',
+        'cinematography camera film set', 'film production equipment studio',
+        'theatre stage production lighting', 'movie set sound stage',
+    ],
+    "editorial": [
+        'editorial photography still life magazine', 'studio still life product editorial photography',
+        'magazine editorial portrait photography', 'editorial fashion photography composition',
+        'editorial portrait photography studio', 'product still life editorial photography',
+        'newspaper printing press production', 'book printing press industrial',
+        'publishing magazine studio photography', 'writer desk books workspace still life',
+        'editorial office newspaper newsroom', 'magazine flat lay editorial still life',
+    ],
+    "fashion": ['fashion editorial clothing runway', 'traditional clothing fashion portrait',
+                'fashion design garment studio photography', 'fashion model clothing editorial'],
 }
 
 def api(params):

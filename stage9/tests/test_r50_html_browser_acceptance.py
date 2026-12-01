@@ -6,7 +6,7 @@ It captures desktop/mobile full-page views plus all five rendered chapter iframe
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import base64, hashlib, json, os, subprocess, threading, traceback
+import base64, hashlib, json, os, subprocess, threading, time, traceback
 
 from playwright.sync_api import sync_playwright
 
@@ -47,6 +47,27 @@ def capture(page, template, viewport, moment):
         "viewport": viewport, "template": template, "moment": moment,
         "scrollY": round(page.evaluate("window.scrollY"), 1),
     })
+
+def wait_for_scroll_settled(page, timeout_seconds=5.0, stable_samples=4):
+    """Wait until native smooth scrolling has stopped before taking interaction evidence."""
+    deadline = time.monotonic() + timeout_seconds
+    previous_y = None
+    stable = 0
+    last_y = None
+    while time.monotonic() < deadline:
+        current_y = float(page.evaluate("window.scrollY"))
+        if previous_y is not None and abs(current_y - previous_y) <= 1:
+            stable += 1
+        else:
+            stable = 0
+        if stable >= stable_samples:
+            return round(current_y, 1)
+        previous_y = current_y
+        last_y = current_y
+        page.wait_for_timeout(100)
+    raise AssertionError(
+        f"exported-page scroll did not settle within {timeout_seconds:.1f}s; last scrollY={last_y}"
+    )
 
 try:
     checked_out_sha = subprocess.run(
@@ -496,9 +517,24 @@ try:
                     )
                     capture(page, template, viewport, "opening")
                     buttons.nth(1).click()
-                    page.wait_for_timeout(250)
+                    page.wait_for_function(
+                        "document.querySelector('.r43-agency-index button[aria-pressed=\"true\"]') !== null"
+                    )
                     assert buttons.nth(1).get_attribute("aria-pressed") == "true"
-                    assert page.evaluate("scrollY") > 0, "Agency case index did not navigate"
+                    settled_scroll_y = wait_for_scroll_settled(page)
+                    assert settled_scroll_y > 0, "Agency case index did not navigate"
+                    case_section_box = page.locator(".page .section").nth(1).bounding_box()
+                    assert case_section_box and -50 <= case_section_box["y"] <= 120, (
+                        "Agency case-navigation screenshot must be aligned to the selected chapter",
+                        case_section_box, settled_scroll_y
+                    )
+                    case_heading_box = page.locator(".page .section").nth(1).locator(
+                        ".designed-chapter-heading"
+                    ).bounding_box()
+                    assert case_heading_box and -20 <= case_heading_box["y"] < viewport_height, (
+                        "Agency selected case heading must be visible in the interaction screenshot",
+                        case_heading_box, settled_scroll_y
+                    )
                     capture(page, template, viewport, "case-navigation")
                     if viewport == "mobile":
                         cols = page.locator(".r43-agency-index").evaluate(

@@ -1,7 +1,7 @@
-# R56.1 — Reference register (latest live revalidation 2026-12-01; screenshot set captured 2026-11-30)
+# R56.1 — Reference register (latest live revalidation 2026-12-01; screenshot set captured 2026-12-01)
 
 Branch: design/r43-immersive-template-system  
-Research baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest reference capture candidate 7d3b31640b7f01bc477a65041b4edb584d33abaa (26/26 captures on 2026-12-01); previous evidence-archive head 9ed2a650f75b059af3f4b45cb10bd45af325d08d.  
+Research baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest reference capture candidate 98859ad15211862c921dbb2be962d411ac03edff (13 references × desktop/mobile = 26/26 captures on 2026-12-01); exact-SHA evidence archive commit 9f71d0e0278e608ee70f870fcc321dad0d02d541.  
 Purpose: record real, inspectable references for visual and interaction study. This is not a license grant and does not authorize copying assets, source code, layouts, text, brand identifiers, or client work.
 
 ## How to use threejs.cc

@@ -1,6 +1,6 @@
 # R56.2 — Agency + SaaS flagship visual specifications
 
-Baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest browser candidate 7d3b31640b7f01bc477a65041b4edb584d33abaa; previous evidence-archive head 9ed2a650f75b059af3f4b45cb10bd45af325d08d.  
+Baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest browser candidate 98859ad15211862c921dbb2be962d411ac03edff; exact-SHA evidence archive commit 9f71d0e0278e608ee70f870fcc321dad0d02d541.  
 Design constraints: R43/R44/R45/R46 remain binding. These are implementation specifications, not approval claims.
 
 ## Creative Agency — Project Index / Case Story

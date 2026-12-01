@@ -153,7 +153,7 @@ jobs:
         if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
         continue-on-error: true
         run: |
-          python release/discover_r52_commons_candidates.py --max-new 10
+          python release/discover_r52_commons_candidates.py --max-new 10 --max-pages 3
       - name: R52 fetch candidate originals (review only; bounded per-file retries)
         id: r52_fetch
         if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
@@ -418,7 +418,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m "chore(evidence): archive R43-R55 review evidence for $TESTED_SHA"
+            git commit -m "chore(evidence): archive R43-R55 review evidence for $TESTED_SHA [skip ci]"
             git push origin "HEAD:refs/heads/$TARGET_BRANCH"
           fi
       - name: Finalize batch report with evidence archive outcome
