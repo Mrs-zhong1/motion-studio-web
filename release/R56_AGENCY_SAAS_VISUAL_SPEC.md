@@ -1,6 +1,6 @@
 # R56.2 — Agency + SaaS flagship visual specifications
 
-Baseline: PR #4 head b9e73693c4ab538f657282149679c797d7f875df (pre-R56.3 product correction baseline)  
+Baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest browser candidate a6ec8ecb2bf96609cd44f421f3e54b3e7de29543; current evidence-archive head 448bbdacb565bdb6fac1eb75ec390f118078532f.  
 Design constraints: R43/R44/R45/R46 remain binding. These are implementation specifications, not approval claims.
 
 ## Creative Agency — Project Index / Case Story
@@ -169,3 +169,10 @@ The prior candidate report remains valid only for SHA `844026ba40e121dd221369659
 - **Agency:** Grande Charte informs the B2B service/proof hierarchy; Locomotive and Noomo Work inform the project archive and case metadata; Noomo Storytelling informs one scroll-led authored case; Bruno Simon and Active Theory inform progressive 3D and cinematic motion. Pear remains a commercial-model comparator only and is not an Agency art-direction benchmark.
 - **SaaS:** Vercel informs a self-guided sequence; Preface and Guideflow inform real-screen walkthroughs, hotspots, CTAs, step progression and measurement; Framer informs editable chapters and reopen/update behavior. Motion Studio must implement these patterns natively in its own editor/export rather than depend on hosted competitor services.
 - **Acceptance:** each step must change real content/state, expose progress, work with keyboard and touch, and respect reduced motion. A static dashboard image, decorative tab strip, copied brand asset or external-service dependency does not satisfy the product-demo requirement.
+
+
+## 2026-12-01 R50 failure classification and harness correction
+
+The latest completed one-shot run on candidate `a6ec8ecb2bf96609cd44f421f3e54b3e7de29543` failed R50 at the desktop chapter-toggle viewport assertion. The logged toggle rectangle was x=1360.33, width=48 at the 1440px desktop viewport, which is within the actual viewport. The failure was a test-harness variable-shadowing defect: the inner iframe-composition loop reused the Python names `width` and `height`, overwriting the viewport dimensions before the chapter-rail bounds assertions. The fix keeps `viewport_width` and `viewport_height` separate and records them in the rail audit. This is classified as a false-positive assertion, not evidence of an exported-page overflow defect. A new exact-SHA run must still verify all four Agency/SaaS × desktop/mobile cases before R50 browser functionality can be marked PASS.
+
+R50 remains a browser-functionality/evidence gate only. Human art-direction approval remains separate.

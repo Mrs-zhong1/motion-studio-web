@@ -24,7 +24,7 @@ report = {
     "screenshots": [],
     "pageScreenshots": [],
     "errors": [],
-    "iframeCaptureStrategy": "parent-viewport-clip-live-iframe-with-full-page-composite",
+    "iframeCaptureStrategy": "direct-srcdoc-capture-plus-full-page-composite",
     "commitSha": None,
     "workflowSha": os.environ.get("GITHUB_SHA") or None,
     "expectedCommitSha": os.environ.get("R50_COMMIT_SHA") or None,
@@ -105,8 +105,8 @@ try:
                                    "status": "PASS" if len(r53_referenced) == len(r53_candidates) else "HOLD_REVIEW_ONLY"
                                }}
             report["templates"][template] = template_result
-            for viewport, width, height in (("desktop", 1440, 900), ("mobile", 390, 844)):
-                page = browser.new_page(viewport={"width": width, "height": height},
+            for viewport, viewport_width, viewport_height in (("desktop", 1440, 900), ("mobile", 390, 844)):
+                page = browser.new_page(viewport={"width": viewport_width, "height": viewport_height},
                                         device_scale_factor=1)
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
@@ -412,16 +412,17 @@ try:
                     template, viewport, "collapsed chapter control must not cover the scene", rail_audit
                 )
                 if viewport == "mobile":
-                    assert rail_audit["rect"]["y"] >= height - 90, (
+                    assert rail_audit["rect"]["y"] >= viewport_height - 90, (
                         template, "mobile chapter toggle must sit in the bottom safe-area zone", rail_audit
                     )
-                    assert rail_audit["rect"]["x"] >= 0 and rail_audit["rect"]["x"] + rail_audit["rect"]["width"] <= width + 1, (
+                    assert rail_audit["rect"]["x"] >= 0 and rail_audit["rect"]["x"] + rail_audit["rect"]["width"] <= viewport_width + 1, (
                         template, "mobile chapter toggle must stay inside the viewport", rail_audit
                     )
                 else:
-                    assert rail_audit["rect"]["x"] >= 0 and rail_audit["rect"]["x"] + rail_audit["rect"]["width"] <= width + 1, (
+                    assert rail_audit["rect"]["x"] >= 0 and rail_audit["rect"]["x"] + rail_audit["rect"]["width"] <= viewport_width + 1, (
                         template, "desktop chapter toggle must stay inside the viewport", rail_audit
                     )
+                rail_audit["viewport"] = {"width": viewport_width, "height": viewport_height}
                 template_result.setdefault("chapterRail", {})[viewport] = rail_audit
 
                 # Verify that the navigator remains usable when explicitly opened,
