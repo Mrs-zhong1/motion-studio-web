@@ -103,7 +103,7 @@ def main():
       "R56":status(r56),"R56Captures":{"references":len(r56.get("references",[])),"screenshots":count(r56,"screenshotCount"),"expected":count(r56,"expectedScreenshotCount")},
       "R52":{"status":gate_states["R52"],"accepted":accepted_r52,"expected":expected_r52,
              "candidates":r52discovery.get("ledgerRows",0),
-             "downloadedOriginals":sum(1 for item in r52download.get("candidates",[]) if item.get("local_sha256") and item.get("file")),
+             "downloadedOriginals":r52download.get("downloaded",0),
              "unfilledSlots":len(r52discovery.get("unfilledSlots",[]))},
       "R53":{"status":gate_states["R53"],"accepted":accepted_r53,"expected":expected_r53,
              "referenced":referenced,"unreferenced":count(page,"unreferenced"),

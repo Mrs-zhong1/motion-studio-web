@@ -488,7 +488,7 @@ jobs:
             'R56_reference_capture':r56.get('status',steps.get('r56_reference_capture',{}).get('outcome','not-run')),
             'R56_referenceCounts':{'references':len(r56.get('references',[])),'screenshots':r56.get('screenshotCount',0),'expectedScreenshots':r56.get('expectedScreenshotCount',0)},
             'R52':r52_state,
-            'R52_details':{'accepted':r52.get('accepted',0),'expected':r52.get('expected',15),'candidates':r52discovery.get('ledgerRows',0),'downloadedOriginals':sum(1 for item in r52download.get('candidates',[]) if item.get('local_sha256') and item.get('file')),'unfilledSlots':r52discovery.get('unfilledSlots',[])},
+            'R52_details':{'accepted':r52.get('accepted',0),'expected':r52.get('expected',15),'candidates':r52discovery.get('ledgerRows',0),'downloadedOriginals':r52download.get('downloaded',0),'unfilledSlots':r52discovery.get('unfilledSlots',[])},
             'R53':r53_state,
             'R53_details':{'accepted':r53.get('accepted',0),'expected':r53.get('expected',33),'fileIntegrity':r53_integrity,'pageReferenceAudit':r53_refs},
             'R53_pageReferenceAudit':r53page,

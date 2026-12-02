@@ -44,6 +44,6 @@ for (const chapter of [2, 3, 4, 5]) {
   assert.ok(cinematic.includes(`data-r53-review-slot="cinematic-${chapter}"`));
   assert.ok(cinematic.includes(`data-r53-review-sha256="${sha}"`));
 }
-assert.ok(cinematic.includes('class="r39-frame" data-index="1" data-r53-review-slot="cinematic-2" src="data:image/png;base64,'));
+assert.ok(cinematic.includes(`class="r39-frame" data-index="1" data-r53-review-slot="cinematic-2" data-r53-review-sha256="${sha}" src="data:image/png;base64,`));
 
 console.log('PASS: R42 editorial and R39 cinematic standalone exports preserve all review-only R53 slot and SHA markers.');
