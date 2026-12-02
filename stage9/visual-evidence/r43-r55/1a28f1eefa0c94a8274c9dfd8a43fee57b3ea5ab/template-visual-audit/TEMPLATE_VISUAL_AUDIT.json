@@ -1,0 +1,1646 @@
+{
+  "candidateSha": "1a28f1eefa0c94a8274c9dfd8a43fee57b3ea5ab",
+  "candidateShaSource": "MOTION_CANDIDATE_SHA",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "source": "Motion-Studio-Stage15-Meshopt-OFFLINE.html",
+  "screenshots_saved_in_runner": "/tmp/motion-studio-visual-audit",
+  "templates": [
+    {
+      "template": "editorial",
+      "device": "desktop",
+      "sectionCount": 4,
+      "photoCount": 4,
+      "visiblyRenderedPhotos": 4,
+      "collapsedSections": 0,
+      "realPhotoCount": 4,
+      "originalFallbackCount": 0,
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "firstSectionPngSHA256": "5d8e7bf92994ac38",
+      "chapter3PngSHA256": "89588ce875584e74",
+      "designedEndingPngSHA256": "d858f95335c8d636",
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/1/8e9ba47f79906886"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/2/bd1c299d34981d7c"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/3/59ceb93bb68b9298"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/4/0f2c52c55a30003e"
+        }
+      ],
+      "mediaRightsApproved": false,
+      "storyEngine": "R42-paper"
+    },
+    {
+      "template": "editorial",
+      "device": "mobile",
+      "sectionCount": 4,
+      "photoCount": 4,
+      "visiblyRenderedPhotos": 4,
+      "collapsedSections": 0,
+      "realPhotoCount": 4,
+      "originalFallbackCount": 0,
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "firstSectionPngSHA256": "b36c96963397c1a3",
+      "chapter3PngSHA256": "3047df2e66ad99ac",
+      "designedEndingPngSHA256": "0ad8252e7ffee8a1",
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/1/8e9ba47f79906886"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/2/bd1c299d34981d7c"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/3/59ceb93bb68b9298"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://editorial/4/0f2c52c55a30003e"
+        }
+      ],
+      "mediaRightsApproved": false,
+      "storyEngine": "R42-paper"
+    },
+    {
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        1440,
+        1397,
+        1397,
+        1397,
+        1397
+      ],
+      "heroGeometry": {
+        "imageWidth": 1440,
+        "textWidth": 1512.12353515625,
+        "overlapPx2": 1195200
+      },
+      "previewShell": {
+        "infoW": 0,
+        "stageW": 1440,
+        "infoH": 0,
+        "stageH": 830,
+        "overlapPx2": 0,
+        "overflows": false
+      },
+      "fullPreviewPngSHA256": "db6a01ac3d1819ca",
+      "immersivePngSHA256": "db6a01ac3d1819ca",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 577974,
+          "artW": 1397,
+          "frameW": 799,
+          "artH": 805,
+          "frameH": 723,
+          "sectionW": 1440,
+          "headingW": 691,
+          "headingH": 229
+        },
+        {
+          "hasHeading": true,
+          "overlap": 596154,
+          "artW": 1397,
+          "frameW": 835,
+          "artH": 805,
+          "frameH": 714,
+          "sectionW": 1440,
+          "headingW": 691,
+          "headingH": 229
+        },
+        {
+          "hasHeading": true,
+          "overlap": 596154,
+          "artW": 1397,
+          "frameW": 835,
+          "artH": 805,
+          "frameH": 714,
+          "sectionW": 1440,
+          "headingW": 691,
+          "headingH": 229
+        },
+        {
+          "hasHeading": true,
+          "overlap": 596154,
+          "artW": 1397,
+          "frameW": 835,
+          "artH": 805,
+          "frameH": 714,
+          "sectionW": 1440,
+          "headingW": 691,
+          "headingH": 152
+        }
+      ],
+      "designedEnding": {
+        "heading": "STAY CURIOUS",
+        "visible": true,
+        "width": 1440,
+        "height": 423,
+        "overlapped": 349591
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/1/cb5294cedcb4936e"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/2/591a2a1513d42d71"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/3/cfbbd4bcc8188629"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/4/908d2ee5d8ef2ae5"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/5/ddcf1d005b165c43"
+        }
+      ],
+      "template": "product-3d",
+      "device": "desktop",
+      "firstSectionPngSHA256": "af1d67b7c19d535d",
+      "chapter3PngSHA256": "7c02e9b756098c18",
+      "designedEndingPngSHA256": "3c1b4427e5cdca29",
+      "closingScreenshotRegion": {
+        "width": 1440,
+        "height": 423
+      }
+    },
+    {
+      "documentWidth": 352,
+      "viewportWidth": 352,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        352,
+        352,
+        352,
+        352,
+        352
+      ],
+      "heroGeometry": {
+        "imageWidth": 352,
+        "textWidth": 352,
+        "overlapPx2": 229115
+      },
+      "previewShell": {
+        "infoW": 0,
+        "stageW": 390,
+        "infoH": 0,
+        "stageH": 733,
+        "overlapPx2": 0,
+        "overflows": false
+      },
+      "fullPreviewPngSHA256": "82a6904998fe9064",
+      "immersivePngSHA256": "82a6904998fe9064",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 117808,
+          "artW": 352,
+          "frameW": 204,
+          "artH": 671,
+          "frameH": 577,
+          "sectionW": 352,
+          "headingW": 169,
+          "headingH": 103
+        },
+        {
+          "hasHeading": true,
+          "overlap": 117808,
+          "artW": 352,
+          "frameW": 204,
+          "artH": 671,
+          "frameH": 577,
+          "sectionW": 352,
+          "headingW": 169,
+          "headingH": 172
+        },
+        {
+          "hasHeading": true,
+          "overlap": 117808,
+          "artW": 352,
+          "frameW": 204,
+          "artH": 671,
+          "frameH": 577,
+          "sectionW": 352,
+          "headingW": 169,
+          "headingH": 138
+        },
+        {
+          "hasHeading": true,
+          "overlap": 117808,
+          "artW": 352,
+          "frameW": 204,
+          "artH": 671,
+          "frameH": 577,
+          "sectionW": 352,
+          "headingW": 169,
+          "headingH": 138
+        }
+      ],
+      "designedEnding": {
+        "heading": "STAY CURIOUS",
+        "visible": true,
+        "width": 352,
+        "height": 240,
+        "overlapped": 43083
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/1/cb5294cedcb4936e"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/2/591a2a1513d42d71"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/3/cfbbd4bcc8188629"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/4/908d2ee5d8ef2ae5"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://product-3d/5/ddcf1d005b165c43"
+        }
+      ],
+      "template": "product-3d",
+      "device": "mobile",
+      "firstSectionPngSHA256": "28e35498b901fd68",
+      "chapter3PngSHA256": "f1b2964b8e87308b",
+      "designedEndingPngSHA256": "26639a6816b6351b",
+      "closingScreenshotRegion": {
+        "width": 352,
+        "height": 240
+      }
+    },
+    {
+      "template": "cinematic",
+      "device": "desktop",
+      "sectionCount": 5,
+      "photoCount": 5,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "firstSectionPngSHA256": "a20a8316d2968aae",
+      "chapter3PngSHA256": "618e3b2ec4ef5195",
+      "designedEndingPngSHA256": "568891868f85e5ff",
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/1/98731e3b5364cd67"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/2/53d48cc9b0160b02"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/3/180f97a2ac2bf2fa"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/4/7cdea415a3374b01"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/5/350ac3a149bd27df"
+        }
+      ],
+      "mediaRightsApproved": false,
+      "storyEngine": "R39-film"
+    },
+    {
+      "template": "cinematic",
+      "device": "mobile",
+      "sectionCount": 5,
+      "photoCount": 5,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "firstSectionPngSHA256": "39112b345631b644",
+      "chapter3PngSHA256": "9cbec2f270ecfb91",
+      "designedEndingPngSHA256": "5fa78b638d98f627",
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/1/98731e3b5364cd67"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/2/53d48cc9b0160b02"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/3/180f97a2ac2bf2fa"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/4/7cdea415a3374b01"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://cinematic/5/350ac3a149bd27df"
+        }
+      ],
+      "mediaRightsApproved": false,
+      "storyEngine": "R39-film"
+    },
+    {
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        377,
+        350,
+        345,
+        369,
+        366
+      ],
+      "immersivePngSHA256": "cdd972c4314a8a9f",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 377,
+          "frameW": 503,
+          "artH": 440,
+          "frameH": 440,
+          "sectionW": 1440,
+          "headingW": 464,
+          "headingH": 264
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 350,
+          "frameW": 520,
+          "artH": 359,
+          "frameH": 368,
+          "sectionW": 1440,
+          "headingW": 464,
+          "headingH": 126
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 345,
+          "frameW": 462,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1440,
+          "headingW": 433,
+          "headingH": 126
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 369,
+          "frameW": 496,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1440,
+          "headingW": 464,
+          "headingH": 126
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 366,
+          "frameW": 503,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1440,
+          "headingW": 464,
+          "headingH": 126
+        }
+      ],
+      "designedEnding": {
+        "heading": "THE NEXT SPACE",
+        "visible": true,
+        "width": 1325,
+        "height": 423,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/1/12412a92f780358e"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/2/024e2f043eb688ed"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/3/c961e132274c44f9"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/4/9984eacdb4f16a86"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/5/679bacf9eaab92fd"
+        }
+      ],
+      "template": "architecture",
+      "device": "desktop",
+      "firstSectionPngSHA256": "27ab7704c6d2fca3",
+      "chapter3PngSHA256": "865ee77acd49c119",
+      "designedEndingPngSHA256": "4b3f26df5b089c0f",
+      "closingScreenshotRegion": {
+        "width": 1325,
+        "height": 423
+      }
+    },
+    {
+      "documentWidth": 352,
+      "viewportWidth": 352,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        266,
+        268,
+        268,
+        268,
+        267
+      ],
+      "immersivePngSHA256": "1811cfc43f2546b9",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 267,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 273,
+          "headingH": 62
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 267,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 273,
+          "headingH": 59
+        }
+      ],
+      "designedEnding": {
+        "heading": "THE NEXT SPACE",
+        "visible": true,
+        "width": 318,
+        "height": 240,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/1/12412a92f780358e"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/2/024e2f043eb688ed"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/3/c961e132274c44f9"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/4/9984eacdb4f16a86"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://architecture/5/679bacf9eaab92fd"
+        }
+      ],
+      "template": "architecture",
+      "device": "mobile",
+      "firstSectionPngSHA256": "c32c78c1e0127c45",
+      "chapter3PngSHA256": "c458381548ff6b40",
+      "designedEndingPngSHA256": "76e1fca413e78362",
+      "closingScreenshotRegion": {
+        "width": 318,
+        "height": 240
+      }
+    },
+    {
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        556,
+        745,
+        785,
+        785,
+        552
+      ],
+      "immersivePngSHA256": "3879963b2d722a00",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 556,
+          "frameW": 738,
+          "artH": 440,
+          "frameH": 440,
+          "sectionW": 1440,
+          "headingW": 863,
+          "headingH": 348
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 745,
+          "frameW": 540,
+          "artH": 384,
+          "frameH": 370,
+          "sectionW": 1440,
+          "headingW": 855,
+          "headingH": 201
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 785,
+          "frameW": 498,
+          "artH": 386,
+          "frameH": 370,
+          "sectionW": 1440,
+          "headingW": 857,
+          "headingH": 241
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 785,
+          "frameW": 498,
+          "artH": 386,
+          "frameH": 370,
+          "sectionW": 1440,
+          "headingW": 855,
+          "headingH": 201
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 552,
+          "frameW": 738,
+          "artH": 378,
+          "frameH": 370,
+          "sectionW": 1440,
+          "headingW": 855,
+          "headingH": 201
+        }
+      ],
+      "designedEnding": {
+        "heading": "MAKE WHAT IS NEXT",
+        "visible": true,
+        "width": 1325,
+        "height": 423,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/1/ef0422ab4eba82a0"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/2/af93bd1c3378a736"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/3/d9018ef59c995eab"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/4/61b309558f69919c"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/5/6890df0cc3979740"
+        }
+      ],
+      "template": "agency",
+      "device": "desktop",
+      "firstSectionPngSHA256": "7e96f610c8d29699",
+      "chapter3PngSHA256": "0ec16b8de05c421f",
+      "designedEndingPngSHA256": "c26a7fb707441de9",
+      "closingScreenshotRegion": {
+        "width": 1325,
+        "height": 423
+      }
+    },
+    {
+      "documentWidth": 352,
+      "viewportWidth": 352,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        317,
+        319,
+        319,
+        319,
+        318
+      ],
+      "immersivePngSHA256": "b52bf69a4609cb7f",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 318,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 276,
+          "headingH": 77
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 320,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 278,
+          "headingH": 73
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 320,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 282,
+          "headingH": 147
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 320,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 278,
+          "headingH": 73
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 318,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 276,
+          "headingH": 73
+        }
+      ],
+      "designedEnding": {
+        "heading": "MAKE WHAT IS NEXT",
+        "visible": true,
+        "width": 318,
+        "height": 268,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/1/ef0422ab4eba82a0"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/2/af93bd1c3378a736"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/3/d9018ef59c995eab"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/4/61b309558f69919c"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://agency/5/6890df0cc3979740"
+        }
+      ],
+      "template": "agency",
+      "device": "mobile",
+      "firstSectionPngSHA256": "d4afc0406f709559",
+      "chapter3PngSHA256": "440f7c4517141dd6",
+      "designedEndingPngSHA256": "39c6b103f8074c3e",
+      "closingScreenshotRegion": {
+        "width": 318,
+        "height": 268
+      }
+    },
+    {
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        453,
+        353,
+        511,
+        372,
+        443
+      ],
+      "immersivePngSHA256": "12ebaa3931f19550",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 453,
+          "frameW": 404,
+          "artH": 440,
+          "frameH": 449,
+          "sectionW": 1037,
+          "headingW": 359,
+          "headingH": 359
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 350,
+          "frameW": 258,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 806,
+          "headingW": 270,
+          "headingH": 314
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 507,
+          "frameW": 327,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1037,
+          "headingW": 359,
+          "headingH": 188
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 370,
+          "frameW": 238,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 806,
+          "headingW": 270,
+          "headingH": 188
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 440,
+          "frameW": 396,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1037,
+          "headingW": 359,
+          "headingH": 188
+        }
+      ],
+      "designedEnding": {
+        "heading": "THE COLLECTION CONTINUES",
+        "visible": true,
+        "width": 922,
+        "height": 568,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/1/562ac44ef9737ce5"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/2/3e35e5fb1ec6b573"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/3/9f9e6f8c5825e7b8"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/4/ede0eb3f8606a95b"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/5/a6f2e65458cbc411"
+        }
+      ],
+      "template": "fashion",
+      "device": "desktop",
+      "firstSectionPngSHA256": "0f8115ca99d15366",
+      "chapter3PngSHA256": "961bbdabbb1aed72",
+      "designedEndingPngSHA256": "2514589ba6ed82b8",
+      "closingScreenshotRegion": {
+        "width": 922,
+        "height": 568
+      }
+    },
+    {
+      "documentWidth": 352,
+      "viewportWidth": 352,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        317,
+        319,
+        319,
+        319,
+        318
+      ],
+      "immersivePngSHA256": "d55f0c8f7fb38ec6",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 318,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 207,
+          "headingH": 62
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 320,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 208,
+          "headingH": 89
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 320,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 208,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 320,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 208,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 318,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 207,
+          "headingH": 59
+        }
+      ],
+      "designedEnding": {
+        "heading": "THE COLLECTION CONTINUES",
+        "visible": true,
+        "width": 318,
+        "height": 268,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/1/562ac44ef9737ce5"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/2/3e35e5fb1ec6b573"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/3/9f9e6f8c5825e7b8"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/4/ede0eb3f8606a95b"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://fashion/5/a6f2e65458cbc411"
+        }
+      ],
+      "template": "fashion",
+      "device": "mobile",
+      "firstSectionPngSHA256": "5ec057a3a3db091c",
+      "chapter3PngSHA256": "397ef898df78d92c",
+      "designedEndingPngSHA256": "6bef59a594889102",
+      "closingScreenshotRegion": {
+        "width": 318,
+        "height": 268
+      }
+    },
+    {
+      "documentWidth": 1440,
+      "viewportWidth": 1440,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        289,
+        199,
+        276,
+        210,
+        272
+      ],
+      "immersivePngSHA256": "7093c77a527e6270",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 289,
+          "frameW": 383,
+          "artH": 440,
+          "frameH": 440,
+          "sectionW": 1123,
+          "headingW": 302,
+          "headingH": 596
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 199,
+          "frameW": 309,
+          "artH": 348,
+          "frameH": 370,
+          "sectionW": 893,
+          "headingW": 233,
+          "headingH": 436
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 276,
+          "frameW": 374,
+          "artH": 348,
+          "frameH": 370,
+          "sectionW": 1123,
+          "headingW": 302,
+          "headingH": 445
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 210,
+          "frameW": 285,
+          "artH": 348,
+          "frameH": 370,
+          "sectionW": 893,
+          "headingW": 233,
+          "headingH": 218
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 271,
+          "frameW": 383,
+          "artH": 348,
+          "frameH": 370,
+          "sectionW": 1123,
+          "headingW": 302,
+          "headingH": 291
+        }
+      ],
+      "designedEnding": {
+        "heading": "THANK YOU FOR VISITING",
+        "visible": true,
+        "width": 1008,
+        "height": 495,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/1/114efe5b321beecd"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/2/bdb9b60609e998c9"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/3/dc10c851e56ec212"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/4/3ae5f8ad41b42dd7"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/5/8d5c2a43774e5213"
+        }
+      ],
+      "template": "gallery",
+      "device": "desktop",
+      "firstSectionPngSHA256": "9fb479a2e6e475e7",
+      "chapter3PngSHA256": "7ea95f2b56077176",
+      "designedEndingPngSHA256": "3ff458278fe23301",
+      "closingScreenshotRegion": {
+        "width": 1008,
+        "height": 495
+      }
+    },
+    {
+      "documentWidth": 352,
+      "viewportWidth": 352,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        264,
+        266,
+        266,
+        266,
+        267
+      ],
+      "immersivePngSHA256": "37f66a14321548b2",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 267,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 273,
+          "headingH": 62
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 142
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 30
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 267,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 273,
+          "headingH": 59
+        }
+      ],
+      "designedEnding": {
+        "heading": "THANK YOU FOR VISITING",
+        "visible": true,
+        "width": 318,
+        "height": 248,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/1/114efe5b321beecd"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/2/bdb9b60609e998c9"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/3/dc10c851e56ec212"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/4/3ae5f8ad41b42dd7"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://gallery/5/8d5c2a43774e5213"
+        }
+      ],
+      "template": "gallery",
+      "device": "mobile",
+      "firstSectionPngSHA256": "da6873f5bede3180",
+      "chapter3PngSHA256": "c2b235059b0fc955",
+      "designedEndingPngSHA256": "caabba2791311239",
+      "closingScreenshotRegion": {
+        "width": 318,
+        "height": 248
+      }
+    },
+    {
+      "documentWidth": 1439,
+      "viewportWidth": 1439,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        516,
+        586,
+        618,
+        618,
+        516
+      ],
+      "immersivePngSHA256": "d5c08e7cfa0e5047",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 513,
+          "frameW": 501,
+          "artH": 427,
+          "frameH": 440,
+          "sectionW": 1181,
+          "headingW": 426,
+          "headingH": 415
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 583,
+          "frameW": 429,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1181,
+          "headingW": 426,
+          "headingH": 188
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 615,
+          "frameW": 396,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1181,
+          "headingW": 426,
+          "headingH": 188
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 615,
+          "frameW": 396,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1181,
+          "headingW": 426,
+          "headingH": 126
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 513,
+          "frameW": 501,
+          "artH": 359,
+          "frameH": 370,
+          "sectionW": 1181,
+          "headingW": 426,
+          "headingH": 251
+        }
+      ],
+      "designedEnding": {
+        "heading": "YOUR NEXT CHAPTER",
+        "visible": true,
+        "width": 1066,
+        "height": 495,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/1/8401c55ad0fbaf65"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/2/b5bbc63ecf51ba5a"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/3/e38f96246841fbd6"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/4/33aceca680285986"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/5/37c0beb128e4f8a7"
+        }
+      ],
+      "template": "saas",
+      "device": "desktop",
+      "firstSectionPngSHA256": "5b45b27137faa105",
+      "chapter3PngSHA256": "a49af94bcd455183",
+      "designedEndingPngSHA256": "707b5c9ecbe4591c",
+      "closingScreenshotRegion": {
+        "width": 1066,
+        "height": 495
+      }
+    },
+    {
+      "documentWidth": 352,
+      "viewportWidth": 352,
+      "sectionCount": 5,
+      "photoCount": 5,
+      "dimmedScenePhotos": 0,
+      "visiblyRenderedPhotos": 5,
+      "collapsedSections": 0,
+      "imageWidths": [
+        266,
+        268,
+        268,
+        268,
+        267
+      ],
+      "immersivePngSHA256": "66621d81271e2a15",
+      "authoredChapters": [
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 267,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 273,
+          "headingH": 62
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 269,
+          "frameW": 320,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 275,
+          "headingH": 59
+        },
+        {
+          "hasHeading": true,
+          "overlap": 0,
+          "artW": 267,
+          "frameW": 318,
+          "artH": 310,
+          "frameH": 350,
+          "sectionW": 352,
+          "headingW": 273,
+          "headingH": 59
+        }
+      ],
+      "designedEnding": {
+        "heading": "YOUR NEXT CHAPTER",
+        "visible": true,
+        "width": 318,
+        "height": 248,
+        "overlapped": 0
+      },
+      "photoSourcesAudited": 5,
+      "realPhotoCount": 5,
+      "originalFallbackCount": 0,
+      "mediaRightsApproved": false,
+      "sourceManifest": [
+        {
+          "chapter": 1,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/1/8401c55ad0fbaf65"
+        },
+        {
+          "chapter": 2,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/2/b5bbc63ecf51ba5a"
+        },
+        {
+          "chapter": 3,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/3/e38f96246841fbd6"
+        },
+        {
+          "chapter": 4,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/4/33aceca680285986"
+        },
+        {
+          "chapter": 5,
+          "kind": "ai-generated-image",
+          "source": "ai-generated://saas/5/37c0beb128e4f8a7"
+        }
+      ],
+      "template": "saas",
+      "device": "mobile",
+      "firstSectionPngSHA256": "ef069a30171fcd48",
+      "chapter3PngSHA256": "7d45820530ff28d2",
+      "designedEndingPngSHA256": "6b1b492670af9029",
+      "closingScreenshotRegion": {
+        "width": 318,
+        "height": 248
+      }
+    }
+  ],
+  "browser": "chromium",
+  "status": "pass"
+}
