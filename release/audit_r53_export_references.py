@@ -77,10 +77,6 @@ def main():
                             "fileShaMatches": actual_sha == sha, "embeddedInStandaloneExport": embedded,
                             "renderedOnStandalonePage": False, "exportSha256": export_sha, "status": "HOLD",
                         })
-                    export_page = browser.new_page(viewport={"width": 1440, "height": 900})
-                    export_errors = []
-                    export_page.on("pageerror", lambda error: export_errors.append(str(error)))
-                    export_page.set_content(html, wait_until="domcontentloaded", timeout=30000)
                     report["items"].extend(page_rows)
                     export_page = browser.new_page(viewport={"width": 1440, "height": 900})
                     export_errors = []
@@ -136,7 +132,9 @@ def main():
                     passed = sum(1 for item in page_rows if item["status"] == "PASS")
                     report["templates"][template] = {
                         "expected": len(template_rows), "passed": passed, "failed": len(template_rows) - passed,
-                        "exportSha256": export_sha, "editorErrors": editor_errors, "exportErrors": export_errors,
+                        "exportSha256": export_sha,
+                        "exportKind": {"editorial": "R42 editorial spreads", "cinematic": "R39 cinematic timeline"}.get(template, "standard standalone sections"),
+                        "editorErrors": editor_errors, "exportErrors": export_errors,
                         "status": "PASS" if passed == len(template_rows) and not editor_errors and not export_errors else "FAIL",
                     }
                     if editor_errors or export_errors:

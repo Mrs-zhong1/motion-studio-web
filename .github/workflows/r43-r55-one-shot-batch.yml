@@ -39,6 +39,8 @@ on:
       - 'stage9/Motion-Studio-Unified-Editor.html'
       - 'stage9/build-offline.mjs'
       - 'stage9/ai-chapter-assets.mjs'
+      - 'stage9/r39-cinematic-timeline.mjs'
+      - 'stage9/r42-editorial-story-spreads.mjs'
       - 'stage9/r43-immersive-template-pilots.mjs'
       - 'stage9/r44-single-canvas-preview.mjs'
       - 'stage9/r45-scene-composition.mjs'
@@ -56,6 +58,7 @@ on:
       - 'release/discover_r52_commons_candidates.py'
       - 'release/tests/test_asset_validation.py'
       - 'release/tests/test_r52_discovery.py'
+      - 'release/tests/test_r53_export_reference_validation.py'
       - 'release/R56_REFERENCE_REGISTER.md'
       - 'release/R56_AGENCY_SAAS_VISUAL_SPEC.md'
 permissions:
@@ -485,7 +488,7 @@ jobs:
             'R56_reference_capture':r56.get('status',steps.get('r56_reference_capture',{}).get('outcome','not-run')),
             'R56_referenceCounts':{'references':len(r56.get('references',[])),'screenshots':r56.get('screenshotCount',0),'expectedScreenshots':r56.get('expectedScreenshotCount',0)},
             'R52':r52_state,
-            'R52_details':{'accepted':r52.get('accepted',0),'expected':r52.get('expected',15),'candidates':r52discovery.get('candidateSummary',{}).get('candidateLeads',0),'downloadedOriginals':r52download.get('downloadedOriginals',0),'unfilledSlots':r52discovery.get('candidateSummary',{}).get('unfilledDiscoverySlots',[])},
+            'R52_details':{'accepted':r52.get('accepted',0),'expected':r52.get('expected',15),'candidates':r52discovery.get('ledgerRows',0),'downloadedOriginals':sum(1 for item in r52download.get('candidates',[]) if item.get('local_sha256') and item.get('file')),'unfilledSlots':r52discovery.get('unfilledSlots',[])},
             'R53':r53_state,
             'R53_details':{'accepted':r53.get('accepted',0),'expected':r53.get('expected',33),'fileIntegrity':r53_integrity,'pageReferenceAudit':r53_refs},
             'R53_pageReferenceAudit':r53page,
