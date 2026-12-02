@@ -37,7 +37,12 @@ const source=await readFile(resolve(root,'Motion-Studio-Unified-Editor.html'),'u
 const thumbnailPattern=/const templateThumbnailImages=\{[\s\S]*?\};/;
 if(!thumbnailPattern.test(source))throw Error('Template thumbnail declaration missing');
 let injected=source;
-const aiChapterPhotos=await loadAIChapterAssets(root,{required:process.env.MOTION_REQUIRE_AI_ASSETS==='1'});
+const includeR53Review=process.env.MOTION_R53_REVIEW_ASSETS==='1';
+const aiChapterPhotos=await loadAIChapterAssets(root,{
+  required:process.env.MOTION_REQUIRE_AI_ASSETS==='1',
+  includeR53Review
+});
+if(includeR53Review&&!aiChapterPhotos)throw Error('R53 review build requires the verified local AI chapter pack');
 const chapterPhotos=aiChapterPhotos || await bundleChapterPhotos(source,root);
 if(aiChapterPhotos)thumbnailData=JSON.stringify(Object.fromEntries(thumbnailIds.map(id=>[id,aiChapterPhotos.data[id][0].media])));
 injected=injected.replace(thumbnailPattern,'const templateThumbnailImages='+thumbnailData+';');

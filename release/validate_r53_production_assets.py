@@ -27,40 +27,49 @@ def validate_svg(path):
   raise ValueError("SVG width/height must be 1600x900")
  return (1600,900)
 
-def audit_page_references(rows, manifest_path):
- """Check whether candidate files enter the manifest consumed by the live export loader."""
+def audit_page_references(rows, export_audit_path, expected_sha=None):
+ """Verify each candidate's source hash is attached to a rendered standalone export section."""
  try:
-  manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
-  manifest_rows=manifest.get("assets",[])
-  if not isinstance(manifest_rows,list): raise ValueError("assets must be a list")
-  manifest_files={row.get("file") for row in manifest_rows if isinstance(row,dict)}
-  available=True
-  error=None
+  audit=json.loads(export_audit_path.read_text(encoding="utf-8"))
+  audit_rows=audit.get("items",[])
+  if not isinstance(audit_rows,list): raise ValueError("items must be a list")
+  by_slot={item.get("slotId"):item for item in audit_rows if isinstance(item,dict)}
+  candidate_sha=audit.get("candidateSha")
+  sha_matches=bool(candidate_sha and (not expected_sha or candidate_sha==expected_sha))
+  available=True; error=None
  except (OSError,ValueError,TypeError) as exc:
-  manifest_rows=[]; manifest_files=set(); available=False; error=str(exc)
- items=[{
-  "slotId":row.get("slotId",""),
-  "file":row.get("file",""),
-  "referencedByLiveExportManifest":bool(available and row.get("file") in manifest_files)
- } for row in rows]
- referenced=sum(1 for item in items if item["referencedByLiveExportManifest"])
+  by_slot={}; candidate_sha=None; sha_matches=False; available=False; error=str(exc)
+ items=[]
+ for row in rows:
+  slot=row.get("slotId","")
+  evidence=by_slot.get(slot,{})
+  embedded=evidence.get("embeddedInStandaloneExport") is True
+  rendered=evidence.get("renderedOnStandalonePage") is True
+  file_sha_matches=evidence.get("actualFileSha256")==row.get("sha256")
+  referenced=bool(available and sha_matches and embedded and rendered and file_sha_matches and evidence.get("status")=="PASS")
+  items.append({
+   "slotId":slot,"template":row.get("template"),"chapter":row.get("chapter"),"file":row.get("file"),
+   "referencedByStandaloneExport":referenced,"embeddedInStandaloneExport":embedded,
+   "renderedOnStandalonePage":rendered,"actualFileSha256":evidence.get("actualFileSha256"),
+   "exportSha256":evidence.get("exportSha256")
+  })
+ referenced=sum(1 for item in items if item["referencedByStandaloneExport"])
+ rendered=sum(1 for item in items if item["renderedOnStandalonePage"] and item["embeddedInStandaloneExport"])
  return {
-  "manifestPath":str(manifest_path),
-  "manifestAvailable":available,
-  "manifestAssetCount":len(manifest_rows),
-  "expected":len(rows),
-  "referenced":referenced,
-  "unreferenced":len(rows)-referenced,
-  "unreferencedSlots":[item["slotId"] for item in items if not item["referencedByLiveExportManifest"]],
-  "items":items,
-  "error":error,
-  "status":"PASS" if available and referenced==len(rows) else "HOLD"
+  "source":"exact-SHA standalone HTML export and rendered DOM",
+  "reportPath":str(export_audit_path),"candidateSha":candidate_sha,
+  "expectedCandidateSha":expected_sha,"candidateShaMatches":sha_matches,
+  "reportAvailable":available,"expected":len(rows),"referenced":referenced,
+  "rendered":rendered,"unreferenced":len(rows)-referenced,
+  "unreferencedSlots":[item["slotId"] for item in items if not item["referencedByStandaloneExport"]],
+  "items":items,"error":error,
+  "status":"PASS" if available and sha_matches and referenced==len(rows) else "HOLD"
  }
 
 def audit_asset_integrity(rows, asset_root, page_reference_audit):
     """Expose per-file integrity separately from human approval and live-page use."""
     references = {
-        item.get("slotId"): bool(item.get("referencedByLiveExportManifest"))
+        item.get("slotId"): bool(item.get("referencedByStandaloneExport"))
         for item in page_reference_audit.get("items", [])
     }
     items = []
@@ -132,7 +141,7 @@ def audit_asset_integrity(rows, asset_root, page_reference_audit):
             "sourceCodeSha256": row.get("sourceCodeSha256"),
             "actualSourceCodeSha256": source_actual_sha,
             "sourceCodeSha256Matches": source_matches,
-            "referencedByLiveExportManifest": references.get(slot, False),
+            "referencedByStandaloneExport": references.get(slot, False),
             "humanVisualApproval": row.get("humanVisualApproval") is True,
             "reviewStatus": row.get("reviewStatus"),
             "productionEligible": row.get("productionEligible") is True,
@@ -156,14 +165,15 @@ def main():
  ap.add_argument("--register",type=Path,default=Path("release/R53_PRODUCTION_ASSET_REGISTER.json"))
  ap.add_argument("--asset-root",type=Path,default=Path("stage9/ai-assets"))
  ap.add_argument("--report",type=Path)
+ ap.add_argument("--export-audit",type=Path,default=Path("stage9/R53_EXPORT_REFERENCE_AUDIT.json"))
  ap.add_argument("--require-release",action="store_true")
  a=ap.parse_args(); doc=json.loads(a.register.read_text()); rows=doc.get("assets",[])
  errors=[]; accepted=[]; seen=set()
- page_reference_audit=audit_page_references(rows,a.asset_root/"manifest.json")
+ page_reference_audit=audit_page_references(rows,a.export_audit,os.environ.get("MOTION_CANDIDATE_SHA"))
  asset_integrity=audit_asset_integrity(rows,a.asset_root,page_reference_audit)
  for item in page_reference_audit["items"]:
   if not item["referencedByLiveExportManifest"]:
-   errors.append(f"{item.get('slotId','')}: candidate file is not referenced by the live 39-chapter export manifest; remains review-only")
+   errors.append(f"{item.get('slotId','')}: candidate is not SHA-matched and rendered in the standalone export; remains review-only")
  expected={(t,c,"procedural") for t,cs in PROCEDURAL.items() for c in cs}|{(t,c,"photography") for t,cs in PHOTOGRAPHY.items() for c in cs}
  if len(rows)!=33: errors.append(f"expected 33 records, found {len(rows)}")
  for row in rows:

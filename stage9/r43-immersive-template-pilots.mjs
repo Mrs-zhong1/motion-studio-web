@@ -95,7 +95,7 @@ export const r43Runtime = String.raw`
      const strong=make('strong',null,labels[i]);button.append(small,strong);
      button.addEventListener('mouseenter',()=>setActive(i));
      button.addEventListener('focus',()=>setActive(i));
-     button.addEventListener('click',()=>{setActive(i);section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+     button.addEventListener('click',()=>{setActive(i);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const top=Math.max(0,window.scrollY+section.getBoundingClientRect().top-48);window.scrollTo({top,behavior:reduced?'auto':'smooth'})});
      li.append(button);index.append(li);
    });
    if(sections[0]) sections[0].after(index); else page.prepend(index);

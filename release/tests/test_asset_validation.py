@@ -31,12 +31,22 @@ class AssetGateUnitTests(unittest.TestCase):
     def test_r53_native_dimensions(self):
         self.assertTrue(R53.valid_dimensions([1600,900]));self.assertTrue(R53.valid_dimensions([1920,1080]))
         self.assertFalse(R53.valid_dimensions([1599,900]));self.assertFalse(R53.valid_dimensions([1600,1000]));self.assertFalse(R53.valid_dimensions([1600]))
-    def test_r53_page_reference_audit_uses_live_export_manifest(self):
+    def test_r53_page_reference_audit_requires_rendered_exact_sha_exports(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/"manifest.json";p.write_text(json.dumps({"assets":[{"file":"agency-1.png"},{"file":"saas-1.svg"}]}),encoding="utf-8")
-            rows=[{"slotId":"agency-1","file":"agency-1.png"},{"slotId":"saas-1","file":"saas-1.svg"},{"slotId":"gallery-2","file":"gallery-2.png"}]
-            audit=R53.audit_page_references(rows,p);self.assertEqual(audit["expected"],3);self.assertEqual(audit["referenced"],2)
+            p=Path(d)/"export-audit.json"
+            rows=[{"slotId":"agency-1","file":"agency-1.png","template":"agency","chapter":1,"sha256":"a"*64},
+                  {"slotId":"saas-1","file":"saas-1.svg","template":"saas","chapter":1,"sha256":"b"*64},
+                  {"slotId":"gallery-2","file":"gallery-2.png","template":"gallery","chapter":2,"sha256":"c"*64}]
+            items=[
+                {"slotId":"agency-1","embeddedInStandaloneExport":True,"renderedOnStandalonePage":True,"actualFileSha256":"a"*64,"status":"PASS"},
+                {"slotId":"saas-1","embeddedInStandaloneExport":True,"renderedOnStandalonePage":True,"actualFileSha256":"b"*64,"status":"PASS"}
+            ]
+            p.write_text(json.dumps({"candidateSha":"abc123","items":items}),encoding="utf-8")
+            audit=R53.audit_page_references(rows,p,expected_sha="abc123")
+            self.assertEqual(audit["expected"],3);self.assertEqual(audit["referenced"],2)
             self.assertEqual(audit["unreferencedSlots"],["gallery-2"]);self.assertEqual(audit["status"],"HOLD")
+            mismatched=R53.audit_page_references(rows,p,expected_sha="different")
+            self.assertEqual(mismatched["referenced"],0);self.assertFalse(mismatched["candidateShaMatches"])
     def test_r53_svg_requires_real_svg_root_and_canvas(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"good.svg";p.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect width="10" height="10"/></svg>')

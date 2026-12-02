@@ -48,15 +48,20 @@ def capture(page, template, viewport, moment):
         "scrollY": round(page.evaluate("window.scrollY"), 1),
     })
 
-def wait_for_scroll_settled(page, timeout_seconds=5.0, stable_samples=4):
-    """Wait until native smooth scrolling has stopped before taking interaction evidence."""
+def wait_for_scroll_settled(page, target=None, min_top=-50, max_top=120,
+                             timeout_seconds=10.0, stable_samples=4):
+    """Wait for both the requested chapter alignment and a settled scroll position."""
     deadline = time.monotonic() + timeout_seconds
     previous_y = None
     stable = 0
     last_y = None
+    last_top = None
     while time.monotonic() < deadline:
         current_y = float(page.evaluate("window.scrollY"))
-        if previous_y is not None and abs(current_y - previous_y) <= 1:
+        box = target.bounding_box() if target is not None else None
+        last_top = box["y"] if box else None
+        aligned = target is None or (box is not None and min_top <= box["y"] <= max_top)
+        if previous_y is not None and abs(current_y - previous_y) <= 1 and aligned:
             stable += 1
         else:
             stable = 0
@@ -66,7 +71,8 @@ def wait_for_scroll_settled(page, timeout_seconds=5.0, stable_samples=4):
         last_y = current_y
         page.wait_for_timeout(100)
     raise AssertionError(
-        f"exported-page scroll did not settle within {timeout_seconds:.1f}s; last scrollY={last_y}"
+        f"exported-page scroll did not align and settle within {timeout_seconds:.1f}s; "
+        f"last scrollY={last_y}, targetTop={last_top}"
     )
 
 try:
@@ -111,11 +117,15 @@ try:
             r53_candidates = [row for row in r53_register.get("assets", []) if row.get("template") == template]
             r53_referenced = []
             for row in r53_candidates:
-                candidate_path = ROOT / "ai-assets" / row["file"]
-                if candidate_path.is_file():
-                    encoded_asset = base64.b64encode(candidate_path.read_bytes()).decode("ascii")
-                    if encoded_asset in html:
-                        r53_referenced.append(row.get("slotId", row["file"]))
+                slot_id = row.get("slotId", row["file"])
+                slot_marker = f'data-r53-review-slot="{slot_id}"'
+                sha_marker = f'data-r53-review-sha256="{row.get("sha256", "")}"'
+                if slot_marker in html and sha_marker in html:
+                    r53_referenced.append(slot_id)
+            assert len(r53_referenced) == len(r53_candidates), (
+                "R53 review-only originals must be attached to real Agency/SaaS export sections",
+                r53_candidates, r53_referenced
+            )
             template_result = {"exportBytes": len(html), "viewports": {},
                                "editorErrors": editor_errors, "exportErrors": [],
                                "r53CandidatePageReferenceAudit": {
@@ -521,9 +531,15 @@ try:
                         "document.querySelector('.r43-agency-index button[aria-pressed=\"true\"]') !== null"
                     )
                     assert buttons.nth(1).get_attribute("aria-pressed") == "true"
-                    settled_scroll_y = wait_for_scroll_settled(page)
+                    case_section = page.locator(".page .section").nth(1)
+                    settled_scroll_y = wait_for_scroll_settled(
+                        page, target=case_section, min_top=-50, max_top=120
+                    )
                     assert settled_scroll_y > 0, "Agency case index did not navigate"
-                    case_section_box = page.locator(".page .section").nth(1).bounding_box()
+                    assert buttons.nth(1).get_attribute("aria-pressed") == "true", (
+                        "Agency selected case state must remain aligned after scroll"
+                    )
+                    case_section_box = case_section.bounding_box()
                     assert case_section_box and -50 <= case_section_box["y"] <= 120, (
                         "Agency case-navigation screenshot must be aligned to the selected chapter",
                         case_section_box, settled_scroll_y
