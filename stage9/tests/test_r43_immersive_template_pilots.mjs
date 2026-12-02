@@ -33,8 +33,8 @@ test('Agency project index follows scroll position and keyboard focus',()=>{
  assert.match(r43Runtime,/const setActive=/);
 });
 test('R43 runtime provides scene-linked case navigation and an actionable SaaS workflow',()=>{
- assert.match(r43Runtime,/window\\.scrollTo/);
- assert.match(r43Runtime,/section\\.getBoundingClientRect\\(\\)\\.top/);
+ assert.match(r43Runtime,/window\.scrollTo/);
+ assert.match(r43Runtime,/section\.getBoundingClientRect\(\)\.top/);
  assert.match(r43Runtime,/Capture/);
  assert.match(r43Runtime,/Shape/);
  assert.match(r43Runtime,/Deliver/);
