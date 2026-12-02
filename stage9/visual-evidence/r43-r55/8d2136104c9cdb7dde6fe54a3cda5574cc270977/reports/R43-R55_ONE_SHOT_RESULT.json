@@ -2,7 +2,7 @@
   "schema": "motion-studio-r43-r55-one-shot-batch-v2",
   "commit": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
   "candidateSha": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
-  "workflowHeadSha": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+  "workflowHeadSha": "2b24904a1a206e4d0f385dc84ab11106b124db2e",
   "stageShas": {
     "R50": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
     "R56": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
@@ -18,7 +18,7 @@
     "E2E_webkit": null
   },
   "shaMismatches": {},
-  "branch": "design/r43-immersive-template-system",
+  "branch": "4/merge",
   "workflowJobStatus": "success",
   "technicalStepOutcomes": {
     "r53_generate": "success",

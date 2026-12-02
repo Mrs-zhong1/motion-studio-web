@@ -54,7 +54,7 @@
     {
       "path": "reports/E2E_chromium.json",
       "bytes": 53146,
-      "sha256": "d5c08961f8833117ee4674b2a2f8bd8f32718c1d9a94adc1660274256ac6b937"
+      "sha256": "d83a2f6be7c5df68cabba5ac2f011bfd5e49811fc2d62802c3248026c3481abb"
     },
     {
       "path": "reports/HUMAN_ACTION_REQUIRED.md",
@@ -63,8 +63,8 @@
     },
     {
       "path": "reports/R43-R55_ONE_SHOT_RESULT.json",
-      "bytes": 3153,
-      "sha256": "8b9da8d379db4f74ca25f6cafe9d521fa2e0e1c4a1ee166b940b403cdaaa93c7"
+      "bytes": 3124,
+      "sha256": "941422d6c2fd1d9029ef105e44182f06e14d801b83a95273383c6171748067ea"
     },
     {
       "path": "reports/R47_chromium.json",
@@ -73,8 +73,8 @@
     },
     {
       "path": "reports/R50_HTML_BROWSER_ACCEPTANCE.json",
-      "bytes": 1277457,
-      "sha256": "891c3daa1a159f5d3064bc265626196d74562247ee342fb41357289bd1120079"
+      "bytes": 1277458,
+      "sha256": "bf6f29cca4173bd1ac33d1a360f03c3c4e8e7ee54e6ee4aea2f187cb6250ac90"
     },
     {
       "path": "reports/R52_CANDIDATE_EVIDENCE_LEDGER.csv",
@@ -108,8 +108,8 @@
     },
     {
       "path": "reports/R56_REFERENCE_SCREENSHOTS.json",
-      "bytes": 54644,
-      "sha256": "f58457f748150d1933613280c738b8f42de692db49c15b9501196f971597b93a"
+      "bytes": 54731,
+      "sha256": "534b357c797603d28a88712f96ef06365144c0641a06ed5257355bf85de25cd9"
     },
     {
       "path": "review-sheets/R52_REVIEW_CONTACT_SHEET.jpg",
@@ -124,9 +124,9 @@
     {
       "path": "screenshots/r50/agency-desktop-all-chapters.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-desktop-all-chapters.png",
-      "sourceSha256": "4ee4854589de43aa96bbe8565ebbdca96d917729a9efdae885711f5f6dba46f6",
-      "bytes": 574444,
-      "sha256": "6b1c72496d7b5f8fa35e1c3f06822c015c2e0f416f2b6e5c3be90e77217f7121",
+      "sourceSha256": "92c3f6ff48f86f22ab022ff40d7262d809ab66ba7c4e9c2112d138ba303c68cf",
+      "bytes": 574696,
+      "sha256": "49f8558452cee2efe222cba0d2b2ca51aa6fb9b2eed6b4d0736ebefb5824c8ab",
       "width": 1440,
       "height": 5148,
       "format": "jpeg"
@@ -134,9 +134,9 @@
     {
       "path": "screenshots/r50/agency-desktop-case-navigation.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-desktop-case-navigation.png",
-      "sourceSha256": "3d0b0c5b87da03c31e4f9927dd2c6bd2de71c945bb865aea3c3b41640c9c8f62",
-      "bytes": 83349,
-      "sha256": "d9c8505d37e0b5e263c166526759c1bd37f53dc23a152e67b79367c55bc3af81",
+      "sourceSha256": "48292fb7577199c30ad8268bdee192a9fca34d3f324b289fa5354adf3b2d9672",
+      "bytes": 83339,
+      "sha256": "1da0112984c73b60800e7961b56df1157f83a0e94cbaaff3f3c37f46fc40c311",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -144,9 +144,9 @@
     {
       "path": "screenshots/r50/agency-desktop-opening.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-desktop-opening.png",
-      "sourceSha256": "c861cfd11e835cba32366566483f5748f1462ea4ff53604cf5f6c594e6bb7c74",
-      "bytes": 95597,
-      "sha256": "25aa9d817d926938d4d3aa12f691459c3d9ddcbc0124466d28a805d4d21f6d96",
+      "sourceSha256": "d451f910f140dc70577dc252ba457ee27e66e0cbe517df0c0ab5f8e2dfc66808",
+      "bytes": 97103,
+      "sha256": "cd2148859aa9e05844b3ec76d6eebe0ba5cef13a95964754c6af810e9000e3b9",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -154,9 +154,9 @@
     {
       "path": "screenshots/r50/agency-mobile-all-chapters.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-mobile-all-chapters.png",
-      "sourceSha256": "17bccad61bfeddd7a88ec4ad509660e501d21cc6e6072aedd4aebae21effabac",
-      "bytes": 291555,
-      "sha256": "02057d0f5dcd3e6c80733e118fc433cf76bda2596d657643c885e261d657901b",
+      "sourceSha256": "3e07792e8e7a1e8c1aaca320e7969856cf43afe8c7297c5e8421b272e839ff68",
+      "bytes": 291592,
+      "sha256": "da709e3482f65189cfb10b6bee16066b7c4ab68d67df14935415fd18f6ccec87",
       "width": 390,
       "height": 5826,
       "format": "jpeg"
@@ -164,9 +164,9 @@
     {
       "path": "screenshots/r50/agency-mobile-case-navigation.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-mobile-case-navigation.png",
-      "sourceSha256": "edb3f69bb0a85bd561f27cb8112f12e46624747cde01dc5982c96b1ac68b8bd9",
-      "bytes": 35319,
-      "sha256": "47367172c735f21afb32939d0cb3f531e9e2562aea2d2ffe026da2467d7acddc",
+      "sourceSha256": "099a68beaa4c928343fa7a6f3e5865e7b486423feda4b6ba6373e2437e32ed34",
+      "bytes": 32887,
+      "sha256": "06c42ca9d3fce949b5e7cac2589910e840f44725f1b8dcf8ce940e590694847a",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -174,9 +174,9 @@
     {
       "path": "screenshots/r50/agency-mobile-opening.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-mobile-opening.png",
-      "sourceSha256": "8e31dc79712fd7e6b5aa579952f1b51bb31e0a5a2842300f598cb153318fa6e8",
-      "bytes": 43954,
-      "sha256": "cf0fa6a18c6967788e7066ded75ffb32b264f1b32ecad85c3a3d79d8521a8862",
+      "sourceSha256": "024410aba9fe21399a546477e9716b05fc07da5a27e6bdb904a941fe6d0cfa46",
+      "bytes": 43766,
+      "sha256": "6b1b0927e08ebf6e87a98de1691482c0b76d7f1a07a699c323da4ae8b0896376",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -184,9 +184,9 @@
     {
       "path": "screenshots/r50/chapters/agency-desktop-agency-desktop-frame-01.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-desktop-frame-01.png",
-      "sourceSha256": "a6a07b63c37778a7f1718cedc9675248629d30b9313c9169b7c684e272578979",
-      "bytes": 31184,
-      "sha256": "4361cc2e409a9621a40aca64131589a954e14322c8b27a23918606ae43057b18",
+      "sourceSha256": "08e25d174837f7516757c3ad6297b5d573e2ac19d1d340ae26fd1eedfb3ecb26",
+      "bytes": 31219,
+      "sha256": "f5bf405448262caae20d8c1509f632813a5fae1b679eab16c83149066d83374c",
       "width": 738,
       "height": 440,
       "format": "jpeg"
@@ -194,9 +194,9 @@
     {
       "path": "screenshots/r50/chapters/agency-desktop-agency-desktop-frame-02.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-desktop-frame-02.png",
-      "sourceSha256": "5a3235f56bbf15417e3820fd6910047b78bd4d8da5305a7766450411268b7e7f",
-      "bytes": 11348,
-      "sha256": "d8a25dcf1d221ae86743108f2d4236e7cc3370602b1f35f666c544ea1e52ec1f",
+      "sourceSha256": "d3bc05ef7e45bf2859d05b04bb30adb902335a6034c94cfa2a77d271507daf2e",
+      "bytes": 11492,
+      "sha256": "7150fb5c030d9db30ebbe7722e7b3eea92d7be62946d30954efd61d2f078000a",
       "width": 539,
       "height": 370,
       "format": "jpeg"
@@ -234,9 +234,9 @@
     {
       "path": "screenshots/r50/chapters/agency-mobile-agency-mobile-frame-01.jpg",
       "sourcePath": "/tmp/r50-html-browser/agency-mobile-frame-01.png",
-      "sourceSha256": "56267369467177449928d96266ecc9eb6fd5092f5a0eaa093001d0fba29310f4",
-      "bytes": 17488,
-      "sha256": "f4185885f34f566c279dfcaf4b853e84f260df1e1545e11affe4944e8fce647c",
+      "sourceSha256": "2e4ab048d6c39a4b1322c1626bfba16589332b28e8852fb0bb24db49e7d5c6c3",
+      "bytes": 17483,
+      "sha256": "f32ed744ed00d55d61163e0eb5afde14893cb1af6675422f3535dd4e7f682354",
       "width": 356,
       "height": 350,
       "format": "jpeg"
@@ -384,7 +384,7 @@
     {
       "path": "screenshots/r50/saas-desktop-all-chapters.jpg",
       "sourcePath": "/tmp/r50-html-browser/saas-desktop-all-chapters.png",
-      "sourceSha256": "f5a726a30280aa6d0a7d67c3ca8672781e0149aa6cc299960414f56a51a63fbb",
+      "sourceSha256": "a88fd1ec454b6ced792408a751c36dc11457b4bcab2b56d45266599f5ab2655c",
       "bytes": 567419,
       "sha256": "660dd4f4d25161e8d1770d2b50a8057c4a26e5c51796f5e14051c38482ca48a0",
       "width": 1440,
@@ -434,7 +434,7 @@
     {
       "path": "screenshots/r50/saas-mobile-all-chapters.jpg",
       "sourcePath": "/tmp/r50-html-browser/saas-mobile-all-chapters.png",
-      "sourceSha256": "12fa2b2fa2a3a9c37d0f5531783067f0fd50de97dcc3fdf7a5786eeab6f4d967",
+      "sourceSha256": "62a1752b4d87e4035da1a63c56257fef3c1e901bfd21af8d8e7e1bb6aeee5e17",
       "bytes": 312263,
       "sha256": "2c076b3aeab7c688e1a4011c27afdc99f7a06a138affe0cd61f3b9dad572a45e",
       "width": 390,
@@ -504,9 +504,9 @@
     {
       "path": "screenshots/r56/bruno-simon-desktop.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/bruno-simon-desktop.png",
-      "sourceSha256": "d367a325e2a1c13d96af938076771bfd36a975e31678a7175ac38a8e3a8bf3fe",
-      "bytes": 71651,
-      "sha256": "e337aa543b5e23f13f2133f4c2afa5ddfd2dbebe38bdd45ebef0c7fe9c6b13b2",
+      "sourceSha256": "2130e5664124f7ab3ed0c282a24312bd3eb922bcc40ba0d1f0c811d53cba1e62",
+      "bytes": 62080,
+      "sha256": "84c0433d30b4bd513948f4c1c059fba1a405351e21e61e7b5925a44c5712c49c",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -514,9 +514,9 @@
     {
       "path": "screenshots/r56/bruno-simon-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/bruno-simon-mobile.png",
-      "sourceSha256": "8f9ca8d1212361ec7831ae8b0872a9a3c8842a6ec7de251c6e2aad228f4b2cd5",
-      "bytes": 22609,
-      "sha256": "944b006cd5a39aa95b690581ba4accdd60205b1765ad5275626324b67e0526c3",
+      "sourceSha256": "3fdd3d5e7a62f0766b8923baf217c2f7d8eab27d5ef221d835187623a8324600",
+      "bytes": 21838,
+      "sha256": "df57df0241ce13dd29ab7c1c80a99f7587a888aa1cc2903f8512e87413ef1c75",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -524,9 +524,9 @@
     {
       "path": "screenshots/r56/framer-product-demo-desktop.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/framer-product-demo-desktop.png",
-      "sourceSha256": "d292957cf454403dcacacdc6fb317ac0b57d7e601f00697ffbdb2720e177d0e5",
-      "bytes": 131494,
-      "sha256": "e358e4ab24c82b6dda957dc7284ed620f04cd1060f1804d915203b201e95b66b",
+      "sourceSha256": "c6f88a0c5669308114eacc0f2a549f84a2e1de39c42f94db77aeca3e1dc134ab",
+      "bytes": 131412,
+      "sha256": "fa78d7b9fb1d78cd585b97cc0c239e5b8d739f681957d9307d95bce8a8a00549",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -534,9 +534,9 @@
     {
       "path": "screenshots/r56/framer-product-demo-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/framer-product-demo-mobile.png",
-      "sourceSha256": "49abff6d3839d7f46a9ccb5cae78e70fe7b2d9e310b00d9dbf7f18c94fcf2b6c",
-      "bytes": 59773,
-      "sha256": "c47ecca50388613ab8549c1d3420ccc12aae2884327f7666c31335c774bc84f2",
+      "sourceSha256": "0171ad8f5160a8df7f31364cee14a89ca786c17fe8ec9b6577bf7ed2f55fba5d",
+      "bytes": 59769,
+      "sha256": "14aa95b1eff5683556847ae145aa449c5fc0d02698fc281e4bbcdb0de4520e33",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -554,9 +554,9 @@
     {
       "path": "screenshots/r56/grande-charte-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/grande-charte-mobile.png",
-      "sourceSha256": "a8b65b6fcc1cd14b84344a40486dfb71c12ae1f1b4ea673e42cb3ab8854c019a",
-      "bytes": 3750,
-      "sha256": "9cb6d877f907ade8abf6023ff263e7a204a65541839ba626ed9932764fe6febb",
+      "sourceSha256": "28402929de609594e73f93d13cf111ad0a529ef1cdfe3ceedf75c1e64ca153d5",
+      "bytes": 3667,
+      "sha256": "005733debc20bf6de80009cbf961dbb54c1797372fa79c38547f508e56464233",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -564,9 +564,9 @@
     {
       "path": "screenshots/r56/guideflow-desktop.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/guideflow-desktop.png",
-      "sourceSha256": "77eea3ce4eaf306ae987b514eb9d07c8c9af19acfbafbd99c8a0396141f53b02",
-      "bytes": 96012,
-      "sha256": "746ee2a7368c7544ac1aca7f1e3277531a971c1f5b4eaf70075b508c5b0a3429",
+      "sourceSha256": "991e078b79671788082221419857826fa94a886a11c888541c458645def497b0",
+      "bytes": 93488,
+      "sha256": "be91bf71a2149cd49f495ed6f91c8ba66502f35391ac9d74ff5fafbe5737163d",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -574,9 +574,9 @@
     {
       "path": "screenshots/r56/guideflow-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/guideflow-mobile.png",
-      "sourceSha256": "dc1e7609234027314c9ce311d841adc715f6adaefe710bcff0b80f2c373f79c5",
-      "bytes": 45210,
-      "sha256": "e56addeb7d9984fa3360e485ecf10872ead22835da9866b00adb8b456e9a401b",
+      "sourceSha256": "f4dcc161c01b500b6c08012d65b47254f1c97420ce3aa0c36a7f70147aa16fd2",
+      "bytes": 44993,
+      "sha256": "1bf86c343640de47b4d03b57e2572760fbf41761f9073d1d61ee8f157206a250",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -584,9 +584,9 @@
     {
       "path": "screenshots/r56/locomotive-work-desktop.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/locomotive-work-desktop.png",
-      "sourceSha256": "fc81d7cc82fcc476e331ede72a36ef145f487eff7d32d1c2db48fd5bf954a221",
-      "bytes": 20435,
-      "sha256": "7e6c70056664f9e31d75e49078339cc995e4da28ea87d258ea2712c767379425",
+      "sourceSha256": "cef32817e57745dd2d49030b71a24589dc683b18cc02b36f45eb82e51cf96cd4",
+      "bytes": 22278,
+      "sha256": "140f2f727c13fbb1df2232b0fb8910f8f8bb19cedb60af9237ada7ca332bb7b2",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -594,9 +594,9 @@
     {
       "path": "screenshots/r56/locomotive-work-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/locomotive-work-mobile.png",
-      "sourceSha256": "6e7975bedb6eef38d469295da779534346eab116e6b0c423b1b600ddd2d9ff6a",
-      "bytes": 11015,
-      "sha256": "791185d28fd60402d09989effa1b7c314de9c28e72801c4b6441a095d3543536",
+      "sourceSha256": "2bef953f343687727888fd06ac51dffc75a236318d5e1486f3d5d1f9ce755fab",
+      "bytes": 13075,
+      "sha256": "362fe5df6f0cc9dc0e218a8109d0f7b98af856dc9fc55d98e27ae86a30d4af5a",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -604,9 +604,9 @@
     {
       "path": "screenshots/r56/noomo-storytelling-desktop.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/noomo-storytelling-desktop.png",
-      "sourceSha256": "8afe8f31cb6ece069914aa818aa089cd07f1a7f6595825078f1ac03f661476f1",
-      "bytes": 10529,
-      "sha256": "2c3b3c76087a1e4f1a3c868f004c792b3fa1328a395132d3ef6f6a3a9732e752",
+      "sourceSha256": "bd8c93a07e8589554d6dd2ff6ca1502d9ffba403c61fdf1a60fc2356723b925a",
+      "bytes": 10231,
+      "sha256": "b20ee6a3278784bef16a2f84aec71b299391bdcc8405acc4011f3ea87f07a3c4",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -614,9 +614,9 @@
     {
       "path": "screenshots/r56/noomo-storytelling-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/noomo-storytelling-mobile.png",
-      "sourceSha256": "fceda4318c2f1d3700d70bbbb5036e21a2bfd9baf65b56777b0a0b997542cdb7",
-      "bytes": 3894,
-      "sha256": "6a68c91299a63c9c28615fd97d3d4d34bce6be2655a90c4d045c857f9dc7e528",
+      "sourceSha256": "a84cfb29a6fd99ef5e1dc4143039fe6346d1e37fa06db5de9e7b5dcbc0f3e191",
+      "bytes": 4159,
+      "sha256": "ac3ef5b9b609852a22bd8691cf4e51de24c0a4d5fa694ddb6b09367dfc288536",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -624,9 +624,9 @@
     {
       "path": "screenshots/r56/noomo-work-desktop.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/noomo-work-desktop.png",
-      "sourceSha256": "56b46866a5d2f6545ce9447ee5fa48e3f39dde1b6b79f19ab0a5bd02f020c97f",
-      "bytes": 89491,
-      "sha256": "7064adb26e0c4ded37d3baf6425ee22058e29caa7ada03e517cf093e953148de",
+      "sourceSha256": "57278b5cf87fc54cc01fae47e46897a2fa3a956a54f185e348eeff394ee3b555",
+      "bytes": 89151,
+      "sha256": "fbfc514628c9e4c81ee1ac09a4c819a2c1ae9975939284d9bcdf7d444deaece5",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -634,9 +634,9 @@
     {
       "path": "screenshots/r56/noomo-work-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/noomo-work-mobile.png",
-      "sourceSha256": "3d22b71156238ccce99e8859932d527f28f1b4f944e615dfd28a2f6c67784354",
-      "bytes": 21464,
-      "sha256": "7f1f1e39653a2270f5cce59078c01695260da1117b469b216a89efa545ca89d3",
+      "sourceSha256": "ddf98c48763226bf5b326dd1f5bb5e18aacc53175a52c751ea330c7d8912a046",
+      "bytes": 26275,
+      "sha256": "45ebc8901102123cfdcccfc7dd9e31099ae29149baf13bc4674422a7ead84f0e",
       "width": 390,
       "height": 844,
       "format": "jpeg"
@@ -644,9 +644,9 @@
     {
       "path": "screenshots/r56/pear-desktop.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/pear-desktop.png",
-      "sourceSha256": "be130df5acebec0211f39ebe6796e3b2a93efa458139c56fddc9b07090ae8e62",
-      "bytes": 82135,
-      "sha256": "9ab149833d12041a9d63b44454c2d3947a29a85191247e1c67595d5221a9dbac",
+      "sourceSha256": "c0d92b352522643ca02e49d6788addd4c517928fd328771741b10a6e9181493d",
+      "bytes": 80309,
+      "sha256": "df11ec8c1d7669017d952253dd5eb3fb0cd919b8e33df9a80f07c68b98b0c9ba",
       "width": 1440,
       "height": 900,
       "format": "jpeg"
@@ -654,9 +654,9 @@
     {
       "path": "screenshots/r56/pear-mobile.jpg",
       "sourcePath": "/tmp/r56-reference-screenshots/pear-mobile.png",
-      "sourceSha256": "a7052014696ece914ffea29d8da4a814557e9d728a055933190b99f69f6abbc7",
-      "bytes": 24159,
-      "sha256": "b208ee0c3e46a052dd704fa1db77bbd949c9cd29f1f0420edf427b81add6fa34",
+      "sourceSha256": "07650c1fd4b9eb355db65f3057767b1266ed55a7a2aeeab63646a0bdd09a6715",
+      "bytes": 36478,
+      "sha256": "cd54698ac719af8ab56ee6aa7b5a0a0247647899823006b7c575f64a3171c42f",
       "width": 390,
       "height": 844,
       "format": "jpeg"

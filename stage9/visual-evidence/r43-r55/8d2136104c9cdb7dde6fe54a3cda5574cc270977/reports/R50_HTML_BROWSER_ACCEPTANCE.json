@@ -2086,8 +2086,8 @@
             "frameIndex": 0,
             "title": "流动极光背景 · Motion Studio",
             "file": "agency-desktop-frame-01.png",
-            "bytes": 216366,
-            "sha256": "a6a07b63c37778a7f1718cedc9675248629d30b9313c9169b7c684e272578979",
+            "bytes": 216103,
+            "sha256": "08e25d174837f7516757c3ad6297b5d573e2ac19d1d340ae26fd1eedfb3ecb26",
             "nonEmpty": true,
             "captureStrategy": "parent-viewport-clip-live-iframe",
             "captureViewportRect": {
@@ -2097,15 +2097,15 @@
               "height": 440
             },
             "documentTextLength": 79,
-            "uniqueColorCount": 19498,
+            "uniqueColorCount": 19504,
             "maxChannelStdDev": 62.34
           },
           {
             "frameIndex": 1,
             "title": "文字变形切换 · Motion Studio",
             "file": "agency-desktop-frame-02.png",
-            "bytes": 87305,
-            "sha256": "5a3235f56bbf15417e3820fd6910047b78bd4d8da5305a7766450411268b7e7f",
+            "bytes": 87220,
+            "sha256": "d3bc05ef7e45bf2859d05b04bb30adb902335a6034c94cfa2a77d271507daf2e",
             "nonEmpty": true,
             "captureStrategy": "parent-viewport-clip-live-iframe",
             "captureViewportRect": {
@@ -2115,8 +2115,8 @@
               "height": 370
             },
             "documentTextLength": 59,
-            "uniqueColorCount": 1558,
-            "maxChannelStdDev": 28.5
+            "uniqueColorCount": 1591,
+            "maxChannelStdDev": 29.08
           },
           {
             "frameIndex": 2,
@@ -2178,8 +2178,8 @@
             "frameIndex": 0,
             "title": "流动极光背景 · Motion Studio",
             "file": "agency-mobile-frame-01.png",
-            "bytes": 93567,
-            "sha256": "56267369467177449928d96266ecc9eb6fd5092f5a0eaa093001d0fba29310f4",
+            "bytes": 93534,
+            "sha256": "2e4ab048d6c39a4b1322c1626bfba16589332b28e8852fb0bb24db49e7d5c6c3",
             "nonEmpty": true,
             "captureStrategy": "parent-viewport-clip-live-iframe",
             "captureViewportRect": {
@@ -2189,7 +2189,7 @@
               "height": 350
             },
             "documentTextLength": 79,
-            "uniqueColorCount": 16014,
+            "uniqueColorCount": 16033,
             "maxChannelStdDev": 62.63
           },
           {
@@ -2340,9 +2340,9 @@
           },
           "heading": {
             "x": 98.2161865234375,
-            "y": 204.03150939941406,
+            "y": 201.1904754638672,
             "width": 872.598876953125,
-            "height": 538.305908203125
+            "height": 538.3058471679688
           },
           "markHeadingOverlap": false,
           "spanOverlap": false,
@@ -4713,8 +4713,8 @@
   "screenshots": [
     {
       "file": "agency-desktop-opening.png",
-      "bytes": 273132,
-      "sha256": "c861cfd11e835cba32366566483f5748f1462ea4ff53604cf5f6c594e6bb7c74",
+      "bytes": 275569,
+      "sha256": "d451f910f140dc70577dc252ba457ee27e66e0cbe517df0c0ab5f8e2dfc66808",
       "viewport": "desktop",
       "template": "agency",
       "moment": "opening",
@@ -4722,8 +4722,8 @@
     },
     {
       "file": "agency-desktop-case-navigation.png",
-      "bytes": 328747,
-      "sha256": "3d0b0c5b87da03c31e4f9927dd2c6bd2de71c945bb865aea3c3b41640c9c8f62",
+      "bytes": 329178,
+      "sha256": "48292fb7577199c30ad8268bdee192a9fca34d3f324b289fa5354adf3b2d9672",
       "viewport": "desktop",
       "template": "agency",
       "moment": "case-navigation",
@@ -4731,8 +4731,8 @@
     },
     {
       "file": "agency-mobile-opening.png",
-      "bytes": 140966,
-      "sha256": "8e31dc79712fd7e6b5aa579952f1b51bb31e0a5a2842300f598cb153318fa6e8",
+      "bytes": 140786,
+      "sha256": "024410aba9fe21399a546477e9716b05fc07da5a27e6bdb904a941fe6d0cfa46",
       "viewport": "mobile",
       "template": "agency",
       "moment": "opening",
@@ -4740,8 +4740,8 @@
     },
     {
       "file": "agency-mobile-case-navigation.png",
-      "bytes": 138534,
-      "sha256": "edb3f69bb0a85bd561f27cb8112f12e46624747cde01dc5982c96b1ac68b8bd9",
+      "bytes": 136983,
+      "sha256": "099a68beaa4c928343fa7a6f3e5865e7b486423feda4b6ba6373e2437e32ed34",
       "viewport": "mobile",
       "template": "agency",
       "moment": "case-navigation",
@@ -4823,16 +4823,16 @@
   "pageScreenshots": [
     {
       "file": "agency-desktop-all-chapters.png",
-      "bytes": 2502469,
-      "sha256": "4ee4854589de43aa96bbe8565ebbdca96d917729a9efdae885711f5f6dba46f6",
+      "bytes": 2503923,
+      "sha256": "92c3f6ff48f86f22ab022ff40d7262d809ab66ba7c4e9c2112d138ba303c68cf",
       "template": "agency",
       "viewport": "desktop",
       "captureStrategy": "full-page-parent-layout-plus-direct-srcdoc-composites"
     },
     {
       "file": "agency-mobile-all-chapters.png",
-      "bytes": 1033234,
-      "sha256": "17bccad61bfeddd7a88ec4ad509660e501d21cc6e6072aedd4aebae21effabac",
+      "bytes": 1033222,
+      "sha256": "3e07792e8e7a1e8c1aaca320e7969856cf43afe8c7297c5e8421b272e839ff68",
       "template": "agency",
       "viewport": "mobile",
       "captureStrategy": "full-page-parent-layout-plus-direct-srcdoc-composites"
@@ -4840,15 +4840,15 @@
     {
       "file": "saas-desktop-all-chapters.png",
       "bytes": 1665842,
-      "sha256": "f5a726a30280aa6d0a7d67c3ca8672781e0149aa6cc299960414f56a51a63fbb",
+      "sha256": "a88fd1ec454b6ced792408a751c36dc11457b4bcab2b56d45266599f5ab2655c",
       "template": "saas",
       "viewport": "desktop",
       "captureStrategy": "full-page-parent-layout-plus-direct-srcdoc-composites"
     },
     {
       "file": "saas-mobile-all-chapters.png",
-      "bytes": 867240,
-      "sha256": "12fa2b2fa2a3a9c37d0f5531783067f0fd50de97dcc3fdf7a5786eeab6f4d967",
+      "bytes": 867243,
+      "sha256": "62a1752b4d87e4035da1a63c56257fef3c1e901bfd21af8d8e7e1bb6aeee5e17",
       "template": "saas",
       "viewport": "mobile",
       "captureStrategy": "full-page-parent-layout-plus-direct-srcdoc-composites"
@@ -4857,7 +4857,7 @@
   "errors": [],
   "iframeCaptureStrategy": "parent-viewport-clip-live-iframe-plus-full-page-composite",
   "commitSha": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
-  "workflowSha": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+  "workflowSha": "2b24904a1a206e4d0f385dc84ab11106b124db2e",
   "expectedCommitSha": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
   "scope": "actual standalone HTML generated by exportDocument()",
   "humanVisualApproval": "NOT_GRANTED_BY_AUTOMATION",
