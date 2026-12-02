@@ -131,7 +131,7 @@ jobs:
         run: |
           python -m pip install 'Pillow==11.3.0' 'CairoSVG==2.8.2' playwright
           npm --prefix stage9 install --no-audit --no-fund
-          python -m playwright install --with-deps chromium firefox webkit
+          python -m playwright install --with-deps chromium
 
 
 
