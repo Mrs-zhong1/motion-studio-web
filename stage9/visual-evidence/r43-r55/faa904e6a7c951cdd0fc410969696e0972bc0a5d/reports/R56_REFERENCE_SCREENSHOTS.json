@@ -1,0 +1,748 @@
+{
+  "schema": "r56-reference-first-screen-evidence-v1",
+  "candidateSha": "faa904e6a7c951cdd0fc410969696e0972bc0a5d",
+  "capturedAtUtc": "2026-12-02T03:11:05.565700+00:00",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "references": [
+    {
+      "id": "threejs-catalog",
+      "templates": [
+        "discovery-index"
+      ],
+      "url": "https://threejs.cc/en/catalog/",
+      "label": "Three.js Project Index — live discovery taxonomy, not a template marketplace",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Three.js Project Index",
+          "textSample": "Three.js Cases\n中文\nEnglish\n⌄\nSign in\nThree.js Project Index\n\nBrowse all 1210 Three.js and WebGL projects by category, from browser games to visual art and physics simulations.\n\nRacing (120)\nAction (104)\nphysics (1)\nVisual art (417)\nRPG (60)\nScience (78)\nPuzzle (63)\nPhysics (113)\nMap (30)\nSim (38)\nSites (65)\nTools (52)\nShowcase (49)\nMultiplayer (20)\nRacing\nCircus Maximus\nA Journey\nLOWLIGHT · Low-Altitude Flight\nKICKOFF\nRed Clay Chase\nInk Flight\nMarket Order\nFall Line\nMidnight Grid\nPaletteRider\nThe Vast Horizon\nMAAD MAXXING\nCayley\nGrumble Peak\nMidnight Pass\nBrumebreak\nStarry Nightrider\nRug Racers\nAmsterdam Canal Racer\nTITAN 6×6\nThe White Castle\nChamonix Ski Simulator\nSled Send\nChongqing in your browser\nMeridian Sound Racing\nHigh Tide\nQQ Speed 3D · Fan Remake\nPelican on a Bike\nUltimate Smash Air Hockey\nCloud Flight\nNightClub: Drift & Speed\nTokyo Drift\nTurbo Tails\nCozy Lisbon\nMorro Abaixo\nYard Clash\nDescent — A Vector Lander\nFormulaZero\nHemu Ski · Snowboarding\nSpike GP\nDrone Race Lab — Time-Optimal Line\nThreejs-Punk Drive\nShirokuro Tennis\nOpus 2K\nAwards Racing\nEmerald Bayou\nNordic\nVibe Basketball\nHard Road\nDIRTLINE\nSkate Dog\nPodracer Prototype\nSHIBA DASH!!\nSandbox Color Run\nGenex Skate\nHop.Earth\nBMX Racer\nWave Racer\nNutso Cab-O\nSPEEDRACER Horizon\nKart Royale\nBrowser Car Soccer Prototype\nLlama Rally\nPhantom Ball: World Cup\nCybertruck Madness ’98\nGameBlocks — Moon Racing\nSnooker Simul",
+          "scrollWidth": 1440,
+          "scrollHeight": 12309,
+          "imageCount": 1,
+          "canvasCount": 0,
+          "iframeCount": 0,
+          "file": "threejs-catalog-desktop.png",
+          "bytes": 169782,
+          "sha256": "40cb60bbbec45be10ea2d226df88554b26004241da2032a544fc53ade4a97e82",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Three.js Project Index",
+          "textSample": "Three.js Cases\n中文\nEnglish\n⌄\nSign in\nThree.js Project Index\n\nBrowse all 1210 Three.js and WebGL projects by category, from browser games to visual art and physics simulations.\n\nRacing (120)\nAction (104)\nphysics (1)\nVisual art (417)\nRPG (60)\nScience (78)\nPuzzle (63)\nPhysics (113)\nMap (30)\nSim (38)\nSites (65)\nTools (52)\nShowcase (49)\nMultiplayer (20)\nRacing\nCircus Maximus\nA Journey\nLOWLIGHT · Low-Altitude Flight\nKICKOFF\nRed Clay Chase\nInk Flight\nMarket Order\nFall Line\nMidnight Grid\nPaletteRider\nThe Vast Horizon\nMAAD MAXXING\nCayley\nGrumble Peak\nMidnight Pass\nBrumebreak\nStarry Nightrider\nRug Racers\nAmsterdam Canal Racer\nTITAN 6×6\nThe White Castle\nChamonix Ski Simulator\nSled Send\nChongqing in your browser\nMeridian Sound Racing\nHigh Tide\nQQ Speed 3D · Fan Remake\nPelican on a Bike\nUltimate Smash Air Hockey\nCloud Flight\nNightClub: Drift & Speed\nTokyo Drift\nTurbo Tails\nCozy Lisbon\nMorro Abaixo\nYard Clash\nDescent — A Vector Lander\nFormulaZero\nHemu Ski · Snowboarding\nSpike GP\nDrone Race Lab — Time-Optimal Line\nThreejs-Punk Drive\nShirokuro Tennis\nOpus 2K\nAwards Racing\nEmerald Bayou\nNordic\nVibe Basketball\nHard Road\nDIRTLINE\nSkate Dog\nPodracer Prototype\nSHIBA DASH!!\nSandbox Color Run\nGenex Skate\nHop.Earth\nBMX Racer\nWave Racer\nNutso Cab-O\nSPEEDRACER Horizon\nKart Royale\nBrowser Car Soccer Prototype\nLlama Rally\nPhantom Ball: World Cup\nCybertruck Madness ’98\nGameBlocks — Moon Racing\nSnooker Simul",
+          "scrollWidth": 390,
+          "scrollHeight": 36637,
+          "imageCount": 1,
+          "canvasCount": 0,
+          "iframeCount": 0,
+          "file": "threejs-catalog-mobile.png",
+          "bytes": 68390,
+          "sha256": "56333524c0fab191e8fca8b3445f38b71dc0ad1ecf5930060d05320da2c8591c",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "pear",
+      "templates": [
+        "commercial-comparator"
+      ],
+      "url": "https://pear.no/",
+      "label": "Pear — incremental-revenue model, baseline measurement and proof order",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Pear — not an agency on the clock, a partner in the upside",
+          "textSample": "Asked before\n\nWhat does it cost to work with Pear?\n\nNothing upfront and nothing hourly. We fund the strategy, the software, the content and the link building ourselves. Our payment is an agreed percentage of the new revenue that work generates. If your revenue doesn’t grow, you owe us nothing.\n\nWhat share of the revenue do you take?\n\nIt’s agreed per partnership before we start, and depends on how much building the opportunity needs. It applies only to growth above your existing baseline, never to the revenue you already had.\n\nWhy revenue share instead of fees?\n\nBecause hourly billing pays agencies for effort, not results. An agency on a retainer earns the same whether you grow or not. We removed the retainer, so the only way for us to get paid is to grow your revenue.\n\nHow do you measure the revenue you create?\n\nBefore we begin, we agree on a baseline from your existing numbers and on how new organic revenue is attributed: analytics, order data or bookings, depending on your business. Both sides see the same dashboard.\n\nHow long before it pays off?\n\nSearch compounds slowly, then quickly. Software and technical fixes land in weeks; rankings and revenue typically move within months. The model means the waiting costs you nothing: we’re the ones financing the ramp.\n\nNot an agency on the clock, a\npartner in the upside.\n\nPEAR AS · ORG NR 919 062 517 · OSLO\n\nINFO@PEAR.NO\n\nTHE APPLICAT",
+          "scrollWidth": 1440,
+          "scrollHeight": 48150,
+          "imageCount": 1,
+          "canvasCount": 5,
+          "iframeCount": 0,
+          "file": "pear-desktop.png",
+          "bytes": 394178,
+          "sha256": "c1a1402e8da535b90a44c25f343ed1afc3d8904aec430b38863e864b948c0ad6",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Pear — not an agency on the clock, a partner in the upside",
+          "textSample": "Asked before\n\nWhat does it cost to work with Pear?\n\nNothing upfront and nothing hourly. We fund the strategy, the software, the content and the link building ourselves. Our payment is an agreed percentage of the new revenue that work generates. If your revenue doesn’t grow, you owe us nothing.\n\nWhat share of the revenue do you take?\n\nIt’s agreed per partnership before we start, and depends on how much building the opportunity needs. It applies only to growth above your existing baseline, never to the revenue you already had.\n\nWhy revenue share instead of fees?\n\nBecause hourly billing pays agencies for effort, not results. An agency on a retainer earns the same whether you grow or not. We removed the retainer, so the only way for us to get paid is to grow your revenue.\n\nHow do you measure the revenue you create?\n\nBefore we begin, we agree on a baseline from your existing numbers and on how new organic revenue is attributed: analytics, order data or bookings, depending on your business. Both sides see the same dashboard.\n\nHow long before it pays off?\n\nSearch compounds slowly, then quickly. Software and technical fixes land in weeks; rankings and revenue typically move within months. The model means the waiting costs you nothing: we’re the ones financing the ramp.\n\nNot an agency on the clock, a\npartner in the upside.\n\nPEAR AS · ORG NR 919 062 517 · OSLO\n\nINFO@PEAR.NO\n\nTHE APPLICAT",
+          "scrollWidth": 390,
+          "scrollHeight": 61612,
+          "imageCount": 1,
+          "canvasCount": 5,
+          "iframeCount": 0,
+          "file": "pear-mobile.png",
+          "bytes": 135923,
+          "sha256": "6a1dc9c0011392758e5d9adcf7aa94b913d0bd09a9f7723ab169697afbeb180c",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "grande-charte",
+      "templates": [
+        "agency"
+      ],
+      "url": "https://grandecharte.co/en",
+      "label": "Grande Charte — B2B agency hierarchy, services and case proof",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "UX & Web Agency | Mobile & Ecommerce ✦ Casablanca, Morocco",
+          "textSample": "مرحبا\n\nHOME\nABOUT US\nSERVICES\nCASE STUDIES\nCONTACT US\nMENU\nCLOSE\nEST. 2018\n\n8+ YEARS SHAPING\nDIGITAL DIRECTION.\n\nWeb and digital agency in Casablanca: websites, e-commerce and mobile apps in Morocco.\nScroll to discover\nDO\n \nYOU\n\n\nHAVE\n \nA\n \nPROJET\n \n?\nLET’S\n \nTALK!\nINFO@\nGRANDECHARTE.CO\n\nThe insight of an independent agency with the precision of an engineering studio.\n\nQUICK\n \nACCESS\nHome\nAbout Us\nServices\nCase Studies\nContact us\nUSEFUL\n \nLINKS\nBlog\nFAQ\nPrivacy Policy\nLegal Notice\nSOCIAL\n \nMEDIA\nInstagram\nLinkedin\nFacebook\nX.com\nSTART A PROJECT\n\ninfo@grandecharte.co\n\n© 2026 Grande Charte SARL\n\nAll rights reserved",
+          "scrollWidth": 1440,
+          "scrollHeight": 8332,
+          "imageCount": 53,
+          "canvasCount": 6,
+          "iframeCount": 2,
+          "file": "grande-charte-desktop.png",
+          "bytes": 7660,
+          "sha256": "c696c4db2f8e226208460973d45b0609a9377f752489324fb7c88914090de95f",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "UX & Web Agency | Mobile & Ecommerce ✦ Casablanca, Morocco",
+          "textSample": "Ciao\n\nHOME\nABOUT US\nSERVICES\nCASE STUDIES\nCONTACT US\nMENU\nCLOSE\nEST. 2018\n\n8+ YEARS SHAPING\nDIGITAL DIRECTION.\n\nWeb and digital agency in Casablanca:\nwebsites, e-commerce and mobile apps\nin Morocco.\nDO\n \nYOU\n\n\nHAVE\n \nA\n \nPROJET\n \n?\nLET’S\n \nTALK!\nINFO@\nGRANDECHARTE.CO\n\nThe insight of an independent agency with the precision of an engineering studio.\n\nQUICK\n \nACCESS\nHome\nAbout Us\nServices\nCase Studies\nContact us\nUSEFUL\n \nLINKS\nBlog\nFAQ\nPrivacy Policy\nLegal Notice\nSOCIAL\n \nMEDIA\nInstagram\nLinkedin\nFacebook\nX.com\nSTART A PROJECT\n\ninfo@grandecharte.co\n\n© 2026 Grande Charte SARL\n\nAll rights reserved",
+          "scrollWidth": 390,
+          "scrollHeight": 8371,
+          "imageCount": 50,
+          "canvasCount": 6,
+          "iframeCount": 2,
+          "file": "grande-charte-mobile.png",
+          "bytes": 5242,
+          "sha256": "bbefe648f5132cfceb0ea2d9e38add4cca6fdcaae998ad30fb0232f5886ba2d7",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "locomotive-work",
+      "templates": [
+        "agency"
+      ],
+      "url": "https://locomotive.ca/en/work",
+      "label": "Locomotive — filterable project archive and case navigation",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 403 ()"
+          ],
+          "title": "Work | Locomotive",
+          "textSample": "Digital\nDigital-First\nDigital-First Des>C{\nQjWj{al-First Design\nDigital-First Agency\nDigital-First Agency\nBased\nBased iK\nt\\gcF Al Montreal\nBased in Montreal\nBased in Montreal, Canada\nBased in Montreal, Canada\nBased in Montreal, Canada\nLocomotive®\nWork Agency Careers Store\nLet's talk\nWe design, develop and ship digital products that drive success for our clients through fresh websites, strong brand systems and compelling creative content.\nAll projects 47\nFinalFinal\nMusic\nNew York, USA\nClose\nAir Inuit Careers\nTransportation\nMontreal, Canada\nClose\nSiriusXM\nMedia\nNew York, USA\nClose\nZap Energy\nEnergy\nEverett, USA\nClose\nTruck'n Roll\nLogistics\nMontreal, Canada\nClose\nWolverine Worldwide\nFashion\nRockford, USA\nClose\nZero.fun\nCurator\nMontreal, Canada\nClose\nDulcedo\nTalent management\nMontreal, Canada\nClose\nLightship\nAutomotive\nSan Francisco, USA\nClose\nThe Drake Hotel\nHospitality\nToronto, Canada\nClose\nSainte-Anne College\nEducation\nLachine, Canada\nClose\nStructured\nFinance\nZürich, Switzerland\nClose\nTheory Verse\nLicensing\nMontreal, Canada\nClose\nDésourdy\nConstruction\nBromont, Canada\nClose\nPME MTL\nBusiness support\nMontreal, Canada\nClose\nScout Motors\nAutomotive\nSan Francisco, USA\nClose\nDestigmatize\nSocial cause\nToronto, Canada\nClose\nGPS Climat\nEnvironnement\nMontreal, Canada\nClose\nAu fil de l'eau\nMunicipality\nLongueuil, Canada\nClose\nPopulous\nArchitecture\nKansas City, USA\nClose\nStenger Bike\nE-Comme",
+          "scrollWidth": 1440,
+          "scrollHeight": 3246,
+          "imageCount": 141,
+          "canvasCount": 0,
+          "iframeCount": 1,
+          "file": "locomotive-work-desktop.png",
+          "bytes": 18807,
+          "sha256": "4cb1ce6e343f828c266120364a462edbced350fba97dfedc6bd49d54450a5225",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 403 ()"
+          ],
+          "title": "Work | Locomotive",
+          "textSample": "Digital\nDigital-First\nDigital-FirsR >xSPt(\nmMgital-First Design\nDigital-First Agency\nDigital-First Agency\nBased\nBafIL q%\np#y]d in Montreal\nBased in Montreal\nBased in Montreal, Canada\nBased in Montreal, Canada\nBased in Montreal, Canada\nLocomotive®\nMenu\nWe design, develop and ship digital products that drive success for our clients through fresh websites, strong brand systems and compelling creative content.\nAll projects (47)\nBranding (15)\nDigital (46)\nExperience (34)\nE-commerce (07)\nContent (10)\nAll projects 47\nFinalFinal\nMusic\nClose\nAir Inuit Careers\nTransportation\nClose\nSiriusXM\nMedia\nClose\nZap Energy\nEnergy\nClose\nTruck'n Roll\nLogistics\nClose\nWolverine Worldwide\nFashion\nClose\nZero.fun\nCurator\nClose\nDulcedo\nTalent management\nClose\nLightship\nAutomotive\nClose\nThe Drake Hotel\nHospitality\nClose\nSainte-Anne College\nEducation\nClose\nStructured\nFinance\nClose\nTheory Verse\nLicensing\nClose\nDésourdy\nConstruction\nClose\nPME MTL\nBusiness support\nClose\nScout Motors\nAutomotive\nClose\nDestigmatize\nSocial cause\nClose\nGPS Climat\nEnvironnement\nClose\nAu fil de l'eau\nMunicipality\nClose\nPopulous\nArchitecture\nClose\nStenger Bike\nE-Commerce\nClose\nWebisoft\nSoftware\nClose\nSundae Creative\nMarketing\nClose\nMate Libre\nBeverage\nClose\nHervé Baillargeon\nCinema\nClose\nEthnocare\nMedical\nClose\nHéma-Québec\nEvent\nClose\nLightship\nTechnology\nClose\nPP Fragment\nTypography\nClose\nSWTCH\nTechnology\nClose\nPandaPay\nFintech\nClose\n",
+          "scrollWidth": 390,
+          "scrollHeight": 7347,
+          "imageCount": 141,
+          "canvasCount": 0,
+          "iframeCount": 1,
+          "file": "locomotive-work-mobile.png",
+          "bytes": 9274,
+          "sha256": "a0af045f8e43d924f42fe9127ceff668c602f75e794c3ed44ede4183047c4ac1",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "noomo-work",
+      "templates": [
+        "agency",
+        "saas"
+      ],
+      "url": "https://noomoagency.com/work",
+      "label": "Noomo — case-led portfolio and Salesforce SaaS story",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Permissions policy violation: unload is not allowed in this document.",
+            "Permissions policy violation: unload is not allowed in this document."
+          ],
+          "title": "Our Work | Digital Experiences & Creative Technology | Noomo",
+          "textSample": "WORK\nAI TRANSFORMATION\nOUR STORY\nLABS\nINSIGHTS\nCONNECT\nSTORIES BROUGHT TO LIFE THROUGH CREATIVE TECHNOLOGY\nClients we helped to transform their digital presence, stand out, and create experiences that evolve with new technology and AI.\nCase Study\nWarriors and Coinbase Fan Collectible\n\nWeb3, 3D, Microsite, Brand Activation\n\nCase Study\nInteractive website for the Salesforce Platform\n\nWebsite, 3D, Storytelling, SaaS, Enterprise\n\nCase Study\nGen Z Broke the Marketing Funnel, a report for Vogue Business / Archrival\n\nWebsite, Storytelling, Interactive\n\nThe Power of Digital Storytelling\n\n3D, Immersive, WebGL\n\nCase Study\nImmersive 3D Experience for AMD at Cisco Live\n\n3D, Brand Activation, Event Experience\n\nCase Study\nSalesforce OEHU Website Redesign\n\nWebsite, Storytelling, Enterprise\n\nCase Study\nStorytelling Website for Dandy Vision\n\n3D, Storytelling, Interactive, Website\n\nNoomo Valentime - Immersive 3D Storytelling About Love\n\n3D, Immersive, Storytelling\n\nCase Study\nBattalion Website\n\nWeb, Interactive, Finance, Real Estate\n\nNoomo Showcase\n\n3D, WebGPU, Three.Js, Immersive\n\nCase Study\nVibrant Wellness Interactive Event Experience\n\n3D, Immersive, Brand Activation, Event\n\nNoomo Labs\n\nImmersive, 3D, Animation\n\nThe Future of XR\n\nWebsite, Storytelling, Interactive, Illustrations\n\nCase Study\nJasmina Denner Storytelling Website\n\nWebsite, Storytelling, Interactive\n\nNoomo Beat - AI-powered Brand ",
+          "scrollWidth": 1440,
+          "scrollHeight": 17793,
+          "imageCount": 64,
+          "canvasCount": 0,
+          "iframeCount": 10,
+          "file": "noomo-work-desktop.png",
+          "bytes": 443624,
+          "sha256": "03bee9588cffb4c24326beea8a9ee6b9d0af6b73511d342cde8c97ea515d606e",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Permissions policy violation: unload is not allowed in this document.",
+            "Permissions policy violation: unload is not allowed in this document."
+          ],
+          "title": "Our Work | Digital Experiences & Creative Technology | Noomo",
+          "textSample": "MENU\nHOME\nWORK\nAI TRANSFORMATION\nOUR STORY\nLABS\nINSIGHTS\nCONNECT\nSTORIES BROUGHT TO LIFE THROUGH CREATIVE TECHNOLOGY\nClients we helped to transform their digital presence, stand out, and create experiences that evolve with new technology and AI.\nWarriors and Coinbase Fan Collectible\n\nWeb3, 3D, Microsite, Brand Activation\n\nInteractive website for the Salesforce Platform\n\nWebsite, 3D, Storytelling, SaaS, Enterprise\n\nGen Z Broke the Marketing Funnel, a report for Vogue Business / Archrival\n\nWebsite, Storytelling, Interactive\n\nThe Power of Digital Storytelling\n\n3D, Immersive, WebGL\n\nImmersive 3D Experience for AMD at Cisco Live\n\n3D, Brand Activation, Event Experience\n\nSalesforce OEHU Website Redesign\n\nWebsite, Storytelling, Enterprise\n\nStorytelling Website for Dandy Vision\n\n3D, Storytelling, Interactive, Website\n\nNoomo Valentime - Immersive 3D Storytelling About Love\n\n3D, Immersive, Storytelling\n\nBattalion Website\n\nWeb, Interactive, Finance, Real Estate\n\nNoomo Showcase\n\n3D, WebGPU, Three.Js, Immersive\n\nVibrant Wellness Interactive Event Experience\n\n3D, Immersive, Brand Activation, Event\n\nNoomo Labs\n\nImmersive, 3D, Animation\n\nThe Future of XR\n\nWebsite, Storytelling, Interactive, Illustrations\n\nJasmina Denner Storytelling Website\n\nWebsite, Storytelling, Interactive\n\nNoomo Beat - AI-powered Brand Activation Microsite\n\nWeb3, 3D, Microsite, Brand Activation, AI\n\nIntel | ai.io AI-powered",
+          "scrollWidth": 390,
+          "scrollHeight": 10866,
+          "imageCount": 64,
+          "canvasCount": 0,
+          "iframeCount": 10,
+          "file": "noomo-work-mobile.png",
+          "bytes": 14686,
+          "sha256": "b86d502722b836d1fde049012cfe59144c2ed0eeca4ee8b8cb9fbb8dcc3c1bc5",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "noomo-storytelling",
+      "templates": [
+        "agency"
+      ],
+      "url": "https://storytelling.noomoagency.com/",
+      "label": "Noomo Storytelling — scroll-led immersive case narrative",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Noomo | The power of digital Storytelling",
+          "textSample": "The power\nof digital\nstorytelling\n\nIn a world that’s\n\nconstantly shifting,\n\n\nwhat\n\nguides\n\nus through\n\nchange,\n\nreinvention,\n\nand the unknown–\n\n\nStories emerge\nthrough\n\n\nThe best stories\n\ndon’t just\n\nspeak to\n\nus.\nThey\n\ninvite us inside.\n\n\nStorytelling is much\nmore than words.\n\nIt is how a spark\n\nbecomes a fire.\n\n\nStorytelling is what you\n\nsee, feel, hear, interactwith.\n\nis narrative.\n\n\nLight\n\nSpirit\n\nSound\n\nHow can the story live at the\nheart of the experience?\n\nStart with clarity\nKnow what you’re trying to say.\nWhether it’s launching a product or\nbuilding emotional connections,\nthe goal needs to be clear.\n\nLet the story guide design\nEvery animation, interaction,\nand visual should serve the\nnarrative. If it doesn’t help\ntell the story, it’s not needed.\n\nExperiment and iterate\nSome of the best ideas came from\nsimply trying things out, seeing\nwhat clicked, and refining from there.\n\nMake it personal\nThe best stories create emotional\nconnections. Whether through AI\npersonalization or custom design\nelements, find ways to make the\nexperience unique for each user.\n\nWhere stories\nbecome experiences\n\nReimagine Phoenix\n\nScroll to explore\n\nLet us help you tell your story the way it was meant\n\nhello@noomoagency.com\nx\nInstagram\nLinkedIn\n>\nClick to start\nClick to start\nAgency\nLabs\nContact\nHome\nAgency\nLabs\nContact\nInstagram\nx\nLinkedin",
+          "scrollWidth": 1440,
+          "scrollHeight": 38970,
+          "imageCount": 10,
+          "canvasCount": 1,
+          "iframeCount": 0,
+          "file": "noomo-storytelling-desktop.png",
+          "bytes": 112280,
+          "sha256": "bd8c93a07e8589554d6dd2ff6ca1502d9ffba403c61fdf1a60fc2356723b925a",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [
+            "Failed to construct 'ImageData': The source height is zero or not a number."
+          ],
+          "consoleErrors": [],
+          "title": "Noomo | The power of digital Storytelling",
+          "textSample": "The power\nof digital\nstorytelling\nTap to explore\n\nIn a world that’s\nconstantly shifting,\n\n\n\nwhat guides\nus through\nchange,\nreinvention,\nand the unknown–\n\n\nStories emerge\nthrough\n\n\nThe best stories\ndon’t just\nspeak to us\nThey\ninvite us inside.\n\n\nStorytelling is much\nmore than words.\n\nIt is how a spark\nbecomes a fire.\n\n\nStorytelling is what you\nsee, feel, hear,\ninteract with.\n\nis\nnarrative.\n\n\nLight\n\nSpirit\n\nSound\n\nHow can the story live at the\nheart of the experience?\n\nStart with clarity\nKnow what you’re trying to say.\nWhether it’s launching a product or\nbuilding emotional connections,\nthe goal needs to be clear.\n\nLet the story guide design\nEvery animation, interaction,\nand visual should serve the\nnarrative. If it doesn’t help\ntell the story, it’s not needed.\n\nExperiment and iterate\nSome of the best ideas came from\nsimply trying things out, seeing\nwhat clicked, and refining from there.\n\nMake it personal\nThe best stories create emotional\nconnections. Whether through AI\npersonalization or custom design\nelements, find ways to make the\nexperience unique for each user.\n\nWhere stories\nbecome experiences\n\nReimagine Phoenix\n\nScroll to explore\n\nLet us help you tell your story the way it was meant\n\nhello@noomoagency.com\nx\nInstagram\nLinkedIn\n>\n\nMenu\n\nHome\nAgency\nLabs\nContact\nInstagram\nx\nLinkedin",
+          "scrollWidth": 390,
+          "scrollHeight": 36545,
+          "imageCount": 10,
+          "canvasCount": 1,
+          "iframeCount": 0,
+          "file": "noomo-storytelling-mobile.png",
+          "bytes": 45485,
+          "sha256": "da82f58fe1a25e36fcf65aa78561835834001fbc0b27b5df84c84626962de73d",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "bruno-simon",
+      "templates": [
+        "agency"
+      ],
+      "url": "https://bruno-simon.com/",
+      "label": "Bruno Simon — navigable 3D portfolio and progressive controls",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Bruno's",
+          "textSample": "",
+          "scrollWidth": 1440,
+          "scrollHeight": 900,
+          "imageCount": 44,
+          "canvasCount": 1,
+          "iframeCount": 0,
+          "file": "bruno-simon-desktop.png",
+          "bytes": 66930,
+          "sha256": "2752aa8c550e1b3fb75a2119f936e3f9d0bea11c4376f5bb5369b3b99891211e",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Bruno's",
+          "textSample": "",
+          "scrollWidth": 390,
+          "scrollHeight": 844,
+          "imageCount": 44,
+          "canvasCount": 1,
+          "iframeCount": 0,
+          "file": "bruno-simon-mobile.png",
+          "bytes": 29851,
+          "sha256": "aeda5bd5b4fee94a3a31917ee25d53572a78de7611cb11a47c98e69622fe8a7b",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "active-theory",
+      "templates": [
+        "agency"
+      ],
+      "url": "https://activetheory.net/",
+      "label": "Active Theory — cinematic WebGL agency work",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Not Supported",
+          "textSample": "Your browser is not supported",
+          "scrollWidth": 1440,
+          "scrollHeight": 900,
+          "imageCount": 0,
+          "canvasCount": 0,
+          "iframeCount": 0,
+          "file": "active-theory-desktop.png",
+          "bytes": 873726,
+          "sha256": "ecf13090c49c82037bf65ca001e4863a33adeb26ba78584eeb801334e7750460",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Not Supported",
+          "textSample": "Your browser is not supported",
+          "scrollWidth": 390,
+          "scrollHeight": 844,
+          "imageCount": 0,
+          "canvasCount": 0,
+          "iframeCount": 0,
+          "file": "active-theory-mobile.png",
+          "bytes": 315401,
+          "sha256": "a89bdb8a48b844328a3728ad73ee1af922c3908d4bfe91a3f78e9e518d6ad81b",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "vercel-product-tour",
+      "templates": [
+        "saas"
+      ],
+      "url": "https://vercel.com/product-tour",
+      "label": "Vercel — staged self-guided product tour",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 403 ()"
+          ],
+          "title": "Product Tour",
+          "textSample": "Skip to content\nDevelop\nImport\nCommit\nCheck build\nView deployment\nBuild\nMonitor\nPreview\nPreview\nComment\nShip\nInspect\nVercel git integration\nLive in production\nContact Sales\nGit Provider\n\nAcme\n\nEnterprise\n\nFeedback\n\nBlog\n\nSupport\n\nDocs\n\nLoading...\nSigning in with SAML SSO\n\nYou must authenticate with SAML before switching to Acme.\n\nProduct Tour\n\nVercel Demo\nStep 1\nWelcome to your Vercel Interactive Product Tour\nWe're glad you're here. Tell us a bit about yourself.\nYour Email\nCompany Website\nStep 1 of 2\nSkip\nNext",
+          "scrollWidth": 1440,
+          "scrollHeight": 900,
+          "imageCount": 6,
+          "canvasCount": 0,
+          "iframeCount": 0,
+          "file": "vercel-product-tour-desktop.png",
+          "bytes": 30392,
+          "sha256": "4d874ff5e5495f703904e09dc093b2bba97f4dbcf7a50768a46c65a68399de8d",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 403 ()"
+          ],
+          "title": "Product Tour",
+          "textSample": "Skip to content\nProduct Tour\nWelcome to your Vercel Interactive product tour. We're glad you're here.\nGet Started\nSSO/SAML login\nSecurely authenticate with platforms like Okta, Auth0, and more.\nImport your project\nWhen you import a project, commits are automatically built and deployed with Vercel.\nCommit a change\nAfter importing your repo, push a change to your code.\nCheck your deployments\nIn your projects you'll be able to see the state of your deployments.\nView your deployment\nYou can view your most recent preview deployment to see the progression of your build.\nPreview deployment in progress\nThe zero-config CI/CD pipeline ensures your changes in production land seamlessly.\nVercel custom checks\nAccess to application performance optimization with every update.\nSharable live preview link\nA preview URL is automatically generated with every deploy to share with your team.\nCollaborative feedback\nCollaborate with your team through comments in real time before pushing changes to production.\nInspect\nYou'll be able to see your build logs in your git account.\nYour site is live in production\nContact Sales\n\nProduct Tour\n\nVercel Demo\nStep 1\nWelcome to your Vercel Interactive Product Tour\nWe're glad you're here. Tell us a bit about yourself.\nYour Email\nCompany Website\nStep 1 of 2\nSkip\nNext",
+          "scrollWidth": 390,
+          "scrollHeight": 844,
+          "imageCount": 11,
+          "canvasCount": 1,
+          "iframeCount": 0,
+          "file": "vercel-product-tour-mobile.png",
+          "bytes": 24460,
+          "sha256": "c3e866cc13b3ee46ccad6b3fe08fc5946792c76b0dc715122a23e2c0f666db86",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "vercel-tour-article",
+      "templates": [
+        "saas"
+      ],
+      "url": "https://vercel.com/blog/designing-the-vercel-virtual-product-tour",
+      "label": "Vercel — product-tour design rationale",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 403 ()"
+          ],
+          "title": "How to build an engaging virtual product tour - Vercel",
+          "textSample": "Skip to content\nProducts\nResources\nEnterprise\nPricing\nGet a Demo\nLog In\nSign Up\nDesigning the Vercel virtual product tour\n+3\nAlice Alexandra Moore, Carmel Schetrit, Jueun Grace Yun, Yasmin Pessoa, Elijah Cobb\nBlogField Engineering\n\n2 Jun 2023\n\n8 min read\n\nCopy\n\nHow we addressed the need for an interactive, no-commitment experience of our toolkit.\n\nIf you've tried a new tech tool recently, this experience might sound familiar: you visit the website, skim the homepage content, but still struggle to understand what the tool will do for you.\n\nThe Vercel virtual product tour is a key resource for prospective teams to interactively understand what Vercel can offer. It takes the breadth of information about Vercel and breaks the product down into the most relevant parts.\n\nFirst, we’ll talk about why we designed the tour the way we did. Then, for the technically curious, we’ll walk through some of the most interesting hows.\n\nSee for yourself.\n\nExperience the frontend platform customers and developers love.\n\nTake the Tour\n\nCopy link to heading\nThe need\n\nThe virtual product tour addresses several challenges we encountered in our marketing funnel. At the core, we were after a digital experience that allows users to interact with the Vercel product before creating an account or talking to our sales team. We wanted users, with minimal effort on their end, to have the next-best-thing to full",
+          "scrollWidth": 1440,
+          "scrollHeight": 12155,
+          "imageCount": 9,
+          "canvasCount": 0,
+          "iframeCount": 0,
+          "file": "vercel-tour-article-desktop.png",
+          "bytes": 96485,
+          "sha256": "61a1cc980336f68b67a279232703f88e4aa3e060828509c1a84c8a7148c4ecf6",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 403 ()"
+          ],
+          "title": "How to build an engaging virtual product tour - Vercel",
+          "textSample": "Skip to content\nDesigning the Vercel virtual product tour\n+3\nAlice Alexandra Moore, Carmel Schetrit, Jueun Grace Yun, Yasmin Pessoa, Elijah Cobb\nBlogField Engineering\n\n2 Jun 2023\n\n8 min read\n\nCopy\n\nHow we addressed the need for an interactive, no-commitment experience of our toolkit.\n\nIf you've tried a new tech tool recently, this experience might sound familiar: you visit the website, skim the homepage content, but still struggle to understand what the tool will do for you.\n\nThe Vercel virtual product tour is a key resource for prospective teams to interactively understand what Vercel can offer. It takes the breadth of information about Vercel and breaks the product down into the most relevant parts.\n\nFirst, we’ll talk about why we designed the tour the way we did. Then, for the technically curious, we’ll walk through some of the most interesting hows.\n\nSee for yourself.\n\nExperience the frontend platform customers and developers love.\n\nTake the Tour\n\nCopy link to heading\nThe need\n\nThe virtual product tour addresses several challenges we encountered in our marketing funnel. At the core, we were after a digital experience that allows users to interact with the Vercel product before creating an account or talking to our sales team. We wanted users, with minimal effort on their end, to have the next-best-thing to full engagement with our product.\n\nAdditionally, we needed the tour ",
+          "scrollWidth": 390,
+          "scrollHeight": 13670,
+          "imageCount": 9,
+          "canvasCount": 0,
+          "iframeCount": 0,
+          "file": "vercel-tour-article-mobile.png",
+          "bytes": 59630,
+          "sha256": "a5fdb60a7fa3b1debf107660f64ec3cdda3457a4be986a8ff1ce175bc583fce5",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "preface",
+      "templates": [
+        "saas"
+      ],
+      "url": "https://www.usepreface.ai/",
+      "label": "Preface — capture, annotate, publish and measure product demos",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Preface — Interactive product demos that convert",
+          "textSample": "Features\nPricing\nStudio\nDocumentation\nContact\nStart building\nCapture, narrate, publish and measure\nBuild interactive demos\nfrom real product screens.\n\nPreface turns screenshots into guided product walkthroughs with tooltips, hotspots, CTAs, narration, lead capture, embeds and analytics — so prospects can experience your product before they ever book a call.\n\nStart building\nSee features ↓\nChrome capture\nLead gates\nEmbeddable demos\nStep analytics\napp.usepreface.ai/demo/analytics-overview\nInteractive annotation\nAdd a tooltip, CTA or hotspot directly on the screenshot.\nStep 2 of 5\n← Back\nNext →\nHOW IT WORKS\nFrom product flow to published demo\n\nCapture real screens, shape the walkthrough, publish it anywhere, then learn what viewers do next.\n\n1\nCreate a demo and capture screens\n\nUse the Chrome extension to capture a visible viewport, full page, or scrollable panel. You can also upload screenshots one at a time or in bulk.\n\n→\n2\nAnnotate and narrate the journey\n\nAdd tooltips, hotspots, CTA buttons, blur regions and voiceover. Set each step to advance by click, hotspot, CTA or timer.\n\n→\n3\nPublish, embed and measure\n\nShare a public link, embed the demo on your site, gate it for lead capture, and review completions, drop-off and time-on-step.\n\nFEATURES\nEverything in the current demo workflow\n\nBuilt for teams that need polished product walkthroughs without rebuilding the product in a sepa",
+          "scrollWidth": 1440,
+          "scrollHeight": 8712,
+          "imageCount": 0,
+          "canvasCount": 0,
+          "iframeCount": 1,
+          "file": "preface-desktop.png",
+          "bytes": 132696,
+          "sha256": "abfb3427ca648e6b02cd00c6011ef3d749a569c19c05e25e36cd5e6971bc0c37",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "title": "Preface — Interactive product demos that convert",
+          "textSample": "Capture, narrate, publish and measure\nBuild interactive demos\nfrom real product screens.\n\nPreface turns screenshots into guided product walkthroughs with tooltips, hotspots, CTAs, narration, lead capture, embeds and analytics — so prospects can experience your product before they ever book a call.\n\nStart building\nSee features ↓\nChrome capture\nLead gates\nEmbeddable demos\nStep analytics\nHOW IT WORKS\nFrom product flow to published demo\n\nCapture real screens, shape the walkthrough, publish it anywhere, then learn what viewers do next.\n\n1\nCreate a demo and capture screens\n\nUse the Chrome extension to capture a visible viewport, full page, or scrollable panel. You can also upload screenshots one at a time or in bulk.\n\n2\nAnnotate and narrate the journey\n\nAdd tooltips, hotspots, CTA buttons, blur regions and voiceover. Set each step to advance by click, hotspot, CTA or timer.\n\n3\nPublish, embed and measure\n\nShare a public link, embed the demo on your site, gate it for lead capture, and review completions, drop-off and time-on-step.\n\nFEATURES\nEverything in the current demo workflow\n\nBuilt for teams that need polished product walkthroughs without rebuilding the product in a separate tool.\n\nFlexible Chrome capture\n\nCapture visible viewports, full scrolling pages, or hovered scrollable panels. Use manual screenshots or recording mode when you want each click added as a new step.\n\nStep edito",
+          "scrollWidth": 390,
+          "scrollHeight": 15831,
+          "imageCount": 0,
+          "canvasCount": 0,
+          "iframeCount": 1,
+          "file": "preface-mobile.png",
+          "bytes": 51236,
+          "sha256": "19c4ca1b6eb3280e72f6d4823b5f792ca6362fa5ba937bef8cb8487dec6ba6d6",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "guideflow",
+      "templates": [
+        "saas"
+      ],
+      "url": "https://www.guideflow.com/",
+      "label": "Guideflow — interactive demos, demo pages, centers and sandboxes",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 404 ()"
+          ],
+          "title": "Guideflow - The most advanced & easy interactive demo platform",
+          "textSample": "Products\nFeatures\nUse cases\nResources\nPricing\nTalk to us\nStart for free\nSHOW DON'T TELL\nCreate interactive demos, in seconds.\n\nCreate interactive demos, Sandbox, Demo Center in seconds with Guideflow,\nthe most advanced & easy demo automation platform.\n\nCreate your first demo\nTalk to us\nInteractive Demo\nDemo Page\nDemo Center\nSandbox\nLive Demo\nALREADY USED BY THE BEST SAAS COMPANIES\nJOIN THIS ROCKSTAR CREW.\nThe Demo Automation suite.\nDiscover our products.\n\nInteractive demo\nCreate guided demos in seconds\nSandbox\nBuild clickable demo environment\nDemo Center\nCentralize everything in one branded demo hub\nMobile Demo\nMobile-first demos that feel like your app\nLive Demo\nProduct cloning with emulated data\nCLICK. CLICK. BOOM. DEMO\nCapture your demo in seconds.\n\nStart to capture your website or app in a few clicks directly from your browser. Follow the flow, as you would perform the action for yourself, hit the Finish button, and, that's it! Easy peasy!\n\nLearn more\nPLUG & PLAY\nGuide your audience into the flow.\n\nYour step-by-step interactive guide or demo is generated automatically on the fly. Edit your demo thanks to our plug & play builder. Add notes, branding color, customize images, logos, text, and even graph. Collaborate in teams. Easy peasy, right? Yes, again.\n\nLearn more\nAI\nPut your demo under AI-steroid.\n\nNo time to edit or polish your demo? Let AI handle it. Guideflow’s AI auto",
+          "scrollWidth": 1440,
+          "scrollHeight": 14152,
+          "imageCount": 209,
+          "canvasCount": 0,
+          "iframeCount": 12,
+          "file": "guideflow-desktop.png",
+          "bytes": 653070,
+          "sha256": "34d52c4dfca3b4cbd709dd50397883fe63b42524f490d666d7bd5dc08f5f77b9",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 404 ()"
+          ],
+          "title": "Guideflow - The most advanced & easy interactive demo platform",
+          "textSample": "SHOW DON'T TELL\nCreate interactive demos, in seconds.\n\nCreate interactive demos, Sandbox, Demo Center in seconds with Guideflow,\nthe most advanced & easy demo automation platform.\n\nCreate your first demo\nTalk to us\nInteractive Demo\nDemo Page\nDemo Center\nSandbox\nLive Demo\nALREADY USED BY THE BEST SAAS COMPANIES\nJOIN THIS ROCKSTAR CREW.\nThe Demo Automation suite.\nDiscover our products.\n\nInteractive demo\nCreate guided demos in seconds\nSandbox\nBuild clickable demo environment\nDemo Center\nCentralize everything in one branded demo hub\nMobile Demo\nMobile-first demos that feel like your app\nLive Demo\nProduct cloning with emulated data\nCLICK. CLICK. BOOM. DEMO\nCapture your demo in seconds.\n\nStart to capture your website or app in a few clicks directly from your browser. Follow the flow, as you would perform the action for yourself, hit the Finish button, and, that's it! Easy peasy!\n\nLearn more\nPLUG & PLAY\nGuide your audience into the flow.\n\nYour step-by-step interactive guide or demo is generated automatically on the fly. Edit your demo thanks to our plug & play builder. Add notes, branding color, customize images, logos, text, and even graph. Collaborate in teams. Easy peasy, right? Yes, again.\n\nLearn more\nAI\nPut your demo under AI-steroid.\n\nNo time to edit or polish your demo? Let AI handle it. Guideflow’s AI auto-adjusts your entire demo & guide: steps, popups, translations, AI voice",
+          "scrollWidth": 390,
+          "scrollHeight": 14357,
+          "imageCount": 209,
+          "canvasCount": 0,
+          "iframeCount": 12,
+          "file": "guideflow-mobile.png",
+          "bytes": 188103,
+          "sha256": "b222efd2a9c914a0fdf28bced52e189a26f5bd8666973aee23b319a72ed8953f",
+          "status": "CAPTURED"
+        }
+      ]
+    },
+    {
+      "id": "framer-product-demo",
+      "templates": [
+        "saas"
+      ],
+      "url": "https://www.framer.com/marketplace/plugins/product-demo-builder/",
+      "label": "Framer — clickable demo chapters and reopen/update workflow",
+      "captures": [
+        {
+          "viewport": "desktop",
+          "width": 1440,
+          "height": 900,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Provider's accounts list is empty.",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()"
+          ],
+          "title": "Product Demo Builder — Plugin for Framer",
+          "textSample": "Product Demo Builder\n\nBuild interactive screenshot tours\n\nPlugin\nUtilities\nOpen Plugin\nAbout Product Demo Builder\n\nTurn flat screenshots into a product demo your visitors click through.\n\nShow how your product works before anyone signs up. No video to record, no code to write, and it lives right on your Framer site.\n\nTry the real plugin in your browser, free. Build a full demo before you spend a cent.\n\n$49 once. Lifetime access for one Framer project. Unlimited demos, every update included, no subscription.\n\nWhat you get the moment you unlock\n\nClickable hotspots and focus areas, placed right on your screenshots\n\nChapters, so visitors jump straight to the workflow they care about\n\nStudio, Cinema and Editorial looks you restyle to match your brand\n\nPhone layouts with their own framing, previewed side by side\n\nSwap in a new screenshot and keep every caption, step and link\n\nReopen any demo from the canvas and update it in one click\n\nKeyboard controls and reduced-motion support, built in\n\nBuilt on Framer’s official plugin SDK\n\nRuns natively inside Framer’s own plugin window and adds each demo as one component, keeping your existing layers and CMS collections completely untouched. It makes no network requests of its own and loads no remote code. Published demos run as part of your Framer site, with no outside scripts, no plugin subscription and no per-view fees.\n\nUnlocked in a minute\n",
+          "scrollWidth": 1425,
+          "scrollHeight": 2476,
+          "imageCount": 23,
+          "canvasCount": 0,
+          "iframeCount": 1,
+          "file": "framer-product-demo-desktop.png",
+          "bytes": 364642,
+          "sha256": "d292957cf454403dcacacdc6fb317ac0b57d7e601f00697ffbdb2720e177d0e5",
+          "status": "CAPTURED"
+        },
+        {
+          "viewport": "mobile",
+          "width": 390,
+          "height": 844,
+          "httpStatus": 200,
+          "navigationError": null,
+          "screenshotError": null,
+          "pageErrors": [],
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()",
+            "Failed to load resource: the server responded with a status of 401 ()"
+          ],
+          "title": "Product Demo Builder — Plugin for Framer",
+          "textSample": "Product Demo Builder\n\nBuild interactive screenshot tours\n\nPlugin\nUtilities\nOpen Plugin\nAbout Product Demo Builder\n\nTurn flat screenshots into a product demo your visitors click through.\n\nShow how your product works before anyone signs up. No video to record, no code to write, and it lives right on your Framer site.\n\nTry the real plugin in your browser, free. Build a full demo before you spend a cent.\n\n$49 once. Lifetime access for one Framer project. Unlimited demos, every update included, no subscription.\n\nWhat you get the moment you unlock\n\nClickable hotspots and focus areas, placed right on your screenshots\n\nChapters, so visitors jump straight to the workflow they care about\n\nStudio, Cinema and Editorial looks you restyle to match your brand\n\nPhone layouts with their own framing, previewed side by side\n\nSwap in a new screenshot and keep every caption, step and link\n\nReopen any demo from the canvas and update it in one click\n\nKeyboard controls and reduced-motion support, built in\n\nBuilt on Framer’s official plugin SDK\n\nRuns natively inside Framer’s own plugin window and adds each demo as one component, keeping your existing layers and CMS collections completely untouched. It makes no network requests of its own and loads no remote code. Published demos run as part of your Framer site, with no outside scripts, no plugin subscription and no per-view fees.\n\nUnlocked in a minute\n",
+          "scrollWidth": 375,
+          "scrollHeight": 2854,
+          "imageCount": 23,
+          "canvasCount": 0,
+          "iframeCount": 1,
+          "file": "framer-product-demo-mobile.png",
+          "bytes": 100737,
+          "sha256": "49abff6d3839d7f46a9ccb5cae78e70fe7b2d9e310b00d9dbf7f18c94fcf2b6c",
+          "status": "CAPTURED"
+        }
+      ]
+    }
+  ],
+  "screenshotCount": 26,
+  "status": "PASS",
+  "rightsBoundary": "Reference-only screenshots. No third-party assets, source code, logos or copy are reused.",
+  "expectedScreenshotCount": 26
+}
