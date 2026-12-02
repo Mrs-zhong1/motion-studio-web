@@ -1,0 +1,44 @@
+{
+  "pass": false,
+  "suite": "R47 eight-template save/reopen/export parity",
+  "templates": {
+    "editorial": {
+      "sections": 4,
+      "exportBytes": 152715,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "product-3d": {
+      "sections": 5,
+      "exportBytes": 1795901,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    }
+  },
+  "errors": [
+    "Traceback (most recent call last):\n  File \"/home/runner/work/motion-studio-web/motion-studio-web/stage9/tests/test_r47_roundtrip_parity.py\", line 66, in <module>\n    assert not export_errors, f\"{template_id}: exported page errors {export_errors}\"\n           ^^^^^^^^^^^^^^^^^\nAssertionError: cinematic: exported page errors [{'message': 'can\\'t access property \"style\", labels[i] is undefined', 'stack': 'TypeError: can\\'t access property \"style\", labels[i] is undefined\\n    at update (about:blank line 4 > injectedScript:173:3)\\n    at  (about:blank line 4 > injectedScript:213:1)\\n    at  (about:blank line 4 > injectedScript:214:3)\\n    at  (debugger eval code line 370 > eval:4:22)\\n    at evaluate (debugger eval code:372:16)\\n    at  (debugger eval code:1:44)\\n    at  (debugger eval code:1:62)\\n    at evaluateFunction (chrome://juggler/content/content/Runtime.js:422:57)\\n    at callFunction (chrome://juggler/content/content/Runtime.js:107:41)\\n    at _onMessageInternal (chrome://juggler/content/SimpleChannel.js:237:37)\\n    at _onMessage (chrome://juggler/content/SimpleChannel.js:194:12)\\n    at bindToActor/actor.receiveMessage (chrome://juggler/content/SimpleChannel.js:39:44)'}]\n"
+  ],
+  "browserDiagnostics": {
+    "pageErrors": [
+      {
+        "message": "can't access property \"style\", labels[i] is undefined",
+        "stack": "TypeError: can't access property \"style\", labels[i] is undefined\n    at update (about:srcdoc:172:3)\n    at  (about:srcdoc:212:1)\n    at  (about:srcdoc:213:3)"
+      },
+      {
+        "message": "can't access property \"style\", labels[i] is undefined",
+        "stack": "TypeError: can't access property \"style\", labels[i] is undefined\n    at update (about:srcdoc:172:3)\n    at FrameRequestCallback*schedule (about:srcdoc:192:72)\n    at  (about:srcdoc:210:54)\n    at EventListener.handleEvent* (about:srcdoc:210:7)\n    at  (about:srcdoc:213:3)"
+      }
+    ],
+    "consoleErrors": []
+  },
+  "browser": "firefox",
+  "candidateSha": "66cc53cf36d5872bb6ec23414f119fce4b83b516",
+  "candidateShaSource": "git rev-parse HEAD after R53 asset persistence",
+  "status": "FAIL"
+}

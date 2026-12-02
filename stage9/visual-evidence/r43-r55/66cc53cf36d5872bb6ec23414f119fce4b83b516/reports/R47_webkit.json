@@ -1,0 +1,40 @@
+{
+  "pass": false,
+  "suite": "R47 eight-template save/reopen/export parity",
+  "templates": {
+    "editorial": {
+      "sections": 4,
+      "exportBytes": 132235,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "product-3d": {
+      "sections": 5,
+      "exportBytes": 1783991,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    }
+  },
+  "errors": [
+    "Traceback (most recent call last):\n  File \"/home/runner/work/motion-studio-web/motion-studio-web/stage9/tests/test_r47_roundtrip_parity.py\", line 66, in <module>\n    assert not export_errors, f\"{template_id}: exported page errors {export_errors}\"\n           ^^^^^^^^^^^^^^^^^\nAssertionError: cinematic: exported page errors [{'message': \"undefined is not an object (evaluating 'labels[i].style')\", 'stack': \"TypeError: undefined is not an object (evaluating 'labels[i].style')\\n    at update (about:blank:31:12)\\n    at unknown (about:blank:71:7)\\n    at global code (about:blank:72:3)\\n    at write ([native code]:0:0)\\n    at unknown (:4:27)\\n    at evaluate (:372:22)\\n    at unknown (:1:52)\"}, {'message': \"undefined is not an object (evaluating 'labels[i].style')\", 'stack': \"TypeError: undefined is not an object (evaluating 'labels[i].style')\\n    at update (about:blank:31:12)\"}]\n"
+  ],
+  "browserDiagnostics": {
+    "pageErrors": [
+      {
+        "message": "undefined is not an object (evaluating 'labels[i].style')",
+        "stack": "TypeError: undefined is not an object (evaluating 'labels[i].style')\n    at update (about:srcdoc:172:12)\n    at unknown (about:srcdoc:212:7)\n    at global code (about:srcdoc:213:3)"
+      }
+    ],
+    "consoleErrors": []
+  },
+  "browser": "webkit",
+  "candidateSha": "66cc53cf36d5872bb6ec23414f119fce4b83b516",
+  "candidateShaSource": "git rev-parse HEAD after R53 asset persistence",
+  "status": "FAIL"
+}
