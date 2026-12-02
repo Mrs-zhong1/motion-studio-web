@@ -1,0 +1,87 @@
+{
+  "pass": true,
+  "suite": "R47 eight-template save/reopen/export parity",
+  "templates": {
+    "editorial": {
+      "sections": 4,
+      "exportBytes": 158808,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "product-3d": {
+      "sections": 5,
+      "exportBytes": 1802259,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "cinematic": {
+      "sections": 5,
+      "exportBytes": 191935,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "architecture": {
+      "sections": 5,
+      "exportBytes": 378967,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "agency": {
+      "sections": 5,
+      "exportBytes": 363822,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "fashion": {
+      "sections": 5,
+      "exportBytes": 347183,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "gallery": {
+      "sections": 5,
+      "exportBytes": 373144,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "saas": {
+      "sections": 5,
+      "exportBytes": 325648,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    }
+  },
+  "errors": [],
+  "browserDiagnostics": {
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  "browser": "webkit",
+  "candidateSha": "98859ad15211862c921dbb2be962d411ac03edff",
+  "candidateShaSource": "git rev-parse HEAD after R53 asset persistence",
+  "status": "PASS"
+}

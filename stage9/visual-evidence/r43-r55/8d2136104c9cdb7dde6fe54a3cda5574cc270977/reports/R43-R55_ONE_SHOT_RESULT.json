@@ -1,0 +1,83 @@
+{
+  "schema": "motion-studio-r43-r55-one-shot-batch-v2",
+  "commit": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+  "candidateSha": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+  "workflowHeadSha": "2b24904a1a206e4d0f385dc84ab11106b124db2e",
+  "stageShas": {
+    "R50": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+    "R56": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+    "R52": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+    "R53": null,
+    "R53_page_audit": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+    "R48": null,
+    "R47_chromium": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+    "E2E_chromium": "8d2136104c9cdb7dde6fe54a3cda5574cc270977",
+    "R47_firefox": null,
+    "E2E_firefox": null,
+    "R47_webkit": null,
+    "E2E_webkit": null
+  },
+  "shaMismatches": {},
+  "branch": "4/merge",
+  "workflowJobStatus": "success",
+  "technicalStepOutcomes": {
+    "r53_generate": "success",
+    "r53_commit_assets": "success",
+    "build_editor": "success",
+    "design_contracts": "success",
+    "r50_browser": "success",
+    "r53_page_audit": "failure",
+    "r52_unit": "success",
+    "r52_discovery_unit": "success",
+    "r52_discover": "success",
+    "r52_fetch": "success",
+    "r52_validate": "success",
+    "r52_contact_sheet": "success",
+    "r53_validate": "failure",
+    "r53_contact_sheet": "skipped",
+    "r47_chromium": "success",
+    "e2e_chromium": "success",
+    "r48_candidate": "failure",
+    "r47_firefox": "failure",
+    "e2e_firefox": "failure",
+    "r47_webkit": "failure",
+    "e2e_webkit": "failure"
+  },
+  "technicalFailures": [
+    "r53_page_audit",
+    "r53_validate",
+    "r48_candidate",
+    "r47_firefox",
+    "e2e_firefox",
+    "r47_webkit",
+    "e2e_webkit"
+  ],
+  "R50": "PASS_BROWSER_FUNCTIONALITY_ONLY; human visual art-direction and rights approval still required",
+  "R56_reference_capture": "PASS",
+  "R52": "HOLD; every photo requires itemized source/license and human review",
+  "R53": "NOT_RUN; all 33 original assets and explicit approvals required",
+  "R53_pageReferenceAudit": {},
+  "R47_by_browser": {
+    "chromium": "PASS",
+    "firefox": "NOT_RUN",
+    "webkit": "NOT_RUN"
+  },
+  "E2E_by_browser": {
+    "chromium": "PASS",
+    "firefox": "NOT_RUN",
+    "webkit": "NOT_RUN"
+  },
+  "R48_status": "NOT_RUN",
+  "R47_gate": "PASS only if Chromium, Firefox and WebKit parity reports pass on this SHA",
+  "R48_gate": "CANDIDATE_ONLY; never a merge, publish or production approval",
+  "overall": "FAILED",
+  "releaseEligible": false,
+  "humanGates": [
+    "R50 exact-SHA real exported-HTML visual art-direction review",
+    "R52 photo-by-photo source/license/attribution review",
+    "R53 33 original asset approvals",
+    "R54 physical-device evidence",
+    "R55 exact-SHA HTTPS deployment and live smoke"
+  ],
+  "automationBoundary": "The 33-asset persistence commit happens before build, reference capture, exported-page screenshots, rights reports, R47/E2E and R48. All stage reports must match candidateSha. The later evidence-only archive commit is stored separately under this SHA. No legal approval, visual signoff, device evidence, or production approval is fabricated."
+}

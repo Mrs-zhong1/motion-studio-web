@@ -1,0 +1,1322 @@
+{
+  "candidateSha": "a737f2d2adf74859bacb1e21c548cf6ed5e6bf74",
+  "expected": 33,
+  "accepted": 0,
+  "acceptedSlots": [],
+  "assetIntegrity": {
+    "expected": 33,
+    "passed": 33,
+    "failed": 0,
+    "status": "PASS",
+    "items": [
+      {
+        "slotId": "agency-1",
+        "template": "agency",
+        "chapter": 1,
+        "file": "agency-1.png",
+        "exists": true,
+        "bytes": 72355,
+        "expectedSha256": "ebe65a73e4b75fdb382e77c8d005f0c07c94d7181a65d8d784d4938aab8cf038",
+        "actualSha256": "ebe65a73e4b75fdb382e77c8d005f0c07c94d7181a65d8d784d4938aab8cf038",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "agency-2",
+        "template": "agency",
+        "chapter": 2,
+        "file": "agency-2.png",
+        "exists": true,
+        "bytes": 78931,
+        "expectedSha256": "ebb5544a974d46fb42434190a6e750986de2b66cff45374572cf40e89162079e",
+        "actualSha256": "ebb5544a974d46fb42434190a6e750986de2b66cff45374572cf40e89162079e",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "agency-3",
+        "template": "agency",
+        "chapter": 3,
+        "file": "agency-3.png",
+        "exists": true,
+        "bytes": 77340,
+        "expectedSha256": "6667f0fdbea784f0899cbaa81c90bfe3fa6aacc4dfa0545c6566002b5ca7a96c",
+        "actualSha256": "6667f0fdbea784f0899cbaa81c90bfe3fa6aacc4dfa0545c6566002b5ca7a96c",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "agency-4",
+        "template": "agency",
+        "chapter": 4,
+        "file": "agency-4.png",
+        "exists": true,
+        "bytes": 77015,
+        "expectedSha256": "fce8e748b109a9edf2d1f3b419075e0d04edb5426b6abdf4bb13b715c68c80ce",
+        "actualSha256": "fce8e748b109a9edf2d1f3b419075e0d04edb5426b6abdf4bb13b715c68c80ce",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "agency-5",
+        "template": "agency",
+        "chapter": 5,
+        "file": "agency-5.png",
+        "exists": true,
+        "bytes": 77486,
+        "expectedSha256": "8b73eecf28435a31948d0ced7eed2c002faeb6fc2f4bc06c15362f3e82da0b42",
+        "actualSha256": "8b73eecf28435a31948d0ced7eed2c002faeb6fc2f4bc06c15362f3e82da0b42",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "product-3d-2",
+        "template": "product-3d",
+        "chapter": 2,
+        "file": "product-3d-2.png",
+        "exists": true,
+        "bytes": 57739,
+        "expectedSha256": "bbd9d3bee1c5836bcb672308cc57c5ebb13f967641022746ac105c65d0e65aa0",
+        "actualSha256": "bbd9d3bee1c5836bcb672308cc57c5ebb13f967641022746ac105c65d0e65aa0",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "product-3d-3",
+        "template": "product-3d",
+        "chapter": 3,
+        "file": "product-3d-3.png",
+        "exists": true,
+        "bytes": 58056,
+        "expectedSha256": "8dc0117234d8a1f962e1d3ac4b0766b04664b3fcef7f3e98ceb84d66df053be0",
+        "actualSha256": "8dc0117234d8a1f962e1d3ac4b0766b04664b3fcef7f3e98ceb84d66df053be0",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "product-3d-4",
+        "template": "product-3d",
+        "chapter": 4,
+        "file": "product-3d-4.png",
+        "exists": true,
+        "bytes": 57531,
+        "expectedSha256": "60e18c679c835fd06837ae0af8ed82a9c0f2b6f890f1cf074b0313bb9e92f98c",
+        "actualSha256": "60e18c679c835fd06837ae0af8ed82a9c0f2b6f890f1cf074b0313bb9e92f98c",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "product-3d-5",
+        "template": "product-3d",
+        "chapter": 5,
+        "file": "product-3d-5.png",
+        "exists": true,
+        "bytes": 57324,
+        "expectedSha256": "647c21ed657eeaeca523e44a4e8142dd8bf831f596cca0a1b7589c1d90537b76",
+        "actualSha256": "647c21ed657eeaeca523e44a4e8142dd8bf831f596cca0a1b7589c1d90537b76",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "gallery-2",
+        "template": "gallery",
+        "chapter": 2,
+        "file": "gallery-2.png",
+        "exists": true,
+        "bytes": 56857,
+        "expectedSha256": "a3e29e899a0053d142461f0d5914d4dca4d3032239612b971ba25ca8bece61fe",
+        "actualSha256": "a3e29e899a0053d142461f0d5914d4dca4d3032239612b971ba25ca8bece61fe",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "gallery-3",
+        "template": "gallery",
+        "chapter": 3,
+        "file": "gallery-3.png",
+        "exists": true,
+        "bytes": 56767,
+        "expectedSha256": "7f88fe662dfe122b8f1d43a6ca2ef60e2d7be5d2c8c61aa98262279de78faef4",
+        "actualSha256": "7f88fe662dfe122b8f1d43a6ca2ef60e2d7be5d2c8c61aa98262279de78faef4",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "gallery-4",
+        "template": "gallery",
+        "chapter": 4,
+        "file": "gallery-4.png",
+        "exists": true,
+        "bytes": 57442,
+        "expectedSha256": "b7ed45e27654d411567a9ff80df9a10039fb17bc10932f7f97c1d16426a490ac",
+        "actualSha256": "b7ed45e27654d411567a9ff80df9a10039fb17bc10932f7f97c1d16426a490ac",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "gallery-5",
+        "template": "gallery",
+        "chapter": 5,
+        "file": "gallery-5.png",
+        "exists": true,
+        "bytes": 57083,
+        "expectedSha256": "d4b7a07b9b5c6980a75cfc8aa9eff285dbeab77f206fbc469cf998a3a0345e77",
+        "actualSha256": "d4b7a07b9b5c6980a75cfc8aa9eff285dbeab77f206fbc469cf998a3a0345e77",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "saas-1",
+        "template": "saas",
+        "chapter": 1,
+        "file": "saas-1.svg",
+        "exists": true,
+        "bytes": 5997,
+        "expectedSha256": "3b38c6b670ce6c47451faa542749e7e6482a1cf55a4dfa5a65961c4fcb7320fb",
+        "actualSha256": "3b38c6b670ce6c47451faa542749e7e6482a1cf55a4dfa5a65961c4fcb7320fb",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "saas-2",
+        "template": "saas",
+        "chapter": 2,
+        "file": "saas-2.svg",
+        "exists": true,
+        "bytes": 5997,
+        "expectedSha256": "1bca6d9340a86fcf4adbb4e8f5c321b532cb6548064f7ddad453f77220eca6e6",
+        "actualSha256": "1bca6d9340a86fcf4adbb4e8f5c321b532cb6548064f7ddad453f77220eca6e6",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "saas-3",
+        "template": "saas",
+        "chapter": 3,
+        "file": "saas-3.svg",
+        "exists": true,
+        "bytes": 5997,
+        "expectedSha256": "09f91cd63d8c3509dbbd17ad19dea10cb4c345d24ec4a9ab73b10a867aec9627",
+        "actualSha256": "09f91cd63d8c3509dbbd17ad19dea10cb4c345d24ec4a9ab73b10a867aec9627",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "saas-4",
+        "template": "saas",
+        "chapter": 4,
+        "file": "saas-4.svg",
+        "exists": true,
+        "bytes": 5997,
+        "expectedSha256": "f0cb680860884e5661c58bf8a5709245522535ab0ac000d86508722606c38d47",
+        "actualSha256": "f0cb680860884e5661c58bf8a5709245522535ab0ac000d86508722606c38d47",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "saas-5",
+        "template": "saas",
+        "chapter": 5,
+        "file": "saas-5.svg",
+        "exists": true,
+        "bytes": 5997,
+        "expectedSha256": "ef38d2e652d387f834072062661d1eb4d2b66949acb32117ce9033a97dd1ab2c",
+        "actualSha256": "ef38d2e652d387f834072062661d1eb4d2b66949acb32117ce9033a97dd1ab2c",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "architecture-2",
+        "template": "architecture",
+        "chapter": 2,
+        "file": "architecture-2.png",
+        "exists": true,
+        "bytes": 41806,
+        "expectedSha256": "3c92fb9039d11f712efd097a0dfff9abb7a7f84325379c9de3d08845235fd24b",
+        "actualSha256": "3c92fb9039d11f712efd097a0dfff9abb7a7f84325379c9de3d08845235fd24b",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "architecture-3",
+        "template": "architecture",
+        "chapter": 3,
+        "file": "architecture-3.png",
+        "exists": true,
+        "bytes": 41520,
+        "expectedSha256": "ac8bc2cd4410bc6966888fafda0fac6b7caf89eed69d8b17c78c7de7ba68353c",
+        "actualSha256": "ac8bc2cd4410bc6966888fafda0fac6b7caf89eed69d8b17c78c7de7ba68353c",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "architecture-4",
+        "template": "architecture",
+        "chapter": 4,
+        "file": "architecture-4.png",
+        "exists": true,
+        "bytes": 41668,
+        "expectedSha256": "60a33bff528ce8b66018596f101354c543e5f65b96b812a71d96a15c4da9af2d",
+        "actualSha256": "60a33bff528ce8b66018596f101354c543e5f65b96b812a71d96a15c4da9af2d",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "architecture-5",
+        "template": "architecture",
+        "chapter": 5,
+        "file": "architecture-5.png",
+        "exists": true,
+        "bytes": 41671,
+        "expectedSha256": "2db712a87715d2bfc0967ecaf1bddf7d167dfad78a5d6084030e4231e2953ac8",
+        "actualSha256": "2db712a87715d2bfc0967ecaf1bddf7d167dfad78a5d6084030e4231e2953ac8",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "cinematic-2",
+        "template": "cinematic",
+        "chapter": 2,
+        "file": "cinematic-2.png",
+        "exists": true,
+        "bytes": 65061,
+        "expectedSha256": "822a4228caa3a277291f568dffc2862fbc32c0387783c6e152bd65ff46c4eb28",
+        "actualSha256": "822a4228caa3a277291f568dffc2862fbc32c0387783c6e152bd65ff46c4eb28",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "cinematic-3",
+        "template": "cinematic",
+        "chapter": 3,
+        "file": "cinematic-3.png",
+        "exists": true,
+        "bytes": 66888,
+        "expectedSha256": "599525a3dfbb62248819bf0ccfbba429cc7c23985b74096661e1b2c9b6ebead3",
+        "actualSha256": "599525a3dfbb62248819bf0ccfbba429cc7c23985b74096661e1b2c9b6ebead3",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "cinematic-4",
+        "template": "cinematic",
+        "chapter": 4,
+        "file": "cinematic-4.png",
+        "exists": true,
+        "bytes": 67859,
+        "expectedSha256": "39daf55407f66585125c7462fe1fc0d9ebbe70ae1e3c06635f25cb04f82f9de8",
+        "actualSha256": "39daf55407f66585125c7462fe1fc0d9ebbe70ae1e3c06635f25cb04f82f9de8",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "cinematic-5",
+        "template": "cinematic",
+        "chapter": 5,
+        "file": "cinematic-5.png",
+        "exists": true,
+        "bytes": 67270,
+        "expectedSha256": "3372438a72404d3c32e9424e591aa90957ccfa46645011925d9b23878abab750",
+        "actualSha256": "3372438a72404d3c32e9424e591aa90957ccfa46645011925d9b23878abab750",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "editorial-2",
+        "template": "editorial",
+        "chapter": 2,
+        "file": "editorial-2.png",
+        "exists": true,
+        "bytes": 32397,
+        "expectedSha256": "895a7cf7d9ad7053a43f2aecb5ec36acae9857663f37e8f7756c8c7f04cee098",
+        "actualSha256": "895a7cf7d9ad7053a43f2aecb5ec36acae9857663f37e8f7756c8c7f04cee098",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "editorial-3",
+        "template": "editorial",
+        "chapter": 3,
+        "file": "editorial-3.png",
+        "exists": true,
+        "bytes": 32431,
+        "expectedSha256": "c4f1821e3422f765082fe7e9557392acc5767735590f49c293626b9480d1094c",
+        "actualSha256": "c4f1821e3422f765082fe7e9557392acc5767735590f49c293626b9480d1094c",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "editorial-4",
+        "template": "editorial",
+        "chapter": 4,
+        "file": "editorial-4.png",
+        "exists": true,
+        "bytes": 32390,
+        "expectedSha256": "1a876736d70cad6da98b292031561560a4cc4fb658b12f230cab14f1d3f662d0",
+        "actualSha256": "1a876736d70cad6da98b292031561560a4cc4fb658b12f230cab14f1d3f662d0",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "fashion-2",
+        "template": "fashion",
+        "chapter": 2,
+        "file": "fashion-2.png",
+        "exists": true,
+        "bytes": 72008,
+        "expectedSha256": "2a763ebb81c987f026c8b4d28b2ab0700aad92ad87c8d0a7394f7d7282d5e01c",
+        "actualSha256": "2a763ebb81c987f026c8b4d28b2ab0700aad92ad87c8d0a7394f7d7282d5e01c",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "fashion-3",
+        "template": "fashion",
+        "chapter": 3,
+        "file": "fashion-3.png",
+        "exists": true,
+        "bytes": 75459,
+        "expectedSha256": "aaf03bc6105b173b95788b68cce1ee34094ee5f176e4190b2d57ed8a00308c7d",
+        "actualSha256": "aaf03bc6105b173b95788b68cce1ee34094ee5f176e4190b2d57ed8a00308c7d",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "fashion-4",
+        "template": "fashion",
+        "chapter": 4,
+        "file": "fashion-4.png",
+        "exists": true,
+        "bytes": 71692,
+        "expectedSha256": "386e14b8f01f4c7296f88094fc6658643d4e5588584d831035a7d336ee4a3074",
+        "actualSha256": "386e14b8f01f4c7296f88094fc6658643d4e5588584d831035a7d336ee4a3074",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      },
+      {
+        "slotId": "fashion-5",
+        "template": "fashion",
+        "chapter": 5,
+        "file": "fashion-5.png",
+        "exists": true,
+        "bytes": 71573,
+        "expectedSha256": "5f3ff6e18a2b1eaa7ccf417c9d064c7c281f98d46844474f3a2bda6bfffe6865",
+        "actualSha256": "5f3ff6e18a2b1eaa7ccf417c9d064c7c281f98d46844474f3a2bda6bfffe6865",
+        "sha256Matches": true,
+        "declaredDimensions": [
+          1600,
+          900
+        ],
+        "actualDimensions": [
+          1600,
+          900
+        ],
+        "decoded": true,
+        "sourceCodePath": "release/generate_r53_original_assets.py",
+        "sourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "actualSourceCodeSha256": "45a4ebc868bc4b78032cabeb3cebb2e086e282c66de7111bac287e0bd6695940",
+        "sourceCodeSha256Matches": true,
+        "referencedByLiveExportManifest": false,
+        "humanVisualApproval": false,
+        "reviewStatus": "GENERATED_REVIEW_REQUIRED",
+        "productionEligible": false,
+        "integrityStatus": "PASS",
+        "approvalStatus": "HOLD",
+        "integrityErrors": []
+      }
+    ]
+  },
+  "humanApproval": {
+    "approved": 0,
+    "held": 33
+  },
+  "pageReferenceAudit": {
+    "manifestPath": "stage9/ai-assets/manifest.json",
+    "manifestAvailable": true,
+    "manifestAssetCount": 39,
+    "expected": 33,
+    "referenced": 0,
+    "unreferenced": 33,
+    "unreferencedSlots": [
+      "agency-1",
+      "agency-2",
+      "agency-3",
+      "agency-4",
+      "agency-5",
+      "product-3d-2",
+      "product-3d-3",
+      "product-3d-4",
+      "product-3d-5",
+      "gallery-2",
+      "gallery-3",
+      "gallery-4",
+      "gallery-5",
+      "saas-1",
+      "saas-2",
+      "saas-3",
+      "saas-4",
+      "saas-5",
+      "architecture-2",
+      "architecture-3",
+      "architecture-4",
+      "architecture-5",
+      "cinematic-2",
+      "cinematic-3",
+      "cinematic-4",
+      "cinematic-5",
+      "editorial-2",
+      "editorial-3",
+      "editorial-4",
+      "fashion-2",
+      "fashion-3",
+      "fashion-4",
+      "fashion-5"
+    ],
+    "items": [
+      {
+        "slotId": "agency-1",
+        "file": "agency-1.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "agency-2",
+        "file": "agency-2.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "agency-3",
+        "file": "agency-3.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "agency-4",
+        "file": "agency-4.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "agency-5",
+        "file": "agency-5.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "product-3d-2",
+        "file": "product-3d-2.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "product-3d-3",
+        "file": "product-3d-3.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "product-3d-4",
+        "file": "product-3d-4.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "product-3d-5",
+        "file": "product-3d-5.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "gallery-2",
+        "file": "gallery-2.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "gallery-3",
+        "file": "gallery-3.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "gallery-4",
+        "file": "gallery-4.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "gallery-5",
+        "file": "gallery-5.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "saas-1",
+        "file": "saas-1.svg",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "saas-2",
+        "file": "saas-2.svg",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "saas-3",
+        "file": "saas-3.svg",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "saas-4",
+        "file": "saas-4.svg",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "saas-5",
+        "file": "saas-5.svg",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "architecture-2",
+        "file": "architecture-2.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "architecture-3",
+        "file": "architecture-3.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "architecture-4",
+        "file": "architecture-4.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "architecture-5",
+        "file": "architecture-5.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "cinematic-2",
+        "file": "cinematic-2.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "cinematic-3",
+        "file": "cinematic-3.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "cinematic-4",
+        "file": "cinematic-4.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "cinematic-5",
+        "file": "cinematic-5.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "editorial-2",
+        "file": "editorial-2.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "editorial-3",
+        "file": "editorial-3.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "editorial-4",
+        "file": "editorial-4.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "fashion-2",
+        "file": "fashion-2.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "fashion-3",
+        "file": "fashion-3.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "fashion-4",
+        "file": "fashion-4.png",
+        "referencedByLiveExportManifest": false
+      },
+      {
+        "slotId": "fashion-5",
+        "file": "fashion-5.png",
+        "referencedByLiveExportManifest": false
+      }
+    ],
+    "error": null,
+    "status": "HOLD"
+  },
+  "errors": [
+    "agency-1: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "agency-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "agency-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "agency-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "agency-5: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "product-3d-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "product-3d-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "product-3d-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "product-3d-5: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "gallery-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "gallery-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "gallery-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "gallery-5: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "saas-1: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "saas-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "saas-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "saas-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "saas-5: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "architecture-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "architecture-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "architecture-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "architecture-5: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "cinematic-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "cinematic-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "cinematic-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "cinematic-5: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "editorial-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "editorial-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "editorial-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "fashion-2: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "fashion-3: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "fashion-4: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "fashion-5: candidate file is not referenced by the live 39-chapter export manifest; remains review-only",
+    "agency-1: human approval and productionEligible=true required",
+    "agency-2: human approval and productionEligible=true required",
+    "agency-3: human approval and productionEligible=true required",
+    "agency-4: human approval and productionEligible=true required",
+    "agency-5: human approval and productionEligible=true required",
+    "product-3d-2: human approval and productionEligible=true required",
+    "product-3d-3: human approval and productionEligible=true required",
+    "product-3d-4: human approval and productionEligible=true required",
+    "product-3d-5: human approval and productionEligible=true required",
+    "gallery-2: human approval and productionEligible=true required",
+    "gallery-3: human approval and productionEligible=true required",
+    "gallery-4: human approval and productionEligible=true required",
+    "gallery-5: human approval and productionEligible=true required",
+    "saas-1: human approval and productionEligible=true required",
+    "saas-2: human approval and productionEligible=true required",
+    "saas-3: human approval and productionEligible=true required",
+    "saas-4: human approval and productionEligible=true required",
+    "saas-5: human approval and productionEligible=true required",
+    "architecture-2: human approval and productionEligible=true required",
+    "architecture-3: human approval and productionEligible=true required",
+    "architecture-4: human approval and productionEligible=true required",
+    "architecture-5: human approval and productionEligible=true required",
+    "cinematic-2: human approval and productionEligible=true required",
+    "cinematic-3: human approval and productionEligible=true required",
+    "cinematic-4: human approval and productionEligible=true required",
+    "cinematic-5: human approval and productionEligible=true required",
+    "editorial-2: human approval and productionEligible=true required",
+    "editorial-3: human approval and productionEligible=true required",
+    "editorial-4: human approval and productionEligible=true required",
+    "fashion-2: human approval and productionEligible=true required",
+    "fashion-3: human approval and productionEligible=true required",
+    "fashion-4: human approval and productionEligible=true required",
+    "fashion-5: human approval and productionEligible=true required"
+  ],
+  "status": "HOLD"
+}

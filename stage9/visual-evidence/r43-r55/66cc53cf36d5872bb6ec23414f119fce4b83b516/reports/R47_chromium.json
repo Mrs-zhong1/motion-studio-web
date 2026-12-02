@@ -1,0 +1,44 @@
+{
+  "pass": false,
+  "suite": "R47 eight-template save/reopen/export parity",
+  "templates": {
+    "editorial": {
+      "sections": 4,
+      "exportBytes": 132163,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    },
+    "product-3d": {
+      "sections": 5,
+      "exportBytes": 1783040,
+      "horizontalOverflow": 0,
+      "editorErrors": 0,
+      "exportErrors": 0,
+      "saveReopen": "pass",
+      "exportParity": "pass"
+    }
+  },
+  "errors": [
+    "Traceback (most recent call last):\n  File \"/home/runner/work/motion-studio-web/motion-studio-web/stage9/tests/test_r47_roundtrip_parity.py\", line 66, in <module>\n    assert not export_errors, f\"{template_id}: exported page errors {export_errors}\"\n           ^^^^^^^^^^^^^^^^^\nAssertionError: cinematic: exported page errors [{'message': \"Cannot read properties of undefined (reading 'style')\", 'stack': \"TypeError: Cannot read properties of undefined (reading 'style')\\n    at update (<anonymous>:31:13)\\n    at <anonymous>:71:1\\n    at <anonymous>:72:3\"}]\n"
+  ],
+  "browserDiagnostics": {
+    "pageErrors": [
+      {
+        "message": "Cannot read properties of undefined (reading 'style')",
+        "stack": "TypeError: Cannot read properties of undefined (reading 'style')\n    at update (about:srcdoc:172:13)\n    at about:srcdoc:212:1\n    at about:srcdoc:213:3"
+      },
+      {
+        "message": "Cannot read properties of undefined (reading 'style')",
+        "stack": "TypeError: Cannot read properties of undefined (reading 'style')\n    at update (about:srcdoc:172:13)"
+      }
+    ],
+    "consoleErrors": []
+  },
+  "browser": "chromium",
+  "candidateSha": "66cc53cf36d5872bb6ec23414f119fce4b83b516",
+  "candidateShaSource": "git rev-parse HEAD after R53 asset persistence",
+  "status": "FAIL"
+}

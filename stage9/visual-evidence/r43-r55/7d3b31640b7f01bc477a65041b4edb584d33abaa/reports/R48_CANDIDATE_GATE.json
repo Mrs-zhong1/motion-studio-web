@@ -1,0 +1,127 @@
+{
+  "status": "PASS_CANDIDATE_ONLY",
+  "suite": "R48 reproducible candidate and release-integrity gate",
+  "scope": "candidate-only; no deployment, publication, or production signoff",
+  "checks": {
+    "built_editor_exists": true,
+    "build_manifest_exists": true,
+    "r47_report_exists": true,
+    "chromium_e2e_report_exists": true,
+    "r47_all_eight_templates_pass": true,
+    "chromium_product_e2e_pass": true,
+    "offline_build_manifest": true,
+    "three_engine_bundle_present": true,
+    "shared_three_engine_bundle_present": true,
+    "release_not_self_approved": true,
+    "eight_template_catalog_in_build": true,
+    "r45_composition_css_in_editor": true,
+    "r46_accessibility_css_in_editor": true,
+    "reproducible_editor_build": true,
+    "reproducible_build_manifest": true,
+    "build_log_contains_inline_script_validation": true
+  },
+  "evidence": {
+    "r47_all_eight_templates_pass": {
+      "pass": true,
+      "templates": [
+        "agency",
+        "architecture",
+        "cinematic",
+        "editorial",
+        "fashion",
+        "gallery",
+        "product-3d",
+        "saas"
+      ]
+    },
+    "chromium_product_e2e_pass": {
+      "pass": true,
+      "failed_checks": []
+    },
+    "reproducible_editor_build": {
+      "before": "5eacfce2e105fc3e932bf3cb3bd4862da0ccd4a57d40bd5a7edfd9946ed7ffb8",
+      "after": "5eacfce2e105fc3e932bf3cb3bd4862da0ccd4a57d40bd5a7edfd9946ed7ffb8"
+    },
+    "reproducible_build_manifest": {
+      "before": "f41827b43da8668b5a119507e7633f0f6482acd9d69949ba303acf8a80a4ee4e",
+      "after": "f41827b43da8668b5a119507e7633f0f6482acd9d69949ba303acf8a80a4ee4e"
+    },
+    "build_log_contains_inline_script_validation": "\n> build\n> node build-offline.mjs\n\nValidated generated executable inline scripts 15\nStage9 genuine offline Three.js bundle 625469 9114713\nR15 offline actual photo bundle inventory {\"editorial\":{\"bundledPhotos\":4,\"fallbackChapters\":0,\"total\":4,\"origin\":\"AI_GENERATED\"},\"product-3d\":{\"bundledPhotos\":5,\"fallbackChapters\":0,\"total\":5,\"origin\":\"AI_GENERATED\"},\"cinematic\":{\"bundledPhotos\":5,\"fallbackChapters\":0,\"total\":5,\"origin\":\"AI_GENERATED\"},\"architecture\":{\"bundledPhotos\":5,\"fallbackChapters\":0,\"total\":5,\"origin\":\"AI_GENERATED\"},\"agency\":{\"bundledPhotos\":5,\"fallbackChapters\":0,\"total\":5,\"origin\":\"AI_GENERATED\"},\"fashion\":{\"bundledPhotos\":5,\"fallbackChapters\":0,\"total\":5,\"origin\":\"AI_GENERATED\"},\"gallery\":{\"bundledPhotos\":5,\"fallbackChapters\":0,\"total\":5,\"origin\":\"AI_GENERATED\"},\"saas\":{\"bundledPhotos\":5,\"fallbackChapters\":0,\"total\":5,\"origin\":\"AI_GENERATED\"}}\n",
+    "candidate_html_sha256": "5eacfce2e105fc3e932bf3cb3bd4862da0ccd4a57d40bd5a7edfd9946ed7ffb8",
+    "manifest_sha256": "f41827b43da8668b5a119507e7633f0f6482acd9d69949ba303acf8a80a4ee4e",
+    "editor_bytes": 9114713,
+    "build_manifest": {
+      "three": "0.180.0",
+      "engineBytes": 625469,
+      "sharedEngineBytes": 622938,
+      "editorBytes": 9114713,
+      "photoBundle": {
+        "editorial": {
+          "bundledPhotos": 4,
+          "fallbackChapters": 0,
+          "total": 4,
+          "origin": "AI_GENERATED"
+        },
+        "product-3d": {
+          "bundledPhotos": 5,
+          "fallbackChapters": 0,
+          "total": 5,
+          "origin": "AI_GENERATED"
+        },
+        "cinematic": {
+          "bundledPhotos": 5,
+          "fallbackChapters": 0,
+          "total": 5,
+          "origin": "AI_GENERATED"
+        },
+        "architecture": {
+          "bundledPhotos": 5,
+          "fallbackChapters": 0,
+          "total": 5,
+          "origin": "AI_GENERATED"
+        },
+        "agency": {
+          "bundledPhotos": 5,
+          "fallbackChapters": 0,
+          "total": 5,
+          "origin": "AI_GENERATED"
+        },
+        "fashion": {
+          "bundledPhotos": 5,
+          "fallbackChapters": 0,
+          "total": 5,
+          "origin": "AI_GENERATED"
+        },
+        "gallery": {
+          "bundledPhotos": 5,
+          "fallbackChapters": 0,
+          "total": 5,
+          "origin": "AI_GENERATED"
+        },
+        "saas": {
+          "bundledPhotos": 5,
+          "fallbackChapters": 0,
+          "total": 5,
+          "origin": "AI_GENERATED"
+        }
+      },
+      "aiOriginalMedia": true,
+      "offline": true,
+      "source": "Motion Studio Stage9-15, real offline MeshoptDecoder and 4MB GLB validation",
+      "releasePolicy": "web-browser-matrix",
+      "gpuAcceptanceRequired": false,
+      "gpuTested": false,
+      "macHardwareGpuOptional": true,
+      "requiredChecks": [
+        "web-product-e2e",
+        "offline-export",
+        "cross-browser-acceptance",
+        "deployment-smoke"
+      ],
+      "releaseAccepted": false
+    }
+  },
+  "errors": [],
+  "candidateSha": "7d3b31640b7f01bc477a65041b4edb584d33abaa",
+  "candidateShaSource": "git rev-parse HEAD after R53 asset persistence"
+}

@@ -1,0 +1,417 @@
+{
+  "schema": "motion-studio-r43-r55-evidence-v1",
+  "testedSha": "7d3b31640b7f01bc477a65041b4edb584d33abaa",
+  "summary": {
+    "testedSha": "7d3b31640b7f01bc477a65041b4edb584d33abaa",
+    "overall": "HOLD",
+    "R50": "FAIL",
+    "R56": "PASS",
+    "R52": {
+      "status": "HOLD",
+      "accepted": 0,
+      "expected": 15
+    },
+    "R53": {
+      "status": "HOLD",
+      "accepted": 0,
+      "expected": 33,
+      "referenced": 0,
+      "unreferenced": 33,
+      "fileIntegrity": {
+        "status": "PASS",
+        "passed": 33,
+        "failed": 0,
+        "expected": 33
+      }
+    },
+    "R47": {
+      "chromium": "PASS",
+      "firefox": "PASS",
+      "webkit": "PASS"
+    },
+    "E2E": {
+      "chromium": "PASS",
+      "firefox": "PASS",
+      "webkit": "PASS"
+    },
+    "R48": "PASS_CANDIDATE_ONLY",
+    "R54": "HOLD_REAL_DEVICE_REQUIRED",
+    "R55": "HOLD_DEPLOYMENT_NOT_AUTHORIZED",
+    "humanVisualApproval": false,
+    "rightsApproval": false,
+    "productionEligible": false,
+    "missingEvidenceFiles": []
+  },
+  "files": [
+    {
+      "path": "reports/E2E_chromium.json",
+      "bytes": 53146,
+      "sha256": "4d035cb1bbd5dc260dcf9b4166d47bd68a11da3c72b9d971e4e923d884d31a70"
+    },
+    {
+      "path": "reports/E2E_firefox.json",
+      "bytes": 5052684,
+      "sha256": "2d443763a2a5fdd0777d3dd1c5d2e4e2eb840f5a1eed2dbf775bc67ab4608265"
+    },
+    {
+      "path": "reports/E2E_webkit.json",
+      "bytes": 46801,
+      "sha256": "7ca299e686ccc0cad52697428feddecd8c8781c00314475efbe25d5848803723"
+    },
+    {
+      "path": "reports/HUMAN_ACTION_REQUIRED.md",
+      "bytes": 610,
+      "sha256": "9baef463bbc86b531e0581987ad253f34c48c2d12d1ef27b3a069e17a392d73b"
+    },
+    {
+      "path": "reports/R43-R55_ONE_SHOT_RESULT.json",
+      "bytes": 8344,
+      "sha256": "8047d0b040958df7886ea8bb10f388034499c398fb6dfe50e3034098ec2d604c"
+    },
+    {
+      "path": "reports/R47_chromium.json",
+      "bytes": 2078,
+      "sha256": "dc937dc1695ab9e8ef2aded651c801c83abc6c9e0e5c172c0a3f39a451e1913f"
+    },
+    {
+      "path": "reports/R47_firefox.json",
+      "bytes": 2077,
+      "sha256": "c7d8f2fba58da8a75f68de6a7c0f35136bf395f0e8075a0f38570fd1fda8245c"
+    },
+    {
+      "path": "reports/R47_webkit.json",
+      "bytes": 2076,
+      "sha256": "ba67117fdfd8a764d3fe370e3abe8bf8865cb695fb00f5a60afd48acf0b7b616"
+    },
+    {
+      "path": "reports/R48_CANDIDATE_GATE.json",
+      "bytes": 4918,
+      "sha256": "9ac1576c11d06de6e327d0996f1062f574b4e14b585f0c1b64af3c41e0989aa3"
+    },
+    {
+      "path": "reports/R50_HTML_BROWSER_ACCEPTANCE.json",
+      "bytes": 344170,
+      "sha256": "e9fe46eeff4fc8691f90f43c31514b3df085ba87182836af5047f05726681d78"
+    },
+    {
+      "path": "reports/R52_CANDIDATE_EVIDENCE_LEDGER.csv",
+      "bytes": 4805,
+      "sha256": "0e030d1e713d2126db29c434607b1f48ffc6a073a0794f561da87d6316953ba5"
+    },
+    {
+      "path": "reports/R52_DISCOVERY_REPORT.json",
+      "bytes": 1233,
+      "sha256": "173925171966438f44a815b3beca261e9f71e214d3c1fc682340d04c93d23f1d"
+    },
+    {
+      "path": "reports/R52_DOWNLOAD_REPORT.json",
+      "bytes": 5355,
+      "sha256": "64ff78d06d18792197795fb6fc3ebf748eeb35736a6b600a842c9794ffb18100"
+    },
+    {
+      "path": "reports/R52_PHOTO_RIGHTS_REGISTER.csv",
+      "bytes": 928,
+      "sha256": "cdd2ef386ceb3a8aae9a1224380fca38847c1e62fd7309339205ba5285b06507"
+    },
+    {
+      "path": "reports/R52_PHOTO_RIGHTS_REPORT.json",
+      "bytes": 22603,
+      "sha256": "2a31959f8e99c2863012c61f7779822636b512a9242810ab7b3ceb6e2d1cc714"
+    },
+    {
+      "path": "reports/R53_33_ASSET_REPORT.json",
+      "bytes": 49726,
+      "sha256": "6b228e1d4a5b5630cb1c908712cfa1550803260012448bd4d26a4272413b288f"
+    },
+    {
+      "path": "reports/R53_PRODUCTION_ASSET_REGISTER.json",
+      "bytes": 24115,
+      "sha256": "78fe89af1461ff7300538ff197649fde37c4a1a36137fe9ad68716a3e6e4d92e"
+    },
+    {
+      "path": "reports/R56_REFERENCE_SCREENSHOTS.json",
+      "bytes": 54397,
+      "sha256": "8a71ebb759382d61ea829e3a05906550c179bd720665d90cfbbb494ab304dcc7"
+    },
+    {
+      "path": "review-sheets/R52_REVIEW_CONTACT_SHEET.jpg",
+      "sourcePath": "batch-report/R52_REVIEW_CONTACT_SHEET.png",
+      "sourceSha256": "74255cb0312a6ee26581967e9158efde0693594a71dc9a53e93626b350605379",
+      "bytes": 193752,
+      "sha256": "baf6ce223ab45e35a47f24a3f1b42e9de4b121eb6b8f5e1592b61a453df357e3",
+      "width": 1560,
+      "height": 866,
+      "format": "jpeg"
+    },
+    {
+      "path": "review-sheets/R53_REVIEW_CONTACT_SHEET.jpg",
+      "sourcePath": "batch-report/R53_REVIEW_CONTACT_SHEET.png",
+      "sourceSha256": "39fd91ad0e8d508f1acddaafc9075a73a52cc5e8660bd9a4b82730a3658c2492",
+      "bytes": 431968,
+      "sha256": "4e64449efc0ce2bcd7bc66f9e4cee11a16e57769d1d283da3e7f2eeba8343ea3",
+      "width": 1128,
+      "height": 2850,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/active-theory-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/active-theory-desktop.png",
+      "sourceSha256": "3da9c34138579e5729a6ab2fb2ae25e658cf1002cbcafa2a5650d34b5c809d4b",
+      "bytes": 127459,
+      "sha256": "e5338485fa912501dffacbc8700eea9f1c6c72ba946b4defa6a6b6bc94027ca9",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/active-theory-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/active-theory-mobile.png",
+      "sourceSha256": "43b01cd0a089ca4c83d8a2fcf354731b76aaebd1935be5eab34b3d45fa2f0961",
+      "bytes": 56355,
+      "sha256": "0889a72aa62cd74e3c365c2418ffb3559488d19e3a319a2e675aa7bf55e4fb49",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/bruno-simon-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/bruno-simon-desktop.png",
+      "sourceSha256": "1f8d1970fbfd69d95ea9ad846cb02a8f9a17bfa253a7a5938b4a527198354054",
+      "bytes": 65379,
+      "sha256": "3f143011013eee9a0e3cbb9b3b1cc45ed01ed691392454cef809e0c525d8fb01",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/bruno-simon-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/bruno-simon-mobile.png",
+      "sourceSha256": "29e94c167c76a407696bec65e3ad24521963f4581fe7a74ebbf03f52cd86c1e1",
+      "bytes": 22841,
+      "sha256": "f270600dd5af23c9582c317d961c0de92e19d31916ed0d31e0f7f514f36b9a81",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/framer-product-demo-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/framer-product-demo-desktop.png",
+      "sourceSha256": "d292957cf454403dcacacdc6fb317ac0b57d7e601f00697ffbdb2720e177d0e5",
+      "bytes": 131494,
+      "sha256": "e358e4ab24c82b6dda957dc7284ed620f04cd1060f1804d915203b201e95b66b",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/framer-product-demo-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/framer-product-demo-mobile.png",
+      "sourceSha256": "3acf3d6c214a85dd837c5b842229c56cab24d68961a745a529498bf8c28f1cd3",
+      "bytes": 59772,
+      "sha256": "b194ad36854f9df905b983ee5d0e4ac096b0b383fbf5197fd856a66e198b9e59",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/grande-charte-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/grande-charte-desktop.png",
+      "sourceSha256": "9813d13bd13c16f72495813d2d0e11f3639fed586e977e30de9b26ea4347adba",
+      "bytes": 9377,
+      "sha256": "12dd8be7778ad4fb9e41483917cd8783028baa9a3b9b5d86e106c6faad44b7d2",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/grande-charte-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/grande-charte-mobile.png",
+      "sourceSha256": "a8b65b6fcc1cd14b84344a40486dfb71c12ae1f1b4ea673e42cb3ab8854c019a",
+      "bytes": 3750,
+      "sha256": "9cb6d877f907ade8abf6023ff263e7a204a65541839ba626ed9932764fe6febb",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/guideflow-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/guideflow-desktop.png",
+      "sourceSha256": "77eea3ce4eaf306ae987b514eb9d07c8c9af19acfbafbd99c8a0396141f53b02",
+      "bytes": 96012,
+      "sha256": "746ee2a7368c7544ac1aca7f1e3277531a971c1f5b4eaf70075b508c5b0a3429",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/guideflow-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/guideflow-mobile.png",
+      "sourceSha256": "f7e3647cc9f2d2525513e55c3dc9da590421aa4f10eaa83a2c961a72830b72b9",
+      "bytes": 46299,
+      "sha256": "6a671fc5b8fe6b0782b342bf8fba8ccc8bab761f41f86826a6d88472c7e10ed6",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/locomotive-work-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/locomotive-work-desktop.png",
+      "sourceSha256": "d4eb185f80f66489010e8df75a5a363c6d45bb1a894008898ab32e9f7b7dda01",
+      "bytes": 12116,
+      "sha256": "152b1c673e2c7dae56f5fee480695d0da5282dcb8c7950a7cd71f7a6f7a4f61e",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/locomotive-work-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/locomotive-work-mobile.png",
+      "sourceSha256": "4c5af475aacf6c3c964fd1580bd28f56b437bddb39518ac70de59373df2908b5",
+      "bytes": 15562,
+      "sha256": "7918d2d387f5e357a21346c2dea416cfa3e5d6cef89aa60a0795ae3d67895502",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/noomo-storytelling-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/noomo-storytelling-desktop.png",
+      "sourceSha256": "8afe8f31cb6ece069914aa818aa089cd07f1a7f6595825078f1ac03f661476f1",
+      "bytes": 10529,
+      "sha256": "2c3b3c76087a1e4f1a3c868f004c792b3fa1328a395132d3ef6f6a3a9732e752",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/noomo-storytelling-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/noomo-storytelling-mobile.png",
+      "sourceSha256": "da82f58fe1a25e36fcf65aa78561835834001fbc0b27b5df84c84626962de73d",
+      "bytes": 3861,
+      "sha256": "07f207e18510b52baefe19852fcd04062904e0ac0f3598c2383eb02d1d3da5ad",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/noomo-work-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/noomo-work-desktop.png",
+      "sourceSha256": "89efa40bbbf98601e8177a816625a90759621ac9413c6f6e6734fcdee79a695b",
+      "bytes": 14648,
+      "sha256": "e850e2f3f9af602744eefdbf5a979fa149689b0bcf9d69a10d345d8630b2df59",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/noomo-work-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/noomo-work-mobile.png",
+      "sourceSha256": "71d6562d1fc67b4ae6c2c5bfc0deac1e900416f8085b8c37c6484faab9daea0c",
+      "bytes": 7011,
+      "sha256": "4a9b8ed7c637d2c3e45da568782bc4164a2704499ae9afcb0bf1edd5f9823bf8",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/pear-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/pear-desktop.png",
+      "sourceSha256": "9e7a7137fe0a9bb088e1835bcfccbd24ba67e9b10e770300f568bc9d090d0ad8",
+      "bytes": 78571,
+      "sha256": "1fcbe5d013c348fec20ba9ab0fdf47843121964d82bb9f9d1d11c8456ef58e2b",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/pear-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/pear-mobile.png",
+      "sourceSha256": "fb817050bcb27928a5f18b5b4aff191ba287878a7891e3ccc2e5e11b4abd32c7",
+      "bytes": 36313,
+      "sha256": "3a05ae2ce49641a9d5411995a1bdddf2203c16d3a0f0d6645ec3f47c20fac829",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/preface-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/preface-desktop.png",
+      "sourceSha256": "abfb3427ca648e6b02cd00c6011ef3d749a569c19c05e25e36cd5e6971bc0c37",
+      "bytes": 100213,
+      "sha256": "1bee58987fdf82a10dde92df87a887dd575ea2c8f1e6d80f755e1bac6d80b93c",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/preface-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/preface-mobile.png",
+      "sourceSha256": "19c4ca1b6eb3280e72f6d4823b5f792ca6362fa5ba937bef8cb8487dec6ba6d6",
+      "bytes": 45313,
+      "sha256": "a64b14696dfc3034c196cc8ffa00deba57a2d8a659b97f1296e5f4a638925d7c",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/threejs-catalog-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/threejs-catalog-desktop.png",
+      "sourceSha256": "cdaef1eb011a8b6dde5e01889f37eccf6bacfc9fd503e11a3473503fbb24e4a2",
+      "bytes": 149525,
+      "sha256": "e27528142dfef68cb77cf733786e2fd57442cff63b76bcec9842973a220806c5",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/threejs-catalog-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/threejs-catalog-mobile.png",
+      "sourceSha256": "a60245239bb6f063ac6c480e0cb3b7b88724436820f37d3de75e1266151664c2",
+      "bytes": 50134,
+      "sha256": "8fa086032908eda95c58e0a0a84332068a75f0d6d26923bc41bce1f8f663281d",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/vercel-product-tour-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/vercel-product-tour-desktop.png",
+      "sourceSha256": "4d874ff5e5495f703904e09dc093b2bba97f4dbcf7a50768a46c65a68399de8d",
+      "bytes": 20656,
+      "sha256": "def7b8209faaf281cd0a9d36563b4eba078d17633645e441bbe162a691588fb3",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/vercel-product-tour-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/vercel-product-tour-mobile.png",
+      "sourceSha256": "c3e866cc13b3ee46ccad6b3fe08fc5946792c76b0dc715122a23e2c0f666db86",
+      "bytes": 22470,
+      "sha256": "29a38c5e5fd1df5f9e339f524ee6860727c1dbd767daf9b33eb4e63866d4f44f",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/vercel-tour-article-desktop.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/vercel-tour-article-desktop.png",
+      "sourceSha256": "61a1cc980336f68b67a279232703f88e4aa3e060828509c1a84c8a7148c4ecf6",
+      "bytes": 114541,
+      "sha256": "2e061110b43f8939ef5f8532d60271c54630dd119d79f1d91858a09011e8364e",
+      "width": 1440,
+      "height": 900,
+      "format": "jpeg"
+    },
+    {
+      "path": "screenshots/r56/vercel-tour-article-mobile.jpg",
+      "sourcePath": "/tmp/r56-reference-screenshots/vercel-tour-article-mobile.png",
+      "sourceSha256": "a5fdb60a7fa3b1debf107660f64ec3cdda3457a4be986a8ff1ce175bc583fce5",
+      "bytes": 73394,
+      "sha256": "80a9ba8d45754ad82b0cd5238ba31cd726a0d3339f5477520cdac17b76018501",
+      "width": 390,
+      "height": 844,
+      "format": "jpeg"
+    }
+  ]
+}

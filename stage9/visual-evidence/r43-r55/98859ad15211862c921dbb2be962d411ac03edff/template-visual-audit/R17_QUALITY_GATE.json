@@ -1,0 +1,239 @@
+{
+  "schema": "motion-studio-r17-quality-gate-v1",
+  "automatedGate": "PASS",
+  "visualEvidence": "Eight complete templates, desktop/mobile, opening/middle/ending captures",
+  "photoCoverage": "39/39",
+  "uniquePhotoSourceCount": 39,
+  "geometryAndImageEvidence": [
+    {
+      "template": "editorial",
+      "viewport": "desktop",
+      "chapters": 4,
+      "loadedPhotos": 4,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "5d8e7bf92994ac38",
+        "89588ce875584e74",
+        "d858f95335c8d636"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "editorial",
+      "viewport": "mobile",
+      "chapters": 4,
+      "loadedPhotos": 4,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "b36c96963397c1a3",
+        "3047df2e66ad99ac",
+        "0ad8252e7ffee8a1"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "product-3d",
+      "viewport": "desktop",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "af1d67b7c19d535d",
+        "7c02e9b756098c18",
+        "3c1b4427e5cdca29"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "product-3d",
+      "viewport": "mobile",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "28e35498b901fd68",
+        "f1b2964b8e87308b",
+        "26639a6816b6351b"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "cinematic",
+      "viewport": "desktop",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "6631a9e285d4cef9",
+        "4d5aeb8c6a895e51",
+        "16d93690cdeb3ff3"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "cinematic",
+      "viewport": "mobile",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "39112b345631b644",
+        "9cbec2f270ecfb91",
+        "5fa78b638d98f627"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "architecture",
+      "viewport": "desktop",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "27ab7704c6d2fca3",
+        "865ee77acd49c119",
+        "4b3f26df5b089c0f"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "architecture",
+      "viewport": "mobile",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "c32c78c1e0127c45",
+        "c458381548ff6b40",
+        "76e1fca413e78362"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "agency",
+      "viewport": "desktop",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "2934e10c624e3020",
+        "0ec16b8de05c421f",
+        "c26a7fb707441de9"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "agency",
+      "viewport": "mobile",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "d4afc0406f709559",
+        "440f7c4517141dd6",
+        "39c6b103f8074c3e"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "fashion",
+      "viewport": "desktop",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "0f8115ca99d15366",
+        "961bbdabbb1aed72",
+        "2514589ba6ed82b8"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "fashion",
+      "viewport": "mobile",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "5ec057a3a3db091c",
+        "397ef898df78d92c",
+        "6bef59a594889102"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "gallery",
+      "viewport": "desktop",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "9fb479a2e6e475e7",
+        "71434ddb6c3d8e2d",
+        "3ff458278fe23301"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "gallery",
+      "viewport": "mobile",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "da6873f5bede3180",
+        "9f298a3063891d02",
+        "caabba2791311239"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "saas",
+      "viewport": "desktop",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "d7c493c8d37ef551",
+        "45b672afa6a7aa73",
+        "707b5c9ecbe4591c"
+      ],
+      "commercialRightsApproved": false
+    },
+    {
+      "template": "saas",
+      "viewport": "mobile",
+      "chapters": 5,
+      "loadedPhotos": 5,
+      "fallbacks": 0,
+      "horizontalOverflowPx": 0,
+      "captureHashes": [
+        "ef069a30171fcd48",
+        "7d45820530ff28d2",
+        "6b1b492670af9029"
+      ],
+      "commercialRightsApproved": false
+    }
+  ],
+  "blockingErrors": [],
+  "humanVisualArtDirection": "HOLD",
+  "nativeMobileGpuPerformance": "HOLD",
+  "commercialImageRights": "HOLD",
+  "productionRelease": "HOLD",
+  "limitations": "Browser automation confirms structural and media evidence, not reference-grade design quality, legal clearance or native-device frame rates."
+}

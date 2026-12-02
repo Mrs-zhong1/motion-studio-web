@@ -11,6 +11,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import subprocess
 import threading
 
 from playwright.sync_api import sync_playwright
@@ -30,8 +31,32 @@ def run_audit():
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     issues = []
-    result = {"source": EDITOR.name, "screenshots_saved_in_runner": str(SCREENSHOTS),
-              "templates": [], "browser": "chromium", "status": "running"}
+    candidate_sha = os.environ.get("MOTION_CANDIDATE_SHA", "").strip()
+    candidate_sha_source = "MOTION_CANDIDATE_SHA"
+    if not candidate_sha:
+        try:
+            candidate_sha = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+            ).strip()
+            candidate_sha_source = "git rev-parse HEAD"
+        except Exception:
+            candidate_sha = ""
+            candidate_sha_source = "unavailable"
+    if len(candidate_sha) != 40 or any(ch not in "0123456789abcdef" for ch in candidate_sha.lower()):
+        issues.append("Exact 40-character candidate SHA is required for screenshot evidence")
+    result = {
+        "candidateSha": candidate_sha,
+        "candidateShaSource": candidate_sha_source,
+        "viewports": [
+            {"name": "desktop", "width": 1440, "height": 900},
+            {"name": "mobile", "width": 390, "height": 844},
+        ],
+        "source": EDITOR.name,
+        "screenshots_saved_in_runner": str(SCREENSHOTS),
+        "templates": [],
+        "browser": "chromium",
+        "status": "running",
+    }
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
@@ -180,7 +205,8 @@ def run_audit():
                 frame.locator("section.section").first.wait_for(timeout=30000)
                 assert page.locator("#previewHeroTitle").inner_text().strip()
                 assert page.locator("#previewUse").is_visible()
-                assert page.locator("#previewUsePanel").is_hidden()  # R41 default full-width preview
+                assert page.locator("#previewUsePanel").is_visible()  # R44 relocates the primary action into the single canvas
+                assert page.locator("#previewUsePanel").evaluate("el=>el.parentElement.id==='previewDevice'")
                 assert page.locator(".preview-product-layout").is_visible()
                 if template_id in ("editorial", "product-3d"):
                     assert frame.locator(".section.designed-hero").count()==1
@@ -278,10 +304,12 @@ def run_audit():
                     (SCREENSHOTS / f"{template_id}-immersive-{device}.png").write_bytes(immersive_shot)
                     geometry["immersivePngSHA256"] = hashlib.sha256(immersive_shot).hexdigest()[:16]
                     immersive.click()
-                    assert page.locator(".preview-product-info").is_visible()
+                    assert page.locator("#templatePreview").evaluate("el=>el.classList.contains('r41-info-open')")
+                    assert page.locator(".preview-product-info").is_hidden()
                     assert abs(page.locator("#previewDevice").evaluate(
                         "el => el.getBoundingClientRect().width") - stage_width) < 4
                     immersive.click()
+                    assert not page.locator("#templatePreview").evaluate("el=>el.classList.contains('r41-info-open')")
                     assert page.locator(".preview-product-info").is_hidden()
                     # R4: all six newly authored templates must have complete,
                     # nonoverlapping image/renderer zones in every chapter.

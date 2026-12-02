@@ -1,0 +1,591 @@
+{
+  "schema": "motion-studio-exact-sha-template-visual-evidence-v1",
+  "candidateSha": "cde9ff3798bcf21a5f855ea7f48605f1c8002156",
+  "candidateShaSource": "GitHub Actions github.sha at checkout",
+  "capturedAtUtc": "2026-12-02T02:37:38.861378+00:00",
+  "browser": "Chromium / Playwright headless",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "templateCount": 8,
+  "templateViewportPairs": 16,
+  "screenshotCount": 70,
+  "reportSha256": "0d8222d5263680af0d3ce5ade81065c32c7f94ff70bb1ce267c71cb9824ef07e",
+  "qualityGateSha256": "e9ec2c73322495773c0e391874b2f999cdc01ab3db78088fef41f3a303896757",
+  "status": "PASS_AUTOMATED_RENDERING_ONLY",
+  "humanVisualApproval": false,
+  "commercialMediaRightsApproved": false,
+  "productionEligible": false,
+  "scope": "Editor preview/immersive visual audit; Agency/SaaS standalone export evidence is separately recorded under R50.",
+  "screenshots": [
+    {
+      "file": "agency-chapter3-desktop.png",
+      "template": "agency",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 433825,
+      "sha256": "0ec16b8de05c421f20e649a2e9aeb2f66e2f7e7be1ca2383a1844af262db9744"
+    },
+    {
+      "file": "agency-chapter3-mobile.png",
+      "template": "agency",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 152993,
+      "sha256": "b1a61e141e69dbfe1f6060274aecd418bb5228524c623674a37c862cb0d6b583"
+    },
+    {
+      "file": "agency-desktop.png",
+      "template": "agency",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 279327,
+      "sha256": "2200118705df54388559b464428ec73d3b761f9077be9dad091498df5d73c41b"
+    },
+    {
+      "file": "agency-ending-desktop.png",
+      "template": "agency",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 46135,
+      "sha256": "c26a7fb707441de93424040b23e228b3abafcf95ca7dbf46723d34e1268057df"
+    },
+    {
+      "file": "agency-ending-mobile.png",
+      "template": "agency",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 14816,
+      "sha256": "39c6b103f8074c3ef3b5390f10eb3a56fac8ef46d62fd451768d40775185c16e"
+    },
+    {
+      "file": "agency-immersive-desktop.png",
+      "template": "agency",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 293884,
+      "sha256": "524b1b292b827d830a247687ffc30afd85cb83d3dae18c41843b58fc41026a66"
+    },
+    {
+      "file": "agency-immersive-mobile.png",
+      "template": "agency",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 153962,
+      "sha256": "e367afb1ecf9438e1dcd216184ac5ec43e493891cfdbaa6cf9ca36c9bb61a7be"
+    },
+    {
+      "file": "agency-mobile.png",
+      "template": "agency",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 152910,
+      "sha256": "d4afc0406f709559d9079e1ade12546186f18f6efeab6143da720820f79c7d3f"
+    },
+    {
+      "file": "architecture-chapter3-desktop.png",
+      "template": "architecture",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 321394,
+      "sha256": "865ee77acd49c119e04960f5546a2173a71369f0dbdd74ddd132d64c789254db"
+    },
+    {
+      "file": "architecture-chapter3-mobile.png",
+      "template": "architecture",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 105922,
+      "sha256": "c458381548ff6b403d3e1b8f1fc5351ffd4173628c3ac67092784148865d4cb2"
+    },
+    {
+      "file": "architecture-desktop.png",
+      "template": "architecture",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 184674,
+      "sha256": "27ab7704c6d2fca39fb85865950bd9a5321f10e1bd04e510da91b83538f7ed46"
+    },
+    {
+      "file": "architecture-ending-desktop.png",
+      "template": "architecture",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 48632,
+      "sha256": "4b3f26df5b089c0fb727c22e7a34ce48c043425b81373de30de00f69a0dc5672"
+    },
+    {
+      "file": "architecture-ending-mobile.png",
+      "template": "architecture",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 12682,
+      "sha256": "76e1fca413e7836262c2fa3ad3788ba70286b5193ddbb723361db061a8078184"
+    },
+    {
+      "file": "architecture-immersive-desktop.png",
+      "template": "architecture",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 203414,
+      "sha256": "cdd972c4314a8a9f987f2173893d097cf486dab6183b50d5e8ce89a6d7f9cd84"
+    },
+    {
+      "file": "architecture-immersive-mobile.png",
+      "template": "architecture",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 136629,
+      "sha256": "1811cfc43f2546b975d385be33d55bd79012a088e5e18df64945f33393f69a0d"
+    },
+    {
+      "file": "architecture-mobile.png",
+      "template": "architecture",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 106221,
+      "sha256": "c32c78c1e0127c4517f52728b19a63caa33a1bc9ab071308526501d4b97f3852"
+    },
+    {
+      "file": "cinematic-chapter3-desktop.png",
+      "template": "cinematic",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 950493,
+      "sha256": "55e4d158096dd5fd8e6c3b51240f2902bb22b4fe81b8985cd190709095f4801d"
+    },
+    {
+      "file": "cinematic-chapter3-mobile.png",
+      "template": "cinematic",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 249006,
+      "sha256": "9cbec2f270ecfb91735d1823d283721652d4a047bbd86add52d320a61cb72190"
+    },
+    {
+      "file": "cinematic-desktop.png",
+      "template": "cinematic",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 1117712,
+      "sha256": "266b9b3c4f9639cace108622127b956b5b445b1027131cfc7aee3a7a4fbf7769"
+    },
+    {
+      "file": "cinematic-ending-desktop.png",
+      "template": "cinematic",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 1020320,
+      "sha256": "c02fe6c606285aab7d2efb3f8197be1af96e6c9c3cf6849892f5077c2e15166c"
+    },
+    {
+      "file": "cinematic-ending-mobile.png",
+      "template": "cinematic",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 250012,
+      "sha256": "5fa78b638d98f627c96999ff3f6dedb99936dc467eefd901270ee05cd3dea811"
+    },
+    {
+      "file": "cinematic-immersive-desktop.png",
+      "template": "cinematic",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 1136629,
+      "sha256": "cb5339cf6f91dd70a95b2cd57ef84f953d03dae2179915e7a77a22ee4b0defbb"
+    },
+    {
+      "file": "cinematic-immersive-mobile.png",
+      "template": "cinematic",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 286718,
+      "sha256": "acdcaf2da31fef4b98dfea3c4e1aa56ac1a0237c9a0e0a4c2142c8b8a677a4fe"
+    },
+    {
+      "file": "cinematic-mobile.png",
+      "template": "cinematic",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 270943,
+      "sha256": "39112b345631b64434827f98fbc1b9543a7542b9a141a1b9a67b7e10ec1ed438"
+    },
+    {
+      "file": "cinematic-preview-desktop.png",
+      "template": "cinematic",
+      "device": "desktop",
+      "captureType": "preview-dialog",
+      "bytes": 1136629,
+      "sha256": "cb5339cf6f91dd70a95b2cd57ef84f953d03dae2179915e7a77a22ee4b0defbb"
+    },
+    {
+      "file": "cinematic-preview-mobile.png",
+      "template": "cinematic",
+      "device": "mobile",
+      "captureType": "preview-dialog",
+      "bytes": 286718,
+      "sha256": "acdcaf2da31fef4b98dfea3c4e1aa56ac1a0237c9a0e0a4c2142c8b8a677a4fe"
+    },
+    {
+      "file": "editorial-chapter3-desktop.png",
+      "template": "editorial",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 357838,
+      "sha256": "89588ce875584e749f36cee3b1592936205bbad7cab5b39da1c47f1b231c9b42"
+    },
+    {
+      "file": "editorial-chapter3-mobile.png",
+      "template": "editorial",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 131115,
+      "sha256": "3047df2e66ad99ac158cda24e3f3df1dc2ec269e1fec82ba23eaa8ad77632c4d"
+    },
+    {
+      "file": "editorial-desktop.png",
+      "template": "editorial",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 324568,
+      "sha256": "5d8e7bf92994ac38a72388329a719bae8a9769b02d96ea7dd281f8c912770d80"
+    },
+    {
+      "file": "editorial-ending-desktop.png",
+      "template": "editorial",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 366072,
+      "sha256": "d858f95335c8d6362cbcd287dc0ba8243b52e796c4ca291e58065274dd711195"
+    },
+    {
+      "file": "editorial-ending-mobile.png",
+      "template": "editorial",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 124021,
+      "sha256": "0ad8252e7ffee8a1d72c25e0debe4cfc96523043fb903983aa01d8e72d499a06"
+    },
+    {
+      "file": "editorial-immersive-desktop.png",
+      "template": "editorial",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 339327,
+      "sha256": "44158e5f8ff6dadace4ef22debe32f6bb5d8a923969f92aabca31052ccecbe38"
+    },
+    {
+      "file": "editorial-immersive-mobile.png",
+      "template": "editorial",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 160023,
+      "sha256": "b4ac774d5d4d800277feefaef210f3d8e7364ad678d71275ab327005973cb509"
+    },
+    {
+      "file": "editorial-mobile.png",
+      "template": "editorial",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 150316,
+      "sha256": "b36c96963397c1a31d154d1176b9cb3d76df50674f83b7cc5adf2873fb8f18d0"
+    },
+    {
+      "file": "editorial-preview-desktop.png",
+      "template": "editorial",
+      "device": "desktop",
+      "captureType": "preview-dialog",
+      "bytes": 339327,
+      "sha256": "44158e5f8ff6dadace4ef22debe32f6bb5d8a923969f92aabca31052ccecbe38"
+    },
+    {
+      "file": "editorial-preview-mobile.png",
+      "template": "editorial",
+      "device": "mobile",
+      "captureType": "preview-dialog",
+      "bytes": 160023,
+      "sha256": "b4ac774d5d4d800277feefaef210f3d8e7364ad678d71275ab327005973cb509"
+    },
+    {
+      "file": "fashion-chapter3-desktop.png",
+      "template": "fashion",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 298941,
+      "sha256": "961bbdabbb1aed72c7cfe0a9045c3b2c3dbcac09df9f6884e1806602a4d61245"
+    },
+    {
+      "file": "fashion-chapter3-mobile.png",
+      "template": "fashion",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 142375,
+      "sha256": "397ef898df78d92cdd840115095c1f4ac9b542f369a32002068f3aecdf787a3f"
+    },
+    {
+      "file": "fashion-desktop.png",
+      "template": "fashion",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 143250,
+      "sha256": "0f8115ca99d153664e3ff09f6c910cef1f0cdfe7ee4f9b9f579ee65d6078de98"
+    },
+    {
+      "file": "fashion-ending-desktop.png",
+      "template": "fashion",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 42819,
+      "sha256": "2514589ba6ed82b88a80c7b2687a6c7025b3cb5198fe7455e27b2205a22eea0d"
+    },
+    {
+      "file": "fashion-ending-mobile.png",
+      "template": "fashion",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 15805,
+      "sha256": "6bef59a5948891024737299f5a3811f77b41797d31a9d3924aa4d620ef49677e"
+    },
+    {
+      "file": "fashion-immersive-desktop.png",
+      "template": "fashion",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 177772,
+      "sha256": "12ebaa3931f19550ad5bb484eb9c42a4d684842b9a2750999fd722d67aee1abf"
+    },
+    {
+      "file": "fashion-immersive-mobile.png",
+      "template": "fashion",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 158673,
+      "sha256": "d55f0c8f7fb38ec68972fead7bf7a395ca14185c7ed4d9ea91301c87d89845d8"
+    },
+    {
+      "file": "fashion-mobile.png",
+      "template": "fashion",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 142609,
+      "sha256": "5ec057a3a3db091c3eb3fb51249a1c8e36a19bd24a8d649545940d484781e597"
+    },
+    {
+      "file": "gallery-chapter3-desktop.png",
+      "template": "gallery",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 196031,
+      "sha256": "6ef8c66200d73cb6f88949e236f0a73afa97778b83ded245683145cd0613daca"
+    },
+    {
+      "file": "gallery-chapter3-mobile.png",
+      "template": "gallery",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 140713,
+      "sha256": "9f298a3063891d024275571a57074528925ac6139a8c63932e07a5d8fc9ffc12"
+    },
+    {
+      "file": "gallery-desktop.png",
+      "template": "gallery",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 77173,
+      "sha256": "9fb479a2e6e475e7dd4fdea2d0648a8ddbb8de5a71a2cfe186dd0bfc4bda0a3a"
+    },
+    {
+      "file": "gallery-ending-desktop.png",
+      "template": "gallery",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 47162,
+      "sha256": "3ff458278fe23301f9525ebcb3edd56506a4899653ca7de60c83c61f2f67018c"
+    },
+    {
+      "file": "gallery-ending-mobile.png",
+      "template": "gallery",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 15875,
+      "sha256": "caabba279131123950d6b4e7cb231ff6dcf1e45507230cd3b75217904a1c4c4d"
+    },
+    {
+      "file": "gallery-immersive-desktop.png",
+      "template": "gallery",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 104335,
+      "sha256": "7093c77a527e6270d13a0256b1e3cc83e7a511fa0c884c7203b657f7e85147f4"
+    },
+    {
+      "file": "gallery-immersive-mobile.png",
+      "template": "gallery",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 157522,
+      "sha256": "ffd6222e1fe74c0be9322b8e07fe06e8bdfcea098d12a59cc95641dfe162769a"
+    },
+    {
+      "file": "gallery-mobile.png",
+      "template": "gallery",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 140601,
+      "sha256": "da6873f5bede3180961d66ca996d86d35a34405f8b201f9433eef8b60c829755"
+    },
+    {
+      "file": "product-3d-chapter3-desktop.png",
+      "template": "product-3d",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 754755,
+      "sha256": "7c02e9b756098c1898de7127488e1a764c7d0ee759bb0d61e65ec86d2d2415de"
+    },
+    {
+      "file": "product-3d-chapter3-mobile.png",
+      "template": "product-3d",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 245054,
+      "sha256": "f1b2964b8e87308b4214410fc4da79000bccb2384551856f9605ad1b063d3641"
+    },
+    {
+      "file": "product-3d-desktop.png",
+      "template": "product-3d",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 351313,
+      "sha256": "af1d67b7c19d535d2775b69902275f4e32c9fe17443b4c5ea9bcb454655645da"
+    },
+    {
+      "file": "product-3d-ending-desktop.png",
+      "template": "product-3d",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 448756,
+      "sha256": "3c1b4427e5cdca29dd1dd1930e8f01a8e1dea7f914cd20f0b8ce98c28be22ebb"
+    },
+    {
+      "file": "product-3d-ending-mobile.png",
+      "template": "product-3d",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 82411,
+      "sha256": "26639a6816b6351b864e1a52a0efc4b251e1d592ad9492ca7a2eabd447394943"
+    },
+    {
+      "file": "product-3d-immersive-desktop.png",
+      "template": "product-3d",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 371333,
+      "sha256": "db6a01ac3d1819ca2eab31070e3c062b8ff1af82cc19a0b6dab3bfb9f52367c6"
+    },
+    {
+      "file": "product-3d-immersive-mobile.png",
+      "template": "product-3d",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 230745,
+      "sha256": "d8fda42cf984d60ae6f2428578cb6fcba7888162f8f1dbeb2c8493cfa9fa099a"
+    },
+    {
+      "file": "product-3d-mobile.png",
+      "template": "product-3d",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 226986,
+      "sha256": "28e35498b901fd687af26229c8a5614c54858ade7602e0628d1c978770fb12ca"
+    },
+    {
+      "file": "product-3d-preview-desktop.png",
+      "template": "product-3d",
+      "device": "desktop",
+      "captureType": "preview-dialog",
+      "bytes": 371333,
+      "sha256": "db6a01ac3d1819ca2eab31070e3c062b8ff1af82cc19a0b6dab3bfb9f52367c6"
+    },
+    {
+      "file": "product-3d-preview-mobile.png",
+      "template": "product-3d",
+      "device": "mobile",
+      "captureType": "preview-dialog",
+      "bytes": 230745,
+      "sha256": "d8fda42cf984d60ae6f2428578cb6fcba7888162f8f1dbeb2c8493cfa9fa099a"
+    },
+    {
+      "file": "saas-chapter3-desktop.png",
+      "template": "saas",
+      "device": "desktop",
+      "captureType": "chapter-3",
+      "bytes": 291028,
+      "sha256": "a49af94bcd4551838a06bad940e39966365d6bc0b5b07dd6dc4e29ca2c604d8a"
+    },
+    {
+      "file": "saas-chapter3-mobile.png",
+      "template": "saas",
+      "device": "mobile",
+      "captureType": "chapter-3",
+      "bytes": 86751,
+      "sha256": "c27695f71884a83ca7f6ae7ad6d2e89c1146a2a91808ef8bd20eb7e8c1c05c3b"
+    },
+    {
+      "file": "saas-desktop.png",
+      "template": "saas",
+      "device": "desktop",
+      "captureType": "first-section",
+      "bytes": 270643,
+      "sha256": "5b45b27137faa1056e07b79b10e3346320fc4c71ca55fbdef3605b514fa2130d"
+    },
+    {
+      "file": "saas-ending-desktop.png",
+      "template": "saas",
+      "device": "desktop",
+      "captureType": "designed-ending",
+      "bytes": 59844,
+      "sha256": "707b5c9ecbe4591cc435fbb240eae3212e3303e645429cc6ac7fb0116626c5e3"
+    },
+    {
+      "file": "saas-ending-mobile.png",
+      "template": "saas",
+      "device": "mobile",
+      "captureType": "designed-ending",
+      "bytes": 15047,
+      "sha256": "6b1b492670af9029b6777e19ecc3d98fca66a31d9a6d997509d9cf468027feb5"
+    },
+    {
+      "file": "saas-immersive-desktop.png",
+      "template": "saas",
+      "device": "desktop",
+      "captureType": "immersive-preview",
+      "bytes": 195429,
+      "sha256": "d5c08e7cfa0e504778f4d1213cb7c3edc12d7d84893954c330105aaec30b0f8d"
+    },
+    {
+      "file": "saas-immersive-mobile.png",
+      "template": "saas",
+      "device": "mobile",
+      "captureType": "immersive-preview",
+      "bytes": 120325,
+      "sha256": "66621d81271e2a1517dc1077a962458734a7a11b3a4c2c52b12c5a2446bd4e70"
+    },
+    {
+      "file": "saas-mobile.png",
+      "template": "saas",
+      "device": "mobile",
+      "captureType": "first-section",
+      "bytes": 87215,
+      "sha256": "ef069a30171fcd48144d0031a6a32203f1e7782451a079d364b842eb2e4abef4"
+    }
+  ]
+}
