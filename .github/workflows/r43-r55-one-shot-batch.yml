@@ -8,6 +8,7 @@ on:
       - '.github/workflows/r43-r55-one-shot-batch.yml'
       - 'stage9/Motion-Studio-Unified-Editor.html'
       - 'stage9/build-offline.mjs'
+      - 'stage9/ai-chapter-assets.mjs'
       - 'stage9/r43-immersive-template-pilots.mjs'
       - 'stage9/r44-single-canvas-preview.mjs'
       - 'stage9/r45-scene-composition.mjs'
@@ -15,6 +16,7 @@ on:
       - 'stage9/tests/**'
       - 'release/generate_r53_original_assets.py'
       - 'release/validate_r53_production_assets.py'
+      - 'release/audit_r53_export_references.py'
       - 'release/create_r53_review_contact_sheet.py'
       - 'release/validate_r52_photo_rights.py'
       - 'release/create_r52_review_contact_sheet.py'
@@ -33,6 +35,7 @@ on:
       - '.github/workflows/r43-r55-one-shot-batch.yml'
       - 'stage9/Motion-Studio-Unified-Editor.html'
       - 'stage9/build-offline.mjs'
+      - 'stage9/ai-chapter-assets.mjs'
       - 'stage9/r43-immersive-template-pilots.mjs'
       - 'stage9/r44-single-canvas-preview.mjs'
       - 'stage9/r45-scene-composition.mjs'
@@ -40,6 +43,7 @@ on:
       - 'stage9/tests/**'
       - 'release/generate_r53_original_assets.py'
       - 'release/validate_r53_production_assets.py'
+      - 'release/audit_r53_export_references.py'
       - 'release/create_r53_review_contact_sheet.py'
       - 'release/validate_r52_photo_rights.py'
       - 'release/create_r52_review_contact_sheet.py'
@@ -192,6 +196,8 @@ jobs:
       - name: Build the standalone web editor and verify offline Three.js bundle
         id: build_editor
         working-directory: stage9
+        env:
+          MOTION_R53_REVIEW_ASSETS: '1'
         run: |
           npm run build
           python tests/check_build.py
@@ -221,6 +227,13 @@ jobs:
           R50_COMMIT_SHA="$(git rev-parse HEAD)" python tests/test_r50_html_browser_acceptance.py
           mkdir -p ../batch-report
           cp R50_HTML_BROWSER_ACCEPTANCE.json ../batch-report/R50_HTML_BROWSER_ACCEPTANCE.json
+      - name: R53 exact-SHA standalone export and rendered-page reference audit (33 originals)
+        id: r53_page_audit
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' && steps.r53_generate.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          mkdir -p batch-report
+          MOTION_CANDIDATE_SHA="$(git rev-parse HEAD)" python release/audit_r53_export_references.py --report batch-report/R53_EXPORT_REFERENCE_AUDIT.json
       - name: R52 itemized rights evidence report (never auto-approve)
         id: r52_validate
         if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
@@ -239,7 +252,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p batch-report
-          MOTION_CANDIDATE_SHA="$(git rev-parse HEAD)" python release/validate_r53_production_assets.py --report batch-report/R53_33_ASSET_REPORT.json
+          MOTION_CANDIDATE_SHA="$(git rev-parse HEAD)" python release/validate_r53_production_assets.py --export-audit batch-report/R53_EXPORT_REFERENCE_AUDIT.json --report batch-report/R53_33_ASSET_REPORT.json
       - name: Generate R53 hash-verified review contact sheet (no approval)
         id: r53_contact_sheet
         if: ${{ !cancelled() && steps.r53_validate.outcome == 'success' }}
@@ -349,14 +362,15 @@ jobs:
           r56=read_report('/tmp/r56-reference-screenshots/R56_REFERENCE_SCREENSHOTS.json')
           r52=read_report('batch-report/R52_PHOTO_RIGHTS_REPORT.json')
           r53=read_report('batch-report/R53_33_ASSET_REPORT.json')
+          r53page=read_report('batch-report/R53_EXPORT_REFERENCE_AUDIT.json')
           r48=read_report('batch-report/R48_CANDIDATE_GATE.json')
-          stage_shas={'R50':r50.get('commitSha'),'R56':r56.get('candidateSha'),'R52':r52.get('candidateSha'),'R53':r53.get('candidateSha'),'R48':r48.get('candidateSha')}
+          stage_shas={'R50':r50.get('commitSha'),'R56':r56.get('candidateSha'),'R52':r52.get('candidateSha'),'R53':r53.get('candidateSha'),'R53_page_audit':r53page.get('candidateSha'),'R48':r48.get('candidateSha')}
           for browser in ('chromium','firefox','webkit'):
             for prefix in ('R47','E2E'):
               doc=read_report(f'batch-report/{prefix}_{browser}.json')
               stage_shas[f'{prefix}_{browser}']=doc.get('candidateSha')
           sha_mismatches={name:value for name,value in stage_shas.items() if value and value!=tested_sha}
-          technical=['r53_generate','r53_commit_assets','build_editor','design_contracts','r50_browser','r52_unit','r52_discovery_unit','r52_discover','r52_fetch','r52_validate','r52_contact_sheet','r53_validate','r53_contact_sheet','r47_chromium','e2e_chromium','r48_candidate','r47_firefox','e2e_firefox','r47_webkit','e2e_webkit']
+          technical=['r53_generate','r53_commit_assets','build_editor','design_contracts','r50_browser','r53_page_audit','r52_unit','r52_discovery_unit','r52_discover','r52_fetch','r52_validate','r52_contact_sheet','r53_validate','r53_contact_sheet','r47_chromium','e2e_chromium','r48_candidate','r47_firefox','e2e_firefox','r47_webkit','e2e_webkit']
           failed=[name for name in technical if steps.get(name,{}).get('outcome') not in ('success','skipped')]
           if sha_mismatches: failed.append('exact_sha_mismatch')
           report={
