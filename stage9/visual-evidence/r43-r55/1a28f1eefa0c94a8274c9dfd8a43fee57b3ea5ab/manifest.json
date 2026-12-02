@@ -1,0 +1,113 @@
+{
+  "schema": "motion-studio-r43-r55-evidence-v1",
+  "testedSha": "1a28f1eefa0c94a8274c9dfd8a43fee57b3ea5ab",
+  "summary": {
+    "testedSha": "1a28f1eefa0c94a8274c9dfd8a43fee57b3ea5ab",
+    "overall": "HOLD",
+    "R50": "NOT_AVAILABLE",
+    "R56": "NOT_AVAILABLE",
+    "R52": {
+      "status": "HOLD",
+      "accepted": 0,
+      "expected": 15
+    },
+    "R53": {
+      "status": "NOT_AVAILABLE",
+      "accepted": 0,
+      "expected": 33,
+      "referenced": 0,
+      "unreferenced": 0,
+      "fileIntegrity": {
+        "status": "NOT_AVAILABLE",
+        "passed": 0,
+        "failed": 0,
+        "expected": 33
+      }
+    },
+    "R47": {
+      "chromium": "NOT_AVAILABLE",
+      "firefox": "NOT_AVAILABLE",
+      "webkit": "NOT_AVAILABLE"
+    },
+    "E2E": {
+      "chromium": "NOT_AVAILABLE",
+      "firefox": "NOT_AVAILABLE",
+      "webkit": "NOT_AVAILABLE"
+    },
+    "R48": "HOLD",
+    "R54": "HOLD_REAL_DEVICE_REQUIRED",
+    "R55": "HOLD_DEPLOYMENT_NOT_AUTHORIZED",
+    "humanVisualApproval": false,
+    "rightsApproval": false,
+    "productionEligible": false,
+    "missingEvidenceFiles": [
+      "/tmp/r56-reference-screenshots/R56_REFERENCE_SCREENSHOTS.json",
+      "batch-report/E2E_chromium.json",
+      "batch-report/E2E_firefox.json",
+      "batch-report/E2E_webkit.json",
+      "batch-report/R47_chromium.json",
+      "batch-report/R47_firefox.json",
+      "batch-report/R47_webkit.json",
+      "batch-report/R53_33_ASSET_REPORT.json",
+      "batch-report/R53_REVIEW_CONTACT_SHEET.png",
+      "stage9/R50_HTML_BROWSER_ACCEPTANCE.json"
+    ]
+  },
+  "files": [
+    {
+      "path": "reports/HUMAN_ACTION_REQUIRED.md",
+      "bytes": 610,
+      "sha256": "9baef463bbc86b531e0581987ad253f34c48c2d12d1ef27b3a069e17a392d73b"
+    },
+    {
+      "path": "reports/R43-R55_ONE_SHOT_RESULT.json",
+      "bytes": 2758,
+      "sha256": "537c41e81df43b7dd01842b10d987ebab6e99dfbc6a467c10a3697c9ba27b9cb"
+    },
+    {
+      "path": "reports/R48_CANDIDATE_GATE.json",
+      "bytes": 143,
+      "sha256": "be38b849ae5201031a917c725cb8a2432ab474f9fdd5cfc64346bfd463f6f348"
+    },
+    {
+      "path": "reports/R52_CANDIDATE_EVIDENCE_LEDGER.csv",
+      "bytes": 4805,
+      "sha256": "0e030d1e713d2126db29c434607b1f48ffc6a073a0794f561da87d6316953ba5"
+    },
+    {
+      "path": "reports/R52_DISCOVERY_REPORT.json",
+      "bytes": 1236,
+      "sha256": "384f9a513c3ae6752fd512976e084131f289e3bb51ae7944d16aad64c90f6a7d"
+    },
+    {
+      "path": "reports/R52_DOWNLOAD_REPORT.json",
+      "bytes": 5355,
+      "sha256": "64ff78d06d18792197795fb6fc3ebf748eeb35736a6b600a842c9794ffb18100"
+    },
+    {
+      "path": "reports/R52_PHOTO_RIGHTS_REGISTER.csv",
+      "bytes": 928,
+      "sha256": "cdd2ef386ceb3a8aae9a1224380fca38847c1e62fd7309339205ba5285b06507"
+    },
+    {
+      "path": "reports/R52_PHOTO_RIGHTS_REPORT.json",
+      "bytes": 22603,
+      "sha256": "5020d36b3b62f4b2cb1a49ee7bd77911d83c87a45e5e54674ae20f54d3d500bc"
+    },
+    {
+      "path": "reports/R53_PRODUCTION_ASSET_REGISTER.json",
+      "bytes": 24115,
+      "sha256": "78fe89af1461ff7300538ff197649fde37c4a1a36137fe9ad68716a3e6e4d92e"
+    },
+    {
+      "path": "review-sheets/R52_REVIEW_CONTACT_SHEET.jpg",
+      "sourcePath": "batch-report/R52_REVIEW_CONTACT_SHEET.png",
+      "sourceSha256": "74255cb0312a6ee26581967e9158efde0693594a71dc9a53e93626b350605379",
+      "bytes": 193752,
+      "sha256": "baf6ce223ab45e35a47f24a3f1b42e9de4b121eb6b8f5e1592b61a453df357e3",
+      "width": 1560,
+      "height": 866,
+      "format": "jpeg"
+    }
+  ]
+}
