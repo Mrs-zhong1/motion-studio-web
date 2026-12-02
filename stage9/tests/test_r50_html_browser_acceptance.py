@@ -115,6 +115,8 @@ try:
 
             r53_register = json.loads(R53_REGISTER.read_text(encoding="utf-8"))
             r53_candidates = [row for row in r53_register.get("assets", []) if row.get("template") == template]
+            build_manifest = json.loads((ROOT / "BUILD_MANIFEST.json").read_text(encoding="utf-8"))
+            r53_review_mode = bool(build_manifest.get("photoBundle", {}).get("agency", {}).get("r53ReviewOverlay", {}).get("enabled"))
             r53_referenced = []
             for row in r53_candidates:
                 slot_id = row.get("slotId", row["file"])
@@ -122,18 +124,23 @@ try:
                 sha_marker = f'data-r53-review-sha256="{row.get("sha256", "")}"'
                 if slot_marker in html and sha_marker in html:
                     r53_referenced.append(slot_id)
-            assert len(r53_referenced) == len(r53_candidates), (
-                "R53 review-only originals must be attached to real Agency/SaaS export sections",
-                r53_candidates, r53_referenced
-            )
+            if r53_review_mode:
+                assert len(r53_referenced) == len(r53_candidates), (
+                    "R53 review-only originals must be attached to real Agency/SaaS export sections",
+                    r53_candidates, r53_referenced
+                )
+            else:
+                assert not r53_referenced, "default editor build must not include unapproved R53 review-only assets"
             template_result = {"exportBytes": len(html), "viewports": {},
                                "editorErrors": editor_errors, "exportErrors": [],
                                "r53CandidatePageReferenceAudit": {
+                                   "reviewModeEnabled": r53_review_mode,
                                    "expectedSlots": len(r53_candidates),
                                    "referencedSlots": r53_referenced,
                                    "unreferencedSlots": [row.get("slotId", row["file"]) for row in r53_candidates
                                                          if row.get("slotId", row["file"]) not in r53_referenced],
-                                   "status": "PASS" if len(r53_referenced) == len(r53_candidates) else "HOLD_REVIEW_ONLY"
+                                   "status": ("PASS" if len(r53_referenced) == len(r53_candidates) else "HOLD_REVIEW_ONLY")
+                                             if r53_review_mode else "NOT_APPLICABLE_DEFAULT_BUILD"
                                }}
             report["templates"][template] = template_result
             for viewport, viewport_width, viewport_height in (("desktop", 1440, 900), ("mobile", 390, 844)):
