@@ -59,7 +59,7 @@ permissions:
   actions: write
   contents: write
 concurrency:
-  group: r43-r55-one-shot-${{ github.event.pull_request.head.ref || github.ref }}
+  group: r43-r55-one-shot-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   cancel-duplicate-push-runs:
@@ -113,7 +113,7 @@ jobs:
           PY
   execute:
     needs: cancel-duplicate-push-runs
-    if: always() && github.event_name != 'push'
+    if: always() && (github.event_name != 'push' || github.ref_name == 'design/r43-immersive-template-system')
     name: Execute R50 → R52 → R53 → R47/R48 and publish one report
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -415,10 +415,10 @@ jobs:
           python release/publish_r43_r55_evidence.py --tested-sha "$TESTED_SHA" --output /tmp/r43-r55-review-evidence
       - name: Persist exact-SHA review evidence to the PR branch
         id: persist_review_evidence
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'design/r43-immersive-template-system'
+        if: always() && ((github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'design/r43-immersive-template-system') || (github.event_name == 'push' && github.ref_name == 'design/r43-immersive-template-system'))
         continue-on-error: true
         env:
-          TARGET_BRANCH: ${{ github.event.pull_request.head.ref }}
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           set -euo pipefail
           test -d /tmp/r43-r55-review-evidence
