@@ -74,10 +74,10 @@ export async function loadAIChapterAssets(root,{required=false,includeR53Review=
       seen.add(slotId);
     }
     if(seen.size!==33)throw new Error('R53 review overlay incomplete: '+seen.size+'/33');
-    audit.r53ReviewOverlay={enabled:true,expected:33,overlaid:seen.size,
+    audit.agency.r53ReviewOverlay={enabled:true,expected:33,overlaid:seen.size,
       humanVisualApproval:false,productionEligible:false,reviewOnly:true};
   }else{
-    audit.r53ReviewOverlay={enabled:false,expected:33,overlaid:0,
+    audit.agency.r53ReviewOverlay={enabled:false,expected:33,overlaid:0,
       humanVisualApproval:false,productionEligible:false,reviewOnly:true};
   }
   return {data:bundles,audit};
