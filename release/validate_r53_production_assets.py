@@ -172,7 +172,7 @@ def main():
  page_reference_audit=audit_page_references(rows,a.export_audit,os.environ.get("MOTION_CANDIDATE_SHA"))
  asset_integrity=audit_asset_integrity(rows,a.asset_root,page_reference_audit)
  for item in page_reference_audit["items"]:
-  if not item["referencedByLiveExportManifest"]:
+  if not item["referencedByStandaloneExport"]:
    errors.append(f"{item.get('slotId','')}: candidate is not SHA-matched and rendered in the standalone export; remains review-only")
  expected={(t,c,"procedural") for t,cs in PROCEDURAL.items() for c in cs}|{(t,c,"photography") for t,cs in PHOTOGRAPHY.items() for c in cs}
  if len(rows)!=33: errors.append(f"expected 33 records, found {len(rows)}")

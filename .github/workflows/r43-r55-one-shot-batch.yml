@@ -9,6 +9,8 @@ on:
       - 'stage9/Motion-Studio-Unified-Editor.html'
       - 'stage9/build-offline.mjs'
       - 'stage9/ai-chapter-assets.mjs'
+      - 'stage9/r39-cinematic-timeline.mjs'
+      - 'stage9/r42-editorial-story-spreads.mjs'
       - 'stage9/r43-immersive-template-pilots.mjs'
       - 'stage9/r44-single-canvas-preview.mjs'
       - 'stage9/r45-scene-composition.mjs'
@@ -26,6 +28,7 @@ on:
       - 'release/discover_r52_commons_candidates.py'
       - 'release/tests/test_asset_validation.py'
       - 'release/tests/test_r52_discovery.py'
+      - 'release/tests/test_r53_export_reference_validation.py'
       - 'release/R56_REFERENCE_REGISTER.md'
       - 'release/R56_AGENCY_SAAS_VISUAL_SPEC.md'
   push:
@@ -132,7 +135,7 @@ jobs:
         run: |
           python -m pip install 'Pillow==11.3.0' 'CairoSVG==2.8.2' playwright
           npm --prefix stage9 install --no-audit --no-fund
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium firefox webkit
 
 
 
@@ -153,12 +156,17 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: python -m unittest release.tests.test_r52_discovery -v
+      - name: R53 standalone-export reference validator schema tests
+        id: r53_reference_unit
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -m unittest release.tests.test_r53_export_reference_validation -v
       - name: Discover additional Wikimedia Commons photo candidates (metadata-only; no approval)
         id: r52_discover
         if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
         continue-on-error: true
         run: |
-          python release/discover_r52_commons_candidates.py --max-new 10 --max-pages 3
+          python release/discover_r52_commons_candidates.py --max-new 20 --max-pages 5
       - name: R52 fetch candidate originals (review only; bounded per-file retries)
         id: r52_fetch
         if: ${{ !cancelled() && steps.r52_unit.outcome == 'success' && steps.r52_discovery_unit.outcome == 'success' }}
@@ -217,6 +225,11 @@ jobs:
           node --test tests/test_r44_single_canvas_preview.mjs
           node --test tests/test_r45_scene_composition.mjs
           node --test tests/test_r46_responsive_accessibility.mjs
+      - name: R53 custom standalone-export metadata contract (R39 + R42)
+        id: r53_custom_export_contract
+        continue-on-error: true
+        working-directory: stage9
+        run: node tests/test_r53_custom_export_markers.mjs
       - name: R50 actual exported HTML browser acceptance (Agency + SaaS)
         id: r50_browser
         continue-on-error: true
@@ -270,9 +283,19 @@ jobs:
           MOTION_BROWSER: chromium
         run: |
           mkdir -p ../batch-report
+          set +e
           python tests/test_r47_roundtrip_parity.py
-          python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
-          cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_chromium.json
+          test_rc=$?
+          if [ -f R47_ROUNDTRIP_PARITY.json ]; then
+            python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
+            stamp_rc=$?
+            cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_chromium.json
+          else
+            printf '{"status":"FAIL","pass":false,"candidateSha":"%s","browser":"chromium","error":"test did not emit a report"}\n' "$(git rev-parse HEAD)" > ../batch-report/R47_chromium.json
+            stamp_rc=0
+          fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
+          exit "$stamp_rc"
       - name: Chromium product journey E2E
         id: e2e_chromium
         continue-on-error: true
@@ -281,18 +304,40 @@ jobs:
           MOTION_BROWSER: chromium
         run: |
           mkdir -p ../batch-report
+          set +e
           python tests/test_web_product_e2e.py
-          python ../release/stamp_candidate_sha.py --file "WEB_PRODUCT_E2E_RESULT_${MOTION_BROWSER}.json"
-          cp WEB_PRODUCT_E2E_RESULT_chromium.json ../batch-report/E2E_chromium.json
+          test_rc=$?
+          report="WEB_PRODUCT_E2E_RESULT_${MOTION_BROWSER}.json"
+          if [ -f "$report" ]; then
+            python ../release/stamp_candidate_sha.py --file "$report"
+            stamp_rc=$?
+            cp "$report" "../batch-report/E2E_${MOTION_BROWSER}.json"
+          else
+            printf '{"status":"FAIL","pass":false,"candidateSha":"%s","browser":"%s","error":"test did not emit a report"}\n' "$(git rev-parse HEAD)" "$MOTION_BROWSER" > "../batch-report/E2E_${MOTION_BROWSER}.json"
+            stamp_rc=0
+          fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
+          exit "$stamp_rc"
       - name: R48 reproducible candidate gate (candidate only; never release approval)
         id: r48_candidate
         if: ${{ !cancelled() && steps.r47_chromium.outcome == 'success' && steps.e2e_chromium.outcome == 'success' }}
         continue-on-error: true
         working-directory: stage9
         run: |
+          mkdir -p ../batch-report
+          set +e
           python tests/test_r48_release_gate.py
-          python ../release/stamp_candidate_sha.py --file R48_RELEASE_GATE.json
-          cp R48_RELEASE_GATE.json ../batch-report/R48_CANDIDATE_GATE.json
+          test_rc=$?
+          if [ -f R48_RELEASE_GATE.json ]; then
+            python ../release/stamp_candidate_sha.py --file R48_RELEASE_GATE.json
+            stamp_rc=$?
+            cp R48_RELEASE_GATE.json ../batch-report/R48_CANDIDATE_GATE.json
+          else
+            printf '{"status":"FAIL","pass":false,"candidateSha":"%s","error":"R48 gate did not emit a report"}\n' "$(git rev-parse HEAD)" > ../batch-report/R48_CANDIDATE_GATE.json
+            stamp_rc=0
+          fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
+          exit "$stamp_rc"
       - name: Mark R48 HOLD when Chromium evidence is incomplete
         if: ${{ !cancelled() && (steps.r47_chromium.outcome != 'success' || steps.e2e_chromium.outcome != 'success') }}
         run: |
@@ -306,9 +351,19 @@ jobs:
           MOTION_BROWSER: firefox
         run: |
           mkdir -p ../batch-report
+          set +e
           python tests/test_r47_roundtrip_parity.py
-          python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
-          cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_firefox.json
+          test_rc=$?
+          if [ -f R47_ROUNDTRIP_PARITY.json ]; then
+            python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
+            stamp_rc=$?
+            cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_firefox.json
+          else
+            printf '{"status":"FAIL","pass":false,"candidateSha":"%s","browser":"firefox","error":"test did not emit a report"}\n' "$(git rev-parse HEAD)" > ../batch-report/R47_firefox.json
+            stamp_rc=0
+          fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
+          exit "$stamp_rc"
       - name: Firefox product journey E2E
         id: e2e_firefox
         continue-on-error: true
@@ -317,9 +372,20 @@ jobs:
           MOTION_BROWSER: firefox
         run: |
           mkdir -p ../batch-report
+          set +e
           python tests/test_web_product_e2e.py
-          python ../release/stamp_candidate_sha.py --file WEB_PRODUCT_E2E_RESULT_firefox.json
-          cp WEB_PRODUCT_E2E_RESULT_firefox.json ../batch-report/E2E_firefox.json
+          test_rc=$?
+          report="WEB_PRODUCT_E2E_RESULT_${MOTION_BROWSER}.json"
+          if [ -f "$report" ]; then
+            python ../release/stamp_candidate_sha.py --file "$report"
+            stamp_rc=$?
+            cp "$report" "../batch-report/E2E_${MOTION_BROWSER}.json"
+          else
+            printf '{"status":"FAIL","pass":false,"candidateSha":"%s","browser":"%s","error":"test did not emit a report"}\n' "$(git rev-parse HEAD)" "$MOTION_BROWSER" > "../batch-report/E2E_${MOTION_BROWSER}.json"
+            stamp_rc=0
+          fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
+          exit "$stamp_rc"
       - name: R47 WebKit save/reopen/export parity
         id: r47_webkit
         continue-on-error: true
@@ -328,9 +394,19 @@ jobs:
           MOTION_BROWSER: webkit
         run: |
           mkdir -p ../batch-report
+          set +e
           python tests/test_r47_roundtrip_parity.py
-          python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
-          cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_webkit.json
+          test_rc=$?
+          if [ -f R47_ROUNDTRIP_PARITY.json ]; then
+            python ../release/stamp_candidate_sha.py --file R47_ROUNDTRIP_PARITY.json
+            stamp_rc=$?
+            cp R47_ROUNDTRIP_PARITY.json ../batch-report/R47_webkit.json
+          else
+            printf '{"status":"FAIL","pass":false,"candidateSha":"%s","browser":"webkit","error":"test did not emit a report"}\n' "$(git rev-parse HEAD)" > ../batch-report/R47_webkit.json
+            stamp_rc=0
+          fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
+          exit "$stamp_rc"
       - name: WebKit product journey E2E
         id: e2e_webkit
         continue-on-error: true
@@ -339,9 +415,20 @@ jobs:
           MOTION_BROWSER: webkit
         run: |
           mkdir -p ../batch-report
+          set +e
           python tests/test_web_product_e2e.py
-          python ../release/stamp_candidate_sha.py --file WEB_PRODUCT_E2E_RESULT_webkit.json
-          cp WEB_PRODUCT_E2E_RESULT_webkit.json ../batch-report/E2E_webkit.json
+          test_rc=$?
+          report="WEB_PRODUCT_E2E_RESULT_${MOTION_BROWSER}.json"
+          if [ -f "$report" ]; then
+            python ../release/stamp_candidate_sha.py --file "$report"
+            stamp_rc=$?
+            cp "$report" "../batch-report/E2E_${MOTION_BROWSER}.json"
+          else
+            printf '{"status":"FAIL","pass":false,"candidateSha":"%s","browser":"%s","error":"test did not emit a report"}\n' "$(git rev-parse HEAD)" "$MOTION_BROWSER" > "../batch-report/E2E_${MOTION_BROWSER}.json"
+            stamp_rc=0
+          fi
+          if [ "$test_rc" -ne 0 ]; then exit "$test_rc"; fi
+          exit "$stamp_rc"
       - name: Generate one consolidated result and human-action list
         id: consolidate
         if: always()
@@ -362,6 +449,8 @@ jobs:
           r50=read_report('stage9/R50_HTML_BROWSER_ACCEPTANCE.json')
           r56=read_report('/tmp/r56-reference-screenshots/R56_REFERENCE_SCREENSHOTS.json')
           r52=read_report('batch-report/R52_PHOTO_RIGHTS_REPORT.json')
+          r52discovery=read_report('r52-candidates/discovery-report.json')
+          r52download=read_report('r52-candidates/download-report.json')
           r53=read_report('batch-report/R53_33_ASSET_REPORT.json')
           r53page=read_report('batch-report/R53_EXPORT_REFERENCE_AUDIT.json')
           r48=read_report('batch-report/R48_CANDIDATE_GATE.json')
@@ -371,25 +460,44 @@ jobs:
               doc=read_report(f'batch-report/{prefix}_{browser}.json')
               stage_shas[f'{prefix}_{browser}']=doc.get('candidateSha')
           sha_mismatches={name:value for name,value in stage_shas.items() if value and value!=tested_sha}
-          technical=['r53_generate','r53_commit_assets','build_editor','design_contracts','r50_browser','r53_page_audit','r52_unit','r52_discovery_unit','r52_discover','r52_fetch','r52_validate','r52_contact_sheet','r53_validate','r53_contact_sheet','r47_chromium','e2e_chromium','r48_candidate','r47_firefox','e2e_firefox','r47_webkit','e2e_webkit']
+          technical=['r53_generate','r53_commit_assets','build_editor','design_contracts','r53_custom_export_contract','r50_browser','r53_page_audit','r52_unit','r52_discovery_unit','r53_reference_unit','r52_discover','r52_fetch','r52_validate','r52_contact_sheet','r53_validate','r53_contact_sheet','r47_chromium','e2e_chromium','r48_candidate','r47_firefox','e2e_firefox','r47_webkit','e2e_webkit']
           failed=[name for name in technical if steps.get(name,{}).get('outcome') not in ('success','skipped')]
           if sha_mismatches: failed.append('exact_sha_mismatch')
+          def browser_gate(prefix):
+            states={browser:read_report(f'batch-report/{prefix}_{browser}.json').get('status','NOT_RUN') for browser in ('chromium','firefox','webkit')}
+            if all(value=='PASS' for value in states.values()): return 'PASS'
+            if any(value=='FAIL' for value in states.values()): return 'FAIL'
+            return 'HOLD'
+          r52_state='PASS' if r52.get('accepted',0)>=r52.get('expected',15) else ('FAIL' if r52.get('status')=='FAIL' else 'HOLD')
+          r53_integrity=r53.get('assetIntegrity',{})
+          r53_refs=r53.get('pageReferenceAudit',{})
+          r53_state='PASS' if r53.get('status')=='PASS' else ('HOLD' if r53.get('status')=='HOLD' and r53_integrity.get('status')=='PASS' and r53_refs.get('status')=='PASS' else 'FAIL' if r53.get('status')=='FAIL' else 'HOLD')
+          r48_state='PASS' if r48.get('status')=='PASS_CANDIDATE_ONLY' else ('HOLD' if r48.get('status')=='HOLD' else 'FAIL' if r48.get('status')=='FAIL' else 'HOLD')
           report={
-            'schema':'motion-studio-r43-r55-one-shot-batch-v2',
+            'schema':'motion-studio-r43-r55-one-shot-batch-v3',
             'commit':tested_sha,'candidateSha':tested_sha,'workflowHeadSha':os.environ.get('GITHUB_SHA'),'stageShas':stage_shas,'shaMismatches':sha_mismatches,'branch':os.environ['BRANCH'],
             'workflowJobStatus':os.environ['JOB_STATUS'],
             'technicalStepOutcomes':{name:steps.get(name,{}).get('outcome','not-run') for name in technical},
             'technicalFailures':failed,
-            'R50':r50.get('status','NOT_RUN')+'; human visual art-direction and rights approval still required',
+            'R50':r50.get('status','NOT_RUN')+'; browser functionality only; human visual art-direction approval remains HOLD',
+            'R50_screenshotCounts':{'named':len(r50.get('screenshots',[])),'fullPage':len(r50.get('pageScreenshots',[])),'chapterFrames':sum(len(frames) for entry in r50.get('templates',{}).values() for frames in entry.get('frameScreenshots',{}).values())},
+            'R50_visualApproval':'HOLD',
             'R56_reference_capture':r56.get('status',steps.get('r56_reference_capture',{}).get('outcome','not-run')),
-            'R52':r52.get('status','NOT_RUN')+'; every photo requires itemized source/license and human review',
-            'R53':r53.get('status','NOT_RUN')+'; all 33 original assets and explicit approvals required',
-            'R53_pageReferenceAudit':r53.get('pageReferenceAudit',{}),
+            'R56_referenceCounts':{'references':len(r56.get('references',[])),'screenshots':r56.get('screenshotCount',0),'expectedScreenshots':r56.get('expectedScreenshotCount',0)},
+            'R52':r52_state,
+            'R52_details':{'accepted':r52.get('accepted',0),'expected':r52.get('expected',15),'candidates':r52discovery.get('candidateSummary',{}).get('candidateLeads',0),'downloadedOriginals':r52download.get('downloadedOriginals',0),'unfilledSlots':r52discovery.get('candidateSummary',{}).get('unfilledDiscoverySlots',[])},
+            'R53':r53_state,
+            'R53_details':{'accepted':r53.get('accepted',0),'expected':r53.get('expected',33),'fileIntegrity':r53_integrity,'pageReferenceAudit':r53_refs},
+            'R53_pageReferenceAudit':r53page,
             'R47_by_browser':{browser:read_report(f'batch-report/R47_{browser}.json').get('status','NOT_RUN') for browser in ('chromium','firefox','webkit')},
             'E2E_by_browser':{browser:read_report(f'batch-report/E2E_{browser}.json').get('status','NOT_RUN') for browser in ('chromium','firefox','webkit')},
+            'R47_gate':browser_gate('R47'),
+            'E2E_gate':browser_gate('E2E'),
             'R48_status':r48.get('status','NOT_RUN'),
+            'R48_gateState':r48_state,
             'R47_gate':'PASS only if Chromium, Firefox and WebKit parity reports pass on this SHA',
             'R48_gate':'CANDIDATE_ONLY; never a merge, publish or production approval',
+            'gateStates':{'R50':'PASS' if r50.get('status')=='PASS_BROWSER_FUNCTIONALITY_ONLY' else 'HOLD','R50_visual':'HOLD','R56':'PASS' if r56.get('status')=='PASS' else 'FAIL','R52':r52_state,'R53':r53_state,'R47':browser_gate('R47'),'E2E':browser_gate('E2E'),'R48':r48_state,'R54':'HOLD','R55':'HOLD'},
             'overall':'FAILED' if failed else 'HOLD',
             'releaseEligible':False,
             'humanGates':['R50 exact-SHA real exported-HTML visual art-direction review','R52 photo-by-photo source/license/attribution review','R53 33 original asset approvals','R54 physical-device evidence','R55 exact-SHA HTTPS deployment and live smoke'],
@@ -400,7 +508,7 @@ jobs:
             '# Human / external gates still required\n\n'
             '- Inspect actual Agency/SaaS exported-page screenshots from the exact SHA; explicitly approve or request visual changes. Browser functionality PASS is not human art-direction approval.\n'
             '- Review every R52 photograph source, creator, exact license, attribution, compatibility and local hash.\n'
-            '- Supply and approve all 33 R53 originals; the validator must report 33/33 accepted.\n'
+            '- Review all 33 generated R53 originals in the hash-verified contact sheet; approve or reject each slot explicitly. No asset is auto-approved.\n'
             '- Perform physical-device checks for R54.\n'
             '- Run R55 only after the prior gates; verify the exact deployed SHA and live HTTPS flows.\n'
             '- Keep PR #4 Draft and do not merge or publish automatically.\n')

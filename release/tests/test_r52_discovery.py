@@ -35,6 +35,17 @@ class R52DiscoveryPaginationTests(unittest.TestCase):
         self.assertEqual([page["title"] for page in pages], ["first"])
         self.assertEqual(mock_api.call_count, 1)
 
+    @patch.object(discovery, "api")
+    def test_search_pages_respects_five_page_cap(self, mock_api):
+        mock_api.side_effect = [
+            {"query": {"pages": [{"title": f"page-{index}"}]},
+             "continue": {"continue": "||", "gsroffset": 50 * (index + 1)}}
+            for index in range(5)
+        ]
+        pages = list(discovery.search_pages("cinematic set", max_pages=5))
+        self.assertEqual(len(pages), 5)
+        self.assertEqual(mock_api.call_count, 5)
+
     def test_api_retry_limit_is_three(self):
         self.assertEqual(discovery.API_MAX_ATTEMPTS, 3)
         with patch.object(discovery.urllib.request, "urlopen", side_effect=URLError("offline")) as urlopen, patch.object(discovery.time, "sleep") as sleep:

@@ -12,9 +12,13 @@ export function buildR42Editorial(project){
   const idx=String(i+1).padStart(2,'0'),total=String(chapters.length).padStart(2,'0');
   const desc=['A practice in perspective, material and meaningful visual stories.','Selected work. Made to be looked at twice.','Identity takes shape through composition and movement.','Every idea is a conversation between image and form.'];
   const visual=safe(s.image||'');
+  const reviewMeta=s.imageMeta||{};
+  const reviewAttrs=reviewMeta.kind==='r53-review-only'&&reviewMeta.reviewSlotId&&reviewMeta.reviewSha256
+   ?' data-r53-review-slot="'+safe(reviewMeta.reviewSlotId)+'" data-r53-review-sha256="'+safe(reviewMeta.reviewSha256)+'"'
+   :'';
   const x=Math.max(0,Math.min(100,Number(s.imageFocusX)||50));
   const y=Math.max(0,Math.min(100,Number(s.imageFocusY)||50));
-  return '<section class="e42-spread" data-chapter="'+i+'" aria-label="Editorial spread '+idx+'"><div class="e42-sticky"><div class="e42-toprule"><span>SELECTED PRACTICE / '+idx+'</span><span>VISUAL STORIES — EDITION '+total+'</span></div>'+
+  return '<section class="e42-spread"'+reviewAttrs+' data-chapter="'+i+'" aria-label="Editorial spread '+idx+'"><div class="e42-sticky"><div class="e42-toprule"><span>SELECTED PRACTICE / '+idx+'</span><span>VISUAL STORIES — EDITION '+total+'</span></div>'+
   '<div class="e42-photostage"><img class="e42-image" src="'+visual+'" alt="'+title+'" style="--focus-x:'+x+'%;--focus-y:'+y+'%"></div>'+
   '<div class="e42-type"><h1>'+title+'</h1><p>'+safe(s.description||desc[i%desc.length])+'</p></div>'+
   '<div class="e42-bottom"><span class="e42-statement">A visual journal of people, objects and ideas.</span><span class="e42-folio">'+idx+' — '+total+'</span></div></div></section>';

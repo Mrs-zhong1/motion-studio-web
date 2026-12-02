@@ -1,6 +1,6 @@
-# R56.2 — Agency + SaaS flagship visual specifications
+# R56.4 — Agency + SaaS flagship visual specifications
 
-Baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest browser candidate 98859ad15211862c921dbb2be962d411ac03edff; exact-SHA evidence archive commit 9f71d0e0278e608ee70f870fcc321dad0d02d541.  
+Baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest R50/R56 candidate 8d2136104c9cdb7dde6fe54a3cda5574cc270977; exact-SHA evidence archive commit 2370634f9bf9bbcfca1fdd6a69824a94f22b2515.  
 Design constraints: R43/R44/R45/R46 remain binding. These are implementation specifications, not approval claims.
 
 ## Creative Agency — Project Index / Case Story
@@ -181,3 +181,13 @@ R50 remains a browser-functionality/evidence gate only. Human art-direction appr
 ### 2026-12-01 R50 retry 2 — remaining viewport-variable reference
 
 The second run on candidate `7d3b31640b7f01bc477a65041b4edb584d33abaa` advanced beyond the chapter-rail audit but failed before the first iframe screenshot with `NameError: name 'width' is not defined` at the parent-viewport clip bounds check. The initial rename correctly preserved `viewport_width`/`viewport_height` for the rail audit but left two stale `width`/`height` references in the earlier iframe clip assertion. The fix updates both clip bounds to the preserved viewport variables and corrects the report's capture-strategy label to match the actual parent-viewport clip path. This is the second bounded correction for the same R50 harness variable-scope root cause; the next exact-SHA run is the final allowed retry for this root cause. No product-page defect is inferred from this NameError.
+
+
+## 2026-12-02 exact-SHA Agency/SaaS and reference evidence checkpoint
+
+- R56 re-opened 13 reference URLs and captured 26/26 desktop/mobile first screens on candidate `8d2136104c9cdb7dde6fe54a3cda5574cc270977`.
+- R50 built and opened the actual standalone Agency and SaaS exports. The report records 12 named interaction/viewport screenshots, 4 full-page captures and 20 chapter-frame captures across Agency/SaaS × desktop/mobile. Its result is **PASS for browser functionality/evidence only**; this is not a human art-direction signoff.
+- The reference register now records the current Three.js catalog count and separates Pear's revenue-share proposition from Agency visual direction. Grande Charte is used only for B2B service/proof hierarchy; its legal notice explicitly prohibits unlicensed reproduction or exploitation of site content and structure.
+- The 2026-12-02 one-shot report exposed three automation integration defects, not a reason to weaken the design baseline: (1) R42 Editorial and R39 Cinematic custom standalone exporters did not carry R53 review-slot/SHA attributes into their custom page markup; (2) the R53 validator read `referencedByLiveExportManifest` although the audit schema emits `referencedByStandaloneExport`; (3) the one-shot workflow installed only Chromium before attempting Firefox/WebKit, and R48 rebuilt without the review-only R53 build flag. These are being corrected in code and workflow; the new exact-SHA run must prove the fixes.
+- R52 remains HOLD: the current bounded Commons search produced 8 candidate records, 6 downloaded originals, and 7 unsourced slots; no photo is auto-approved. The next run expands the bounded search depth to five result pages per query.
+- R54 remains HOLD until physical iOS/Android evidence exists. R55 remains HOLD and no production deployment is authorized. PR #4 remains Draft/Open/Unmerged.

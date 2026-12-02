@@ -71,7 +71,7 @@ def api(params):
             time.sleep(2 ** attempt)
     raise last
 
-def search_pages(term, max_pages=2):
+def search_pages(term, max_pages=3):
     """Yield Commons search pages, following continuation tokens within a strict page cap."""
     params = {
         "generator": "search",
@@ -129,7 +129,7 @@ def write_ledger(path, fields, rows):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--max-new",type=int,default=10)
-    ap.add_argument("--max-pages",type=int,choices=(1,2,3),default=2)
+    ap.add_argument("--max-pages",type=int,choices=(1,2,3,4,5),default=3)
     args=ap.parse_args()
     fields, rows = read_ledger(LEDGER)
     used_slots={r.get("proposed_slot","") for r in rows}

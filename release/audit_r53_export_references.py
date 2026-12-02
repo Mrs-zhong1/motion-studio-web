@@ -81,30 +81,58 @@ def main():
                     export_errors = []
                     export_page.on("pageerror", lambda error: export_errors.append(str(error)))
                     export_page.set_content(html, wait_until="domcontentloaded", timeout=30000)
+                    report["items"].extend(page_rows)
+                    export_page = browser.new_page(viewport={"width": 1440, "height": 900})
+                    export_errors = []
+                    export_page.on("pageerror", lambda error: export_errors.append(str(error)))
+                    export_page.set_content(html, wait_until="domcontentloaded", timeout=30000)
                     export_page.wait_for_function(
                         """(expected) => {
-                          const nodes = [...document.querySelectorAll('.page .section[data-r53-review-slot]')];
-                          return nodes.length === expected && nodes.every(section => {
-                            const art = section.querySelector('.section-art');
-                            return art && getComputedStyle(art).backgroundImage.includes('data:image/');
+                          const nodes = [...document.querySelectorAll('[data-r53-review-slot]')];
+                          if (nodes.length !== expected) return false;
+                          return nodes.every(node => {
+                            const img = node.matches('img') ? node : node.querySelector('img');
+                            if (img) {
+                              const src = img.currentSrc || img.getAttribute('src') || '';
+                              const rect = img.getBoundingClientRect();
+                              return src.startsWith('data:image/') && img.complete && img.naturalWidth > 0 && rect.width > 0 && rect.height > 0;
+                            }
+                            const art = node.querySelector('.section-art') || node;
+                            const background = getComputedStyle(art).backgroundImage;
+                            const rect = art.getBoundingClientRect();
+                            return background.includes('data:image/') && rect.width > 0 && rect.height > 0;
                           });
                         }""",
                         arg=len(template_rows), timeout=45000
                     )
-                    dom_rows = export_page.locator(".page .section[data-r53-review-slot]").evaluate_all(
-                        """nodes => nodes.map(section => ({
-                          slotId: section.getAttribute('data-r53-review-slot'),
-                          sha256: section.getAttribute('data-r53-review-sha256'),
-                          backgroundImage: getComputedStyle(section.querySelector('.section-art')).backgroundImage
-                        }))"""
+                    dom_rows = export_page.locator("[data-r53-review-slot]").evaluate_all(
+                        """nodes => nodes.map(node => {
+                          const img = node.matches('img') ? node : node.querySelector('img');
+                          const media = img || node.querySelector('.section-art') || node;
+                          const source = img ? (img.currentSrc || img.getAttribute('src') || '') : getComputedStyle(media).backgroundImage;
+                          const rect = media.getBoundingClientRect();
+                          return {
+                            slotId: node.getAttribute('data-r53-review-slot'),
+                            sha256: node.getAttribute('data-r53-review-sha256'),
+                            mediaSource: source,
+                            mediaLoaded: img ? (img.complete && img.naturalWidth > 0) : source.includes('data:image/'),
+                            mediaWidth: rect.width,
+                            mediaHeight: rect.height
+                          };
+                        })"""
                     )
                     dom_by_slot = {item["slotId"]: item for item in dom_rows}
                     for item in page_rows:
                         dom = dom_by_slot.get(item["slotId"], {})
-                        rendered = dom.get("sha256") == item["expectedSha256"] and "data:image/" in dom.get("backgroundImage", "")
+                        rendered = (
+                            dom.get("sha256") == item["expectedSha256"]
+                            and "data:image/" in dom.get("mediaSource", "")
+                            and dom.get("mediaLoaded") is True
+                            and dom.get("mediaWidth", 0) > 0
+                            and dom.get("mediaHeight", 0) > 0
+                        )
                         item["renderedOnStandalonePage"] = rendered
                         item["status"] = "PASS" if item["fileShaMatches"] and item["embeddedInStandaloneExport"] and rendered else "HOLD"
-                        report["items"].append(item)
                     passed = sum(1 for item in page_rows if item["status"] == "PASS")
                     report["templates"][template] = {
                         "expected": len(template_rows), "passed": passed, "failed": len(template_rows) - passed,
@@ -113,7 +141,8 @@ def main():
                     }
                     if editor_errors or export_errors:
                         report["errors"].append(f"{template}: browser page errors")
-                except Exception:
+                except Exception as exc:
+                    report["errors"].append(f"{template}: {type(exc).__name__}: {exc}")
                     report["templates"][template] = {
                         "expected": len(template_rows), "passed": 0, "failed": len(template_rows),
                         "editorErrors": editor_errors, "status": "FAIL",

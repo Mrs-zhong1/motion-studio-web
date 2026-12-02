@@ -5,6 +5,7 @@ This is a candidate-quality gate only. It never approves deployment or productio
 from pathlib import Path
 import hashlib
 import json
+import os
 import subprocess
 import sys
 
@@ -64,8 +65,19 @@ try:
 
     before_editor = sha(EDITOR)
     before_manifest = sha(MANIFEST)
+    build_env = os.environ.copy()
+    r53_review_enabled = bool(
+        manifest.get("photoBundle", {}).get("agency", {}).get("r53ReviewOverlay", {}).get("enabled")
+    )
+    if r53_review_enabled:
+        build_env["MOTION_R53_REVIEW_ASSETS"] = "1"
+    else:
+        build_env.pop("MOTION_R53_REVIEW_ASSETS", None)
+    result["evidence"]["buildProfile"] = {
+        "MOTION_R53_REVIEW_ASSETS": build_env.get("MOTION_R53_REVIEW_ASSETS", "0")
+    }
     build = subprocess.run(["npm", "run", "build"], cwd=ROOT, check=True, text=True,
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=build_env)
     after_editor = sha(EDITOR)
     after_manifest = sha(MANIFEST)
     check("reproducible_editor_build", before_editor == after_editor,

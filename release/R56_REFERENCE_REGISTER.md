@@ -1,7 +1,7 @@
-# R56.1 — Reference register (latest live revalidation 2026-12-01; screenshot set captured 2026-12-01)
+# R56.4 — Reference register (latest live revalidation 2026-12-02; screenshot set captured 2026-12-02)
 
 Branch: design/r43-immersive-template-system  
-Research baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest reference capture candidate 98859ad15211862c921dbb2be962d411ac03edff (13 references × desktop/mobile = 26/26 captures on 2026-12-01); exact-SHA evidence archive commit 9f71d0e0278e608ee70f870fcc321dad0d02d541.  
+Research baseline: initial R56 audit at b9e73693c4ab538f657282149679c797d7f875df; latest reference capture candidate 8d2136104c9cdb7dde6fe54a3cda5574cc270977 (13 references × desktop/mobile = 26/26 captures on 2026-12-02); exact-SHA evidence archive commit 2370634f9bf9bbcfca1fdd6a69824a94f22b2515.  
 Purpose: record real, inspectable references for visual and interaction study. This is not a license grant and does not authorize copying assets, source code, layouts, text, brand identifiers, or client work.
 
 ## How to use threejs.cc
@@ -163,3 +163,28 @@ The public pages were reopened on 2026-12-01. This is a current content/rights-b
 - **Capture limitations:** current text inspection of Active Theory remains JavaScript-only and Preface exposes no parseable page text. Existing 2026-11-30 desktop/mobile screenshots are retained as screenshot-only visual references; no unobserved interaction behavior is inferred from them.
 
 The 13-URL × desktop/mobile reference capture bundle is stored under `stage9/visual-evidence/r43-r55/7d3b31640b7f01bc477a65041b4edb584d33abaa/screenshots/r56/`; the 2026-12-01 run captured 26/26 with no failed captures. It is reference-only evidence and does not constitute Motion Studio visual approval or permission to reuse third-party material.
+
+
+## 2026-12-02 live source revalidation and exact-SHA capture
+
+The public reference pages were reopened on 2026-12-02 and the R56 browser capture completed on candidate `8d2136104c9cdb7dde6fe54a3cda5574cc270977`. The machine report records **13 unique URLs × desktop/mobile = 26/26 captures**, all with HTTP 200 and no navigation/screenshot failures. Evidence is archived at `stage9/visual-evidence/r43-r55/8d2136104c9cdb7dde6fe54a3cda5574cc270977/screenshots/r56/`; archive commit: `2370634f9bf9bbcfca1fdd6a69824a94f22b2515`.
+
+### Three.js Project Index
+
+- [English catalog](https://threejs.cc/en/catalog/) reports **1,210 projects** on 2026-12-02. Visible counts include Visual art (417), Racing (120), Action (104), Science (78), RPG (60), Puzzle (63), Physics (113), Map (30), Sim (38), Sites (65), Tools (52), Showcase (49), and Multiplayer (20).
+- Treat it as a discovery index for original interactive experiences, not a template marketplace or blanket code/media license. The project detail page and exact upstream repository/license must be inspected separately before any reuse.
+
+### Pear — commercial-model comparator only
+
+- [Pear](https://pear.no/) explicitly states no upfront or hourly fee; it funds strategy, software, content and link-building, then receives an agreed share of incremental revenue above a jointly measured baseline.
+- It describes attribution through analytics, order or booking data, shared visibility, and qualifies partners with existing revenue and search-led growth opportunities; it says pre-revenue businesses are not a fit.
+- Transfer only the clarity of proposition → baseline/attribution → scope → qualification → application. Pear is not an Agency art-direction reference and its copy, visuals, code and commercial model are not to be copied.
+
+### Grande Charte — B2B agency information architecture
+
+- [Grande Charte Digital](https://grandecharte.co/en) presents its B2B website/e-commerce/mobile-app proposition, a featured BI Newvision case, client proof, four capability groups (UI/UX, development, digital marketing, content production), case studies and a direct project-contact path.
+- Its [legal notice](https://grandecharte.co/en/legal-notice) states that text, editorial content, photos, illustrations, video, graphics, logos, trademarks, interfaces, navigation, site structure, developments and source code are protected; reproduction, modification, adaptation, distribution, extraction or exploitation without prior authorization is prohibited. The reference is limited to information hierarchy and observable interaction principles.
+
+### Capture set
+
+The 13 captured URLs are Three.js catalog, Pear, Grande Charte, Locomotive Work, Noomo Work, Noomo Storytelling, Bruno Simon, Active Theory, Vercel Product Tour, Vercel's tour-design article, Preface, Guideflow and Framer Product Demo Builder. The 26 screenshots are first-screen reference evidence only; they do not prove full interactive parity, grant reuse rights, or substitute for Motion Studio's human visual review.
