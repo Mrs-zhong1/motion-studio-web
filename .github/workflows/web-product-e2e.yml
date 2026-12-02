@@ -86,9 +86,12 @@ on:
  # Reset retained iframe scroll before capturing each cinematic viewport.
 permissions:
   contents: write
+concurrency:
+  group: motion-studio-e2e-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   web-product-e2e:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || github.ref_name == 'design/r43-immersive-template-system'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
