@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+:root {
+  /* Domestic high-craft Chinese system font stack (zero overseas CDN latency) */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC",
+    "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+    "Source Han Sans SC", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace,
+    SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Core platform studio design tokens */
+  --ms-bg: #08090c;
+  --ms-fg: #f3f4f6;
+  --ms-muted: #94a3b8;
+  --ms-surface: #11131a;
+  --ms-border: rgba(255, 255, 255, 0.08);
+  --ms-accent: #38bdf8;
+
+  /* Flagship template tokens */
+  --ms-agency-paper: #f4f2ed;
+  --ms-agency-ink: #0b0b0d;
+  --ms-saas-obsidian: #090a0f;
+  --ms-saas-cyan: #38bdf8;
+  --ms-saas-silver: #e2e8f0;
+
+  /* Motion easing curves */
+  --ms-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ms-ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+  --color-ms-bg: var(--ms-bg);
+  --color-ms-fg: var(--ms-fg);
+  --color-ms-surface: var(--ms-surface);
+  --color-ms-accent: var(--ms-accent);
+  --color-agency-paper: var(--ms-agency-paper);
+  --color-agency-ink: var(--ms-agency-ink);
+  --color-saas-obsidian: var(--ms-saas-obsidian);
+}
+
+html {
+  background-color: var(--ms-bg);
+  color: var(--ms-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--ms-bg);
+  color: var(--ms-fg);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: rgba(56, 189, 248, 0.28);
+  color: #ffffff;
+}
+
+/* Lenis smooth scroll base rules */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

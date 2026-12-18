@@ -1,0 +1,5181 @@
+import type { TemplateConfig, TemplateId } from "../motion/types";
+
+function escapeHtml(input: string): string {
+  return String(input)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeColor(color: string, fallback: string): string {
+  const trimmed = String(color ?? "").trim();
+  if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) {
+    return trimmed;
+  }
+  return fallback;
+}
+
+function hexToRgbNormalized(hex: string): [number, number, number] {
+  const clean = hex.replace("#", "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean.slice(0, 6);
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num)) return [0.22, 0.74, 0.97];
+  return [
+    ((num >> 16) & 255) / 255,
+    ((num >> 8) & 255) / 255,
+    (num & 255) / 255,
+  ];
+}
+
+function clampSpeed(speed: number): number {
+  if (!Number.isFinite(speed)) return 1;
+  return Math.max(0.25, Math.min(3, speed));
+}
+
+function isEnabled(
+  enabledSections: Record<string, boolean> | undefined,
+  key: string
+): boolean {
+  if (!enabledSections) return true;
+  return enabledSections[key] !== false;
+}
+
+/**
+ * Shared domestic CDN script loader snippet: tries cdn.staticfile.net first
+ * and falls back to cdn.jsdelivr.net on error, invoking `onMotionLibsReady()`.
+ */
+function buildDomesticCdnLoader(): string {
+  return `
+  <script>
+    (function () {
+      var libs = [
+        {
+          primary: "https://cdn.staticfile.net/gsap/3.12.5/gsap.min.js",
+          fallback: "https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"
+        },
+        {
+          primary: "https://cdn.staticfile.net/gsap/3.12.5/ScrollTrigger.min.js",
+          fallback: "https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"
+        },
+        {
+          primary: "https://cdn.staticfile.net/lenis/1.1.14/lenis.min.js",
+          fallback: "https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"
+        }
+      ];
+
+      function loadSequential(index) {
+        if (index >= libs.length) {
+          if (typeof window.__initMotionRuntime === "function") {
+            window.__initMotionRuntime();
+          }
+          return;
+        }
+        var item = libs[index];
+        var s = document.createElement("script");
+        s.src = item.primary;
+        s.async = false;
+        s.onload = function () { loadSequential(index + 1); };
+        s.onerror = function () {
+          var fb = document.createElement("script");
+          fb.src = item.fallback;
+          fb.async = false;
+          fb.onload = function () { loadSequential(index + 1); };
+          fb.onerror = function () { loadSequential(index + 1); };
+          document.head.appendChild(fb);
+        };
+        document.head.appendChild(s);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () { loadSequential(0); });
+      } else {
+        loadSequential(0);
+      }
+    })();
+  </script>`;
+}
+
+/**
+ * Shared inline native WebGL1 ambient GLSL shader script.
+ * Respects IntersectionObserver, DPR <= 1.5, prefers-reduced-motion, and degrades cleanly.
+ */
+function buildInlineWebGLScript(
+  mode: TemplateId,
+  accentHex: string,
+  motionSpeed: number
+): string {
+  const [r, g, b] = hexToRgbNormalized(accentHex);
+  const shaderMap: Record<TemplateId, string> = {
+    agency: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse * 2.0 - 1.0) * 0.35;
+        float t = uTime * 0.35;
+        float w1 = sin(p.x * 1.8 + t + m.x) * cos(p.y * 1.4 - t * 0.8 + m.y);
+        float w2 = sin(length(p - m) * 2.6 - t * 1.1);
+        float blend = smoothstep(-0.8, 0.9, w1 * 0.55 + w2 * 0.45);
+        vec3 paper = vec3(0.957, 0.949, 0.929);
+        vec3 warmSand = vec3(0.91, 0.87, 0.81);
+        vec3 col = mix(paper, warmSand, blend * 0.72);
+        float glow = exp(-2.2 * length(p - vec2(0.45 + m.x * 0.6, 0.25 + m.y * 0.6)));
+        col = mix(col, uAccent, clamp(glow * 0.28, 0.0, 0.34));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    saas: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse * 2.0 - 1.0) * 0.4;
+        float t = uTime * 0.4;
+        float beam = exp(-3.4 * abs(p.y - 0.18 * sin(p.x * 1.6 + t) - m.y * 0.35));
+        float halo = exp(-1.8 * length(p - vec2(m.x * 0.7, 0.32)));
+        vec3 obsidian = vec3(0.035, 0.039, 0.059);
+        vec3 slate = vec3(0.07, 0.09, 0.14);
+        vec3 col = mix(obsidian, slate, clamp(halo * 0.85, 0.0, 1.0));
+        col += uAccent * (beam * 0.24 + halo * 0.16);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "product-3d": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 c = vec2(0.35, 0.0) + (uMouse - 0.5) * 0.25;
+        float d = length(p - c);
+        float rings = 0.5 + 0.5 * sin(d * 18.0 - uTime * 2.2);
+        float ringMask = exp(-1.9 * d) * pow(rings, 4.0);
+        float sheen = exp(-2.4 * abs(p.x * 0.65 - p.y * 0.4 - sin(uTime * 0.3) * 0.3));
+        vec3 base = vec3(0.051, 0.051, 0.059);
+        vec3 titanium = vec3(0.14, 0.145, 0.16);
+        vec3 col = mix(base, titanium, sheen * 0.45);
+        col += uAccent * (ringMask * 0.28 + exp(-3.2 * d) * 0.14);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    editorial: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.22;
+        float dapple = sin(p.x * 1.4 + t) * cos(p.y * 1.2 - t * 0.7);
+        float sun = exp(-1.6 * length(p - vec2(0.55 + (uMouse.x - 0.5) * 0.3, 0.4)));
+        vec3 ivory = vec3(0.980, 0.973, 0.957);
+        vec3 parchment = vec3(0.945, 0.929, 0.898);
+        vec3 col = mix(ivory, parchment, smoothstep(-0.6, 0.8, dapple) * 0.55);
+        col = mix(col, uAccent, clamp(sun * 0.12, 0.0, 0.15));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    architecture: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.2;
+        float diag = p.x * 0.72 + p.y * 0.42 - (uMouse.x - 0.5) * 0.35;
+        float band = smoothstep(-0.25, 0.35, sin(diag * 3.1 + t));
+        vec3 concrete = vec3(0.925, 0.918, 0.894);
+        vec3 shadow = vec3(0.855, 0.843, 0.812);
+        vec3 col = mix(shadow, concrete, band * 0.78 + 0.22);
+        float warm = exp(-2.8 * length(p - vec2(0.6, 0.35)));
+        col = mix(col, uAccent, clamp(warm * 0.11, 0.0, 0.14));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    cinematic: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.45;
+        float flare = exp(-7.5 * abs(p.y - (uMouse.y - 0.5) * 0.25)) * exp(-0.9 * abs(p.x));
+        float vig = smoothstep(1.6, 0.2, length(p));
+        float flicker = 0.96 + 0.04 * sin(t * 17.0);
+        vec3 dark = vec3(0.020, 0.020, 0.027);
+        vec3 silver = vec3(0.11, 0.105, 0.10);
+        vec3 col = mix(dark, silver, vig * 0.32 * flicker);
+        col += uAccent * flare * 0.32 * flicker;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    fashion: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.24;
+        vec2 m = (uMouse - 0.5) * 0.32;
+        float fold1 = sin(p.x * 2.1 + p.y * 0.65 + t + m.x * 2.0);
+        float fold2 = cos(p.y * 1.8 - p.x * 0.45 - t * 0.7 + m.y * 2.0);
+        float silk = smoothstep(-0.7, 0.9, fold1 * 0.55 + fold2 * 0.45);
+        vec3 pureWhite = vec3(1.0, 1.0, 1.0);
+        vec3 pearl = vec3(0.961, 0.957, 0.953);
+        vec3 col = mix(pureWhite, pearl, silk * 0.68);
+        float veil = exp(-2.8 * length(p - vec2(0.55 + m.x, 0.18 + m.y)));
+        col = mix(col, uAccent, clamp(veil * 0.085, 0.0, 0.11));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    gallery: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.18;
+        vec2 lightPos = vec2((uMouse.x - 0.5) * 0.55, 0.62 + sin(t) * 0.05);
+        float beam = exp(-1.9 * length((p - lightPos) * vec2(0.75, 1.15)));
+        float wash = smoothstep(-0.4, 0.9, p.y * 0.6 + 0.4);
+        vec3 wall = vec3(0.969, 0.969, 0.961);
+        vec3 plaster = vec3(0.935, 0.935, 0.925);
+        vec3 col = mix(plaster, wall, clamp(wash * 0.75 + beam * 0.35, 0.0, 1.0));
+        float tint = exp(-3.1 * length(p - vec2(-0.55 + (uMouse.x - 0.5) * 0.25, 0.32)));
+        col = mix(col, uAccent, clamp(tint * 0.09, 0.0, 0.12));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  };
+  const fragShader = shaderMap[mode];
+
+  return `
+    (function initAmbientWebGL() {
+      var canvas = document.getElementById("ambient-webgl");
+      if (!canvas) return;
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) { canvas.style.display = "none"; return; }
+      var gl = canvas.getContext("webgl", { alpha: true, antialias: false, powerPreference: "low-power" });
+      if (!gl) { canvas.style.display = "none"; return; }
+
+      var vsSource = "attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }";
+      var fsSource = ${JSON.stringify(fragShader)};
+
+      function compile(type, src) {
+        var sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+        return sh;
+      }
+
+      var vs = compile(gl.VERTEX_SHADER, vsSource);
+      var fs = compile(gl.FRAGMENT_SHADER, fsSource);
+      if (!vs || !fs) { canvas.style.display = "none"; return; }
+
+      var prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.style.display = "none"; return; }
+      gl.useProgram(prog);
+
+      var buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      var uTime = gl.getUniformLocation(prog, "uTime");
+      var uRes = gl.getUniformLocation(prog, "uRes");
+      var uMouse = gl.getUniformLocation(prog, "uMouse");
+      var uAccent = gl.getUniformLocation(prog, "uAccent");
+      gl.uniform3f(uAccent, ${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)});
+
+      var mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+      window.addEventListener("pointermove", function (e) {
+        mouse.tx = e.clientX / Math.max(window.innerWidth, 1);
+        mouse.ty = 1.0 - e.clientY / Math.max(window.innerHeight, 1);
+      }, { passive: true });
+
+      function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        var rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      var visible = true;
+      if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (entries) {
+          visible = entries[0] && entries[0].isIntersecting;
+        }, { threshold: 0.02 });
+        io.observe(canvas);
+      }
+
+      var start = performance.now();
+      var speed = ${motionSpeed.toFixed(2)};
+      function render(now) {
+        requestAnimationFrame(render);
+        if (!visible || document.hidden) return;
+        mouse.x += (mouse.tx - mouse.x) * 0.05;
+        mouse.y += (mouse.ty - mouse.y) * 0.05;
+        gl.uniform1f(uTime, ((now - start) / 1000) * speed);
+        gl.uniform2f(uMouse, mouse.x, mouse.y);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+      requestAnimationFrame(render);
+    })();`;
+}
+
+function buildAgencyStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "光影工坊 / LUME STUDIO");
+  const title = escapeHtml(config.heroTitle || "以空间感与动效电影，重塑品牌数字旗舰");
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "我们是一支扎根上海的独立数字创意工作室，融合建筑排版、实时 WebGL 光影与精密交互节奏。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约创意垂询");
+  const accent = sanitizeColor(config.accentColor, "#FF4D2E");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showManifesto = isEnabled(config.enabledSections, "manifesto");
+  const showGallery = isEnabled(config.enabledSections, "gallery");
+  const showServices = isEnabled(config.enabledSections, "services");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  const heroHtml = showHero
+    ? `
+    <section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="meta-bar">
+          <span>DIGITAL CRAFT &amp; MOTION DIRECTION</span>
+          <span>SHANGHAI · BEIJING · TOKYO</span>
+        </div>
+        <div class="hero-body">
+          <h1 class="display-title js-cjk-reveal">${title}</h1>
+          <div class="hero-bottom">
+            <p class="hero-sub">${subtitle}</p>
+            <a href="#${showGallery ? "gallery" : showCta ? "cta" : "hero"}" class="btn-magnetic js-magnetic" data-cursor-label="探索">
+              <span>${cta}</span>
+              <span class="arrow">↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const manifestoHtml = showManifesto
+    ? `
+    <section class="manifesto" id="manifesto">
+      <div class="container">
+        <div class="section-kicker">01 / STUDIO MANIFESTO</div>
+        <p class="manifesto-text js-scrub-text">
+          我们拒绝千篇一律的模板堆砌。每一像素的留白、每一次滚动的阻尼、每一帧光影的呼吸，都应成为品牌不可复制的空间记忆。
+        </p>
+      </div>
+    </section>`
+    : "";
+
+  const galleryHtml = showGallery
+    ? `
+    <section class="gallery-section" id="gallery">
+      <div class="gallery-header container">
+        <div>
+          <div class="section-kicker dark">02 / SELECTED WORKS</div>
+          <h2 class="section-title">精选旗舰作品</h2>
+        </div>
+        <span class="gallery-hint">滑动浏览胶片画廊 · 点击查看项目详情</span>
+      </div>
+      <div class="gallery-pin-wrap">
+        <div class="gallery-track" id="gallery-track">
+          <article class="case-card" data-cursor-label="查看项目" data-case="0">
+            <div class="case-visual v1">
+              <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1A1918"/>
+                    <stop offset="55%" stop-color="#332D29"/>
+                    <stop offset="100%" stop-color="${accent}"/>
+                  </linearGradient>
+                </defs>
+                <rect width="800" height="600" fill="url(#g1)"/>
+                <circle cx="540" cy="240" r="175" fill="none" stroke="rgba(244,242,237,0.38)" stroke-width="1.5"/>
+                <circle cx="540" cy="240" r="115" fill="rgba(244,242,237,0.08)"/>
+                <path d="M80 490 Q 340 210 720 430" fill="none" stroke="rgba(244,242,237,0.55)" stroke-width="2"/>
+                <text x="64" y="108" fill="rgba(244,242,237,0.65)" font-size="18" letter-spacing="6">ARCHIVE 01 · ARCHITECTURE</text>
+              </svg>
+            </div>
+            <div class="case-meta">
+              <span class="case-idx">01 / 04</span>
+              <h3>岚境建筑美术馆 · 数字空间旗舰</h3>
+              <p>品牌网站 / WebGL 漫游 / 视觉系统</p>
+            </div>
+          </article>
+
+          <article class="case-card" data-cursor-label="查看项目" data-case="1">
+            <div class="case-visual v2">
+              <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <radialGradient id="g2" cx="35%" cy="35%" r="75%">
+                    <stop offset="0%" stop-color="${accent}" stop-opacity="0.85"/>
+                    <stop offset="48%" stop-color="#221E1D"/>
+                    <stop offset="100%" stop-color="#0B0B0D"/>
+                  </radialGradient>
+                </defs>
+                <rect width="800" height="600" fill="url(#g2)"/>
+                <rect x="130" y="110" width="540" height="380" rx="2" fill="none" stroke="rgba(244,242,237,0.35)" stroke-width="1.5"/>
+                <line x1="130" y1="300" x2="670" y2="300" stroke="rgba(244,242,237,0.22)"/>
+                <line x1="400" y1="110" x2="400" y2="490" stroke="rgba(244,242,237,0.22)"/>
+                <text x="64" y="108" fill="rgba(244,242,237,0.65)" font-size="18" letter-spacing="6">ARCHIVE 02 · SOUND OBJECT</text>
+              </svg>
+            </div>
+            <div class="case-meta">
+              <span class="case-idx">02 / 04</span>
+              <h3>声澜工业声学 · 沉浸式产品发布</h3>
+              <p>实时着色器 / 滚动电影叙事 / 交互设计</p>
+            </div>
+          </article>
+
+          <article class="case-card" data-cursor-label="查看项目" data-case="2">
+            <div class="case-visual v3">
+              <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="800" height="600" fill="#171615"/>
+                <polygon points="120,480 400,110 680,480" fill="none" stroke="rgba(244,242,237,0.45)" stroke-width="1.5"/>
+                <polygon points="220,450 400,210 580,450" fill="${accent}" fill-opacity="0.28"/>
+                <text x="64" y="108" fill="rgba(244,242,237,0.65)" font-size="18" letter-spacing="6">ARCHIVE 03 · EDITION</text>
+              </svg>
+            </div>
+            <div class="case-meta">
+              <span class="case-idx">03 / 04</span>
+              <h3>素物当代器物 · 线上策展杂志</h3>
+              <p>中英混排系统 / 动效指导 / 电商体验</p>
+            </div>
+          </article>
+
+          <article class="case-card" data-cursor-label="查看项目" data-case="3">
+            <div class="case-visual v4">
+              <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="800" height="600" fill="#0F1013"/>
+                <g stroke="rgba(244,242,237,0.28)" fill="none">
+                  <ellipse cx="400" cy="300" rx="280" ry="120"/>
+                  <ellipse cx="400" cy="300" rx="280" ry="120" transform="rotate(30 400 300)"/>
+                  <ellipse cx="400" cy="300" rx="280" ry="120" transform="rotate(60 400 300)"/>
+                </g>
+                <circle cx="400" cy="300" r="24" fill="${accent}"/>
+                <text x="64" y="108" fill="rgba(244,242,237,0.65)" font-size="18" letter-spacing="6">ARCHIVE 04 · MOBILITY</text>
+              </svg>
+            </div>
+            <div class="case-meta">
+              <span class="case-idx">04 / 04</span>
+              <h3>星轨概念出行 · 品牌数字中枢</h3>
+              <p>数字旗舰 / 交互规范 / 动效内核</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const servicesHtml = showServices
+    ? `
+    <section class="services" id="services">
+      <div class="container">
+        <div class="section-kicker dark">03 / CAPABILITIES</div>
+        <h2 class="section-title">核心服务维度</h2>
+        <div class="accordion-list" id="accordion-list">
+          <div class="acc-item is-open">
+            <button class="acc-trigger" type="button" aria-expanded="true">
+              <span class="acc-num">01</span>
+              <span class="acc-name">品牌数字旗舰</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel">
+              <p>从视觉定位、中英双语排版系统到高转化叙事结构，打造兼具博物馆质感与商业说服力的品牌官网。</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span class="acc-num">02</span>
+              <span class="acc-name">WebGL 空间体验</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel">
+              <p>定制 GLSL 着色器光影与轻量 3D 实时场景，自动针对移动端与弱网环境做 DPR 与视口休眠优化。</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span class="acc-num">03</span>
+              <span class="acc-name">交互设计系统</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel">
+              <p>建立可复用的动效物理曲线、组件状态机与设计令牌规范，让产品团队长期保持一致的高级手感。</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-trigger" type="button" aria-expanded="false">
+              <span class="acc-num">04</span>
+              <span class="acc-name">动效电影指导</span>
+              <span class="acc-icon">+</span>
+            </button>
+            <div class="acc-panel">
+              <p>结合 Lenis 惯性滚动与 GSAP 时间轴编排，将产品发布页打造成可交互的网页电影体验。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const ctaHtml = showCta
+    ? `
+    <section class="cta-section" id="cta">
+      <div class="container cta-inner">
+        <div class="section-kicker">04 / START A CONVERSATION</div>
+        <h2 class="cta-title">准备好共同创作下一件<br/>令人过目不忘的数字作品了吗？</h2>
+        <button type="button" class="btn-magnetic btn-large js-magnetic" id="cta-btn">
+          <span>${cta}</span>
+          <span class="arrow">↗</span>
+        </button>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>Motion Studio V2 Standalone Export</span>
+        </footer>
+      </div>
+    </section>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 创意数字旗舰</title>
+  <style>
+    :root {
+      --paper: #F4F2ED;
+      --ink: #111113;
+      --obsidian: #0B0B0D;
+      --muted: #66635E;
+      --line-dark: rgba(17, 17, 19, 0.14);
+      --line-light: rgba(244, 242, 237, 0.16);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container {
+      width: min(1320px, 100%);
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 56px);
+    }
+    /* Header */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px clamp(20px, 4vw, 56px);
+      background: rgba(244, 242, 237, 0.78);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-dark);
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav-links { display: none; } }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      align-items: stretch;
+      padding: 112px 0 64px;
+      overflow: hidden;
+    }
+    #ambient-webgl, .hero-fallback {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .hero-fallback {
+      background: radial-gradient(circle at 78% 26%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 52%),
+                  linear-gradient(180deg, #F4F2ED 0%, #EAE5DC 100%);
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 48px;
+    }
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line-dark);
+      padding-bottom: 16px;
+    }
+    .display-title {
+      margin: 0;
+      font-size: clamp(38px, 6.8vw, 96px);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      max-width: 18ch;
+    }
+    .cjk-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .cjk-word {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+    .hero-bottom {
+      margin-top: clamp(32px, 5vw, 56px);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 28px;
+    }
+    .hero-sub {
+      margin: 0;
+      max-width: 52ch;
+      font-size: clamp(15px, 1.3vw, 18px);
+      line-height: 1.75;
+      color: #3B3935;
+    }
+    .btn-magnetic {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 28px;
+      border-radius: 999px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease;
+      will-change: transform;
+    }
+    .btn-magnetic:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .btn-large {
+      padding: 20px 40px;
+      font-size: 17px;
+      background: var(--paper);
+      color: var(--obsidian);
+      border-color: var(--paper);
+    }
+    .btn-large:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Manifesto */
+    .manifesto {
+      background: var(--obsidian);
+      color: var(--paper);
+      padding: clamp(88px, 12vw, 168px) 0;
+    }
+    .section-kicker {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: rgba(244, 242, 237, 0.56);
+      margin-bottom: 24px;
+    }
+    .section-kicker.dark { color: var(--muted); }
+    .manifesto-text {
+      margin: 0;
+      font-size: clamp(26px, 4.2vw, 56px);
+      line-height: 1.4;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .scrub-seg {
+      opacity: 0.22;
+      transition: opacity 0.15s linear;
+    }
+
+    /* Gallery */
+    .gallery-section {
+      padding: clamp(72px, 10vw, 130px) 0;
+      background: var(--paper);
+    }
+    .gallery-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 52px);
+      letter-spacing: -0.02em;
+    }
+    .gallery-hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .gallery-pin-wrap {
+      overflow: hidden;
+      padding: 12px 0 24px;
+    }
+    .gallery-track {
+      display: flex;
+      gap: 28px;
+      padding: 0 clamp(20px, 4vw, 56px);
+      width: max-content;
+    }
+    .case-card {
+      width: min(620px, 74vw);
+      flex: 0 0 auto;
+      cursor: pointer;
+    }
+    .case-visual {
+      aspect-ratio: 4 / 3;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line-dark);
+      background: #141416;
+    }
+    .case-visual svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .case-card:hover .case-visual svg {
+      transform: scale(1.05);
+    }
+    .case-meta {
+      padding: 18px 4px 0;
+    }
+    .case-idx {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .case-meta h3 {
+      margin: 8px 0 6px;
+      font-size: 22px;
+      font-weight: 600;
+    }
+    .case-meta p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    @media (max-width: 767px) {
+      .gallery-track {
+        flex-direction: column;
+        width: 100%;
+        gap: 32px;
+      }
+      .case-card { width: 100%; }
+    }
+
+    /* Services Accordion */
+    .services {
+      padding: clamp(72px, 9vw, 128px) 0;
+      border-top: 1px solid var(--line-dark);
+    }
+    .accordion-list {
+      margin-top: 36px;
+      border-top: 1px solid var(--line-dark);
+    }
+    .acc-item {
+      border-bottom: 1px solid var(--line-dark);
+    }
+    .acc-trigger {
+      width: 100%;
+      background: none;
+      border: 0;
+      padding: 26px 0;
+      display: grid;
+      grid-template-columns: 56px 1fr 32px;
+      align-items: center;
+      text-align: left;
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .acc-num {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+    }
+    .acc-name {
+      font-size: clamp(20px, 2.4vw, 30px);
+      font-weight: 600;
+    }
+    .acc-icon {
+      font-size: 24px;
+      text-align: right;
+      transition: transform 0.3s ease, color 0.3s ease;
+    }
+    .acc-item.is-open .acc-icon {
+      transform: rotate(45deg);
+      color: var(--accent);
+    }
+    .acc-panel {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .acc-item.is-open .acc-panel { max-height: 200px; }
+    .acc-panel p {
+      margin: 0 0 26px 56px;
+      max-width: 60ch;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 15px;
+    }
+    @media (max-width: 600px) {
+      .acc-panel p { margin-left: 0; }
+    }
+
+    /* CTA & Footer */
+    .cta-section {
+      background: var(--obsidian);
+      color: var(--paper);
+      padding: clamp(88px, 12vw, 152px) 0 40px;
+    }
+    .cta-title {
+      margin: 0 0 36px;
+      font-size: clamp(30px, 4.8vw, 64px);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .footer {
+      margin-top: 84px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-light);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: rgba(244, 242, 237, 0.55);
+    }
+
+    /* Case Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(11, 11, 13, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      width: min(620px, 100%);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 32px;
+      border: 1px solid var(--line-dark);
+    }
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-close {
+      border: 1px solid var(--line-dark);
+      background: transparent;
+      border-radius: 999px;
+      width: 36px; height: 36px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    /* Custom Semantic Cursor (Desktop fine pointer only) */
+    .custom-cursor {
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 100;
+      pointer-events: none;
+      width: 12px; height: 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      transform: translate(-50%, -50%);
+      transition: width 0.25s ease, height 0.25s ease, background 0.25s ease;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .custom-cursor.has-label {
+      width: 88px;
+      height: 88px;
+      background: var(--obsidian);
+      border: 1px solid var(--accent);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .custom-cursor { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-dot"></span>${brand}</a>
+    <nav class="nav-links">
+      ${showManifesto ? '<a href="#manifesto">宣言</a>' : ""}
+      ${showGallery ? '<a href="#gallery">作品集</a>' : ""}
+      ${showServices ? '<a href="#services">服务</a>' : ""}
+      ${showCta ? '<a href="#cta">联系我们</a>' : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${heroHtml}
+    ${manifestoHtml}
+    ${galleryHtml}
+    ${servicesHtml}
+    ${ctaHtml}
+  </main>
+
+  <div class="modal-backdrop" id="case-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-top">
+        <span class="case-idx" id="modal-idx">01 / 04</span>
+        <button class="modal-close" id="modal-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <h3 id="modal-title" style="margin:0 0 12px;font-size:24px;"></h3>
+      <p id="modal-desc" style="margin:0 0 20px;line-height:1.8;color:#55524D;"></p>
+      <div id="modal-tags" style="font-size:13px;color:var(--accent);font-weight:600;"></div>
+    </div>
+  </div>
+
+  <div class="custom-cursor" id="custom-cursor" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+
+      // 1. Native WebGL Ambient Shader
+      ${config.enableWebGL ? buildInlineWebGLScript("agency", accent, speed) : ""}
+
+      // 2. Accordion Interaction
+      document.querySelectorAll(".acc-trigger").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var item = btn.closest(".acc-item");
+          var wasOpen = item.classList.contains("is-open");
+          document.querySelectorAll(".acc-item").forEach(function (el) {
+            el.classList.remove("is-open");
+            var b = el.querySelector(".acc-trigger");
+            if (b) b.setAttribute("aria-expanded", "false");
+          });
+          if (!wasOpen) {
+            item.classList.add("is-open");
+            btn.setAttribute("aria-expanded", "true");
+          }
+        });
+      });
+
+      // 3. Case Detail Modal
+      var cases = [
+        { idx: "01 / 04", title: "岚境建筑美术馆 · 数字空间旗舰", desc: "以暖白宣纸质感与实时 WebGL 光影重建线上美术馆动线，上线首月平均停留时长提升 2.8 倍。", tags: "品牌官网 · WebGL 空间 · 视觉设计" },
+        { idx: "02 / 04", title: "声澜工业声学 · 沉浸式产品发布", desc: "通过滚动驱动的声波着色器与精密微交互，呈现旗舰音响的声学结构与材质工艺。", tags: "GLSL 着色器 · 滚动叙事 · 交互工程" },
+        { idx: "03 / 04", title: "素物当代器物 · 线上策展杂志", desc: "围绕中文阅读韵律打造混排栅格系统，将器物故事转化为如翻阅实体画册般的数字体验。", tags: "中文排版 · 策展体验 · 动效指导" },
+        { idx: "04 / 04", title: "星轨概念出行 · 品牌数字中枢", desc: "构建跨端统一的动效规范与 60fps 旗舰发布站，兼顾桌面端电影感与移动端丝滑响应。", tags: "数字旗舰 · 动效系统 · 响应式工程" }
+      ];
+      var modal = document.getElementById("case-modal");
+      var closeBtn = document.getElementById("modal-close");
+      document.querySelectorAll(".case-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          var idx = Number(card.getAttribute("data-case") || 0);
+          var data = cases[idx] || cases[0];
+          document.getElementById("modal-idx").textContent = data.idx;
+          document.getElementById("modal-title").textContent = data.title;
+          document.getElementById("modal-desc").textContent = data.desc;
+          document.getElementById("modal-tags").textContent = data.tags;
+          modal.classList.add("is-open");
+        });
+      });
+      if (closeBtn) closeBtn.addEventListener("click", function () { modal.classList.remove("is-open"); });
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) modal.classList.remove("is-open"); });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal) modal.classList.remove("is-open"); });
+
+      // 4. CTA Feedback
+      var ctaBtn = document.getElementById("cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.querySelector("span").textContent = "已收到垂询意向 ✓";
+        });
+      }
+
+      // 5. Magnetic Buttons & Semantic Cursor
+      if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+          btn.addEventListener("pointermove", function (e) {
+            var r = btn.getBoundingClientRect();
+            var dx = (e.clientX - (r.left + r.width / 2)) * 0.24;
+            var dy = (e.clientY - (r.top + r.height / 2)) * 0.24;
+            btn.style.transform = "translate3d(" + dx + "px," + dy + "px,0)";
+          });
+          btn.addEventListener("pointerleave", function () {
+            btn.style.transform = "translate3d(0,0,0)";
+          });
+        });
+
+        var cursor = document.getElementById("custom-cursor");
+        if (cursor) {
+          window.addEventListener("pointermove", function (e) {
+            cursor.style.left = e.clientX + "px";
+            cursor.style.top = e.clientY + "px";
+          }, { passive: true });
+          document.querySelectorAll("[data-cursor-label]").forEach(function (el) {
+            el.addEventListener("pointerenter", function () {
+              cursor.textContent = el.getAttribute("data-cursor-label") || "";
+              cursor.classList.add("has-label");
+            });
+            el.addEventListener("pointerleave", function () {
+              cursor.textContent = "";
+              cursor.classList.remove("has-label");
+            });
+          });
+        }
+      }
+
+      // 6. CJK Intl.Segmenter Split + GSAP + Lenis Runtime
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+
+        // Lenis Smooth Scroll
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          } else {
+            (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(0);
+          }
+        }
+
+        // CJK Headline Reveal
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var raw = el.textContent || "";
+            var parts = segmentChinese(raw);
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 110,
+                opacity: 0,
+                duration: 0.85 / SPEED,
+                stagger: 0.045 / SPEED,
+                ease: "power3.out"
+              });
+            }
+          });
+
+          // Manifesto Scroll-Scrub Reveal
+          document.querySelectorAll(".js-scrub-text").forEach(function (el) {
+            var parts = segmentChinese((el.textContent || "").trim());
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="scrub-seg">' + p.replace(/</g, "&lt;") + '</span>';
+            }).join("");
+            var segs = el.querySelectorAll(".scrub-seg");
+            if (hasGsap && hasST && !reduced) {
+              window.gsap.to(segs, {
+                opacity: 1,
+                stagger: 0.04,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: el,
+                  start: "top 80%",
+                  end: "bottom 42%",
+                  scrub: true
+                }
+              });
+            } else {
+              segs.forEach(function (s) { s.style.opacity = "1"; });
+            }
+          });
+
+          // Horizontal Pin Gallery on Desktop (>=768px)
+          var track = document.getElementById("gallery-track");
+          var section = document.getElementById("gallery");
+          if (track && section && hasGsap && hasST && !reduced) {
+            var mm = window.gsap.matchMedia();
+            mm.add("(min-width: 768px)", function () {
+              var scrollDist = function () { return Math.max(0, track.scrollWidth - window.innerWidth + 40); };
+              window.gsap.to(track, {
+                x: function () { return -scrollDist(); },
+                ease: "none",
+                scrollTrigger: {
+                  trigger: section,
+                  pin: true,
+                  scrub: 0.8,
+                  invalidateOnRefresh: true,
+                  end: function () { return "+=" + scrollDist(); }
+                }
+              });
+            });
+          }
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildSaasStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "星枢 OS / NEXUS OS");
+  const title = escapeHtml(
+    config.heroTitle || "面向下一代研发团队的实时智能编排引擎"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "以毫秒级信号采集、自动化任务编排与零摩擦交付流水线，将复杂协作转化为清晰可控的工程节奏。"
+  );
+  const cta = escapeHtml(config.ctaText || "免费开启工作区");
+  const accent = sanitizeColor(config.accentColor, "#38BDF8");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showWorkflow = isEnabled(config.enabledSections, "workflow");
+  const showBento = isEnabled(config.enabledSections, "bento");
+  const showPricing = isEnabled(config.enabledSections, "pricing");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  const heroHtml = showHero
+    ? `
+    <section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="grid-bg" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="pill-badge"><span class="pulse-dot"></span>v2.4 实时编排内核已上线</div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <p class="hero-sub">${subtitle}</p>
+        <div class="hero-actions">
+          <a href="#${showWorkflow ? "workflow" : showCta ? "cta" : "hero"}" class="btn-primary js-magnetic">${cta} <span>→</span></a>
+          <a href="#${showBento ? "bento" : "hero"}" class="btn-ghost">探索架构特性</a>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="stage-3d" id="hero-stage">
+            <div class="stage-topbar">
+              <div class="dots"><i></i><i></i><i></i></div>
+              <span class="stage-url">workspace.nexus-os.cn / pipeline / production</span>
+              <span class="stage-status">● 60 FPS SYNC</span>
+            </div>
+            <div class="stage-grid">
+              <div class="stage-metric">
+                <span class="m-label">P99 边缘延迟</span>
+                <strong class="m-val">14.2 ms</strong>
+                <span class="m-delta">↓ 38% 较上周</span>
+              </div>
+              <div class="stage-metric">
+                <span class="m-label">今日自动编排</span>
+                <strong class="m-val">12,840</strong>
+                <span class="m-delta">99.98% 成功率</span>
+              </div>
+              <div class="stage-metric">
+                <span class="m-label">活跃节点集群</span>
+                <strong class="m-val">华东 · 华南 · 华北</strong>
+                <span class="m-delta">全链路免翻墙直连</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const workflowHtml = showWorkflow
+    ? `
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="kicker">01 / INTERACTIVE WORKFLOW</div>
+        <h2 class="section-title">三态实时工作流控制台</h2>
+        <div class="workflow-grid">
+          <div class="wf-tabs" role="tablist">
+            <button class="wf-tab is-active" type="button" data-step="0">
+              <span class="wf-num">01</span>
+              <div>
+                <strong>信号采集</strong>
+                <p>实时聚合代码提交、告警事件与客户反馈流。</p>
+              </div>
+            </button>
+            <button class="wf-tab" type="button" data-step="1">
+              <span class="wf-num">02</span>
+              <div>
+                <strong>智能编排</strong>
+                <p>自动归类优先级、匹配负责人并触发验证流水线。</p>
+              </div>
+            </button>
+            <button class="wf-tab" type="button" data-step="2">
+              <span class="wf-num">03</span>
+              <div>
+                <strong>极速交付</strong>
+                <p>一键灰度发布与实时遥测回滚保障。</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="wf-board">
+            <div class="wf-board-head">
+              <div>
+                <strong id="wf-board-title">信号采集队列</strong>
+                <span id="wf-counter" class="wf-counter">共 4 项</span>
+              </div>
+              <div class="wf-filters">
+                <button class="filter-pill is-active" type="button" data-filter="all">全部</button>
+                <button class="filter-pill" type="button" data-filter="active">进行中</button>
+                <button class="filter-pill" type="button" data-filter="done">已完成</button>
+              </div>
+            </div>
+            <div class="wf-list" id="wf-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const bentoHtml = showBento
+    ? `
+    <section class="section" id="bento">
+      <div class="container">
+        <div class="kicker">02 / ARCHITECTURAL CAPABILITIES</div>
+        <h2 class="section-title">为极致工程质感而生的 6 大内核</h2>
+        <div class="bento-grid">
+          <div class="bento-card span-2 js-spotlight">
+            <span class="b-tag">REAL-TIME TELEMETRY</span>
+            <h3>毫秒级全链路延迟监控</h3>
+            <p>内置边缘节点探针，直观追踪每一条请求从触发到落盘的真实耗时。</p>
+            <div class="sparkline" aria-hidden="true">
+              <i style="height:42%"></i><i style="height:68%"></i><i style="height:54%"></i>
+              <i style="height:82%"></i><i style="height:60%"></i><i style="height:46%"></i>
+              <i style="height:38%"></i><i style="height:52%"></i><i style="height:30%"></i>
+              <i style="height:26%"></i>
+            </div>
+          </div>
+
+          <div class="bento-card js-spotlight">
+            <span class="b-tag">COMMAND PALETTE</span>
+            <h3>全局快捷键 ⌘K</h3>
+            <p>无需离开键盘，毫秒直达任何流水线与环境配置。</p>
+            <div class="kbd-row"><kbd>⌘</kbd><kbd>K</kbd><span class="kbd-hint">切换工作区</span></div>
+          </div>
+
+          <div class="bento-card js-spotlight">
+            <span class="b-tag">CJK TYPOGRAPHY</span>
+            <h3>原生中文分词引擎</h3>
+            <p>基于 Intl.Segmenter 与国内系统字体栈，彻底消除中英混排错位。</p>
+            <div class="metric-big">0 ms <small>字体闪烁</small></div>
+          </div>
+
+          <div class="bento-card span-2 js-spotlight">
+            <span class="b-tag">ZERO-DOWNTIME PIPELINE</span>
+            <h3>声明式多环境灰度发布</h3>
+            <p>自动执行类型校验、安全扫描与金丝雀流量切换，异常毫秒级回滚。</p>
+            <div class="pipe-steps">
+              <span class="pipe-node ok">✓ Build</span>
+              <span class="pipe-arrow">→</span>
+              <span class="pipe-node ok">✓ Security</span>
+              <span class="pipe-arrow">→</span>
+              <span class="pipe-node live">● Canary 25%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const pricingHtml = showPricing
+    ? `
+    <section class="section" id="pricing">
+      <div class="container">
+        <div class="pricing-head">
+          <div>
+            <div class="kicker">03 / TRANSPARENT PRICING</div>
+            <h2 class="section-title">随团队规模平滑扩展</h2>
+          </div>
+          <div class="billing-toggle" role="group" aria-label="计费周期">
+            <button type="button" class="bill-btn is-active" data-billing="monthly">月付</button>
+            <button type="button" class="bill-btn" data-billing="yearly">年付省 20%</button>
+          </div>
+        </div>
+        <div class="pricing-grid">
+          <div class="price-card js-spotlight">
+            <h3>探索版</h3>
+            <p class="p-desc">适合个人开发者与小型验证团队</p>
+            <div class="p-amount">¥<span class="js-price" data-m="0" data-y="0">0</span><small>/月</small></div>
+            <ul>
+              <li>最多 3 个活跃项目</li>
+              <li>国内边缘节点预览</li>
+              <li>社区支持与基础遥测</li>
+            </ul>
+            <a href="#cta" class="btn-ghost full">立即开始</a>
+          </div>
+
+          <div class="price-card is-featured js-spotlight">
+            <span class="featured-pill">推荐方案</span>
+            <h3>专业版</h3>
+            <p class="p-desc">面向高速成长的产品与研发团队</p>
+            <div class="p-amount">¥<span class="js-price" data-m="299" data-y="239">299</span><small>/席位/月</small></div>
+            <ul>
+              <li>无限工作流与自动编排</li>
+              <li>全链路 P99 实时监控</li>
+              <li>自定义域名与权限审计</li>
+            </ul>
+            <a href="#cta" class="btn-primary full">${cta}</a>
+          </div>
+
+          <div class="price-card js-spotlight">
+            <h3>企业旗舰版</h3>
+            <p class="p-desc">私有化部署与专属 SLA 保障</p>
+            <div class="p-amount">¥<span class="js-price" data-m="1299" data-y="1039">1299</span><small>/月起</small></div>
+            <ul>
+              <li>专属私有集群 / 混合云</li>
+              <li>SSO 单点登录与等保合规</li>
+              <li>7×24 架构师专属响应</li>
+            </ul>
+            <a href="#cta" class="btn-ghost full">联系解决方案架构师</a>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const ctaHtml = showCta
+    ? `
+    <section class="cta-section" id="cta">
+      <div class="container">
+        <div class="cta-box js-spotlight">
+          <h2>让每一次交付都精准如钟表</h2>
+          <p>无需繁琐配置，立即体验 ${brand} 带来的建筑级工程秩序。</p>
+          <button type="button" class="btn-primary js-magnetic" id="saas-cta-btn">${cta} <span>→</span></button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>Motion Studio V2 Standalone Export</span>
+        </footer>
+      </div>
+    </section>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 现代智能产品工作台</title>
+  <style>
+    :root {
+      --bg: #090A0F;
+      --surface: #0F111A;
+      --line: rgba(255, 255, 255, 0.09);
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 48px);
+    }
+
+    /* Header */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px clamp(20px, 4vw, 48px);
+      background: rgba(9, 10, 15, 0.78);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-mark {
+      width: 10px; height: 10px;
+      border-radius: 3px;
+      background: var(--accent);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 65%, transparent);
+    }
+    .nav-links {
+      display: flex;
+      gap: 26px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    @media (max-width: 767px) { .nav-links { display: none; } }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: 136px 0 88px;
+      overflow: hidden;
+    }
+    #ambient-webgl, .grid-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #ambient-webgl { z-index: 0; opacity: 0.9; }
+    .grid-bg {
+      z-index: 1;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at 50% 20%, black 20%, transparent 78%);
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .pulse-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .display-title {
+      margin: 0 auto;
+      max-width: 20ch;
+      font-size: clamp(34px, 5.6vw, 72px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-sub {
+      margin: 22px auto 0;
+      max-width: 58ch;
+      font-size: clamp(15px, 1.3vw, 18px);
+      line-height: 1.75;
+      color: var(--muted);
+    }
+    .hero-actions {
+      margin-top: 32px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .btn-primary, .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      font-family: inherit;
+      transition: background 0.2s ease, border-color 0.2s ease;
+      will-change: transform;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #061018;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.03);
+      border-color: var(--line);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.25); }
+    .full { width: 100%; }
+
+    /* 3D Perspective Stage */
+    .stage-wrap {
+      margin-top: 56px;
+      perspective: 1200px;
+    }
+    .stage-3d {
+      background: linear-gradient(180deg, rgba(19, 22, 34, 0.92), rgba(11, 13, 21, 0.96));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+      transform: rotateX(10deg) scale(0.97);
+      transform-origin: center top;
+      will-change: transform;
+    }
+    .stage-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      gap: 10px;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.18); display: block; }
+    .stage-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stage-status { color: var(--accent); font-weight: 600; flex-shrink: 0; }
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--line);
+    }
+    @media (max-width: 767px) { .stage-grid { grid-template-columns: 1fr; } }
+    .stage-metric {
+      background: var(--surface);
+      padding: 28px 24px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .m-label { font-size: 12px; color: var(--muted); }
+    .m-val { font-size: 26px; letter-spacing: -0.02em; }
+    .m-delta { font-size: 12px; color: var(--accent); }
+
+    /* Sections */
+    .section {
+      padding: clamp(72px, 9vw, 120px) 0;
+      border-top: 1px solid var(--line);
+    }
+    .kicker {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .section-title {
+      margin: 0 0 36px;
+      font-size: clamp(26px, 3.6vw, 44px);
+      letter-spacing: -0.02em;
+    }
+
+    /* Workflow */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .workflow-grid { grid-template-columns: 1fr; } }
+    .wf-tabs { display: flex; flex-direction: column; gap: 12px; }
+    .wf-tab {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      text-align: left;
+      padding: 20px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.02);
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+    .wf-tab.is-active {
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    }
+    .wf-num { font-size: 12px; color: var(--accent); font-weight: 700; padding-top: 3px; }
+    .wf-tab strong { display: block; font-size: 16px; margin-bottom: 6px; }
+    .wf-tab p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    .wf-board {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 22px;
+    }
+    .wf-board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+    .wf-counter { font-size: 12px; color: var(--muted); margin-left: 10px; }
+    .wf-filters { display: flex; gap: 8px; }
+    .filter-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-pill.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #061018;
+      font-weight: 600;
+    }
+    .wf-list { display: flex; flex-direction: column; gap: 10px; }
+    .wf-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.02);
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+    .wf-item:hover { border-color: rgba(255,255,255,0.22); }
+    .wf-item-title { font-size: 14px; font-weight: 500; }
+    .wf-item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .wf-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .wf-badge.active { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+    .wf-badge.done { background: rgba(52, 211, 153, 0.16); color: #34D399; }
+
+    /* Bento Grid with 1px Spotlight */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 900px) { .bento-grid { grid-template-columns: 1fr; } }
+    .span-2 { grid-column: span 2; }
+    @media (max-width: 900px) { .span-2 { grid-column: span 1; } }
+
+    .js-spotlight {
+      position: relative;
+      --mx: 50%;
+      --my: 50%;
+    }
+    .js-spotlight::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(320px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent) 75%, transparent), transparent 65%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .js-spotlight:hover::before { opacity: 1; }
+
+    .bento-card {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.25s ease;
+    }
+    .b-tag { font-size: 11px; letter-spacing: 0.14em; color: var(--accent); }
+    .bento-card h3 { margin: 0; font-size: 20px; }
+    .bento-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.65; }
+    .sparkline {
+      margin-top: 16px;
+      height: 64px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .sparkline i {
+      flex: 1;
+      border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, var(--accent), rgba(56,189,248,0.12));
+    }
+    .kbd-row { margin-top: 14px; display: flex; align-items: center; gap: 8px; }
+    kbd {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.06);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .kbd-hint { font-size: 12px; color: var(--muted); }
+    .metric-big { margin-top: 10px; font-size: 32px; font-weight: 700; color: var(--accent); }
+    .metric-big small { font-size: 13px; color: var(--muted); font-weight: 400; }
+    .pipe-steps { margin-top: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+    .pipe-node { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); }
+    .pipe-node.ok { color: #34D399; border-color: rgba(52,211,153,0.3); }
+    .pipe-node.live { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .pipe-arrow { color: var(--muted); }
+
+    /* Pricing */
+    .pricing-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 36px;
+    }
+    .pricing-head .section-title { margin-bottom: 0; }
+    .billing-toggle {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .bill-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .bill-btn.is-active {
+      background: var(--accent);
+      color: #061018;
+      font-weight: 600;
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .pricing-grid { grid-template-columns: 1fr; } }
+    .price-card {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .price-card.is-featured {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .featured-pill {
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .price-card h3 { margin: 0; font-size: 20px; }
+    .p-desc { margin: 0; font-size: 13px; color: var(--muted); }
+    .p-amount { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; }
+    .p-amount small { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+    .price-card ul {
+      list-style: none;
+      padding: 0;
+      margin: 6px 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .price-card li::before { content: "✓ "; color: var(--accent); }
+
+    /* CTA & Footer */
+    .cta-section {
+      padding: 72px 0 40px;
+      border-top: 1px solid var(--line);
+    }
+    .cta-box {
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(17, 20, 31, 0.95), rgba(9, 10, 15, 0.98));
+      padding: clamp(36px, 6vw, 72px);
+      text-align: center;
+    }
+    .cta-box h2 { margin: 0 0 12px; font-size: clamp(26px, 4vw, 44px); }
+    .cta-box p { margin: 0 auto 28px; max-width: 48ch; color: var(--muted); }
+    .footer {
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-mark"></span>${brand}</a>
+    <nav class="nav-links">
+      ${showWorkflow ? '<a href="#workflow">工作流</a>' : ""}
+      ${showBento ? '<a href="#bento">架构特性</a>' : ""}
+      ${showPricing ? '<a href="#pricing">定价</a>' : ""}
+      ${showCta ? '<a href="#cta">开始使用</a>' : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${heroHtml}
+    ${workflowHtml}
+    ${bentoHtml}
+    ${pricingHtml}
+    ${ctaHtml}
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+
+      // 1. Native WebGL Ambient Shader
+      ${config.enableWebGL ? buildInlineWebGLScript("saas", accent, speed) : ""}
+
+      // 2. Interactive Workflow Tabs & Filterable Live Dashboard
+      var steps = [
+        {
+          title: "信号采集队列",
+          items: [
+            { id: "SIG-204", title: "边缘节点华东区 P99 波动预警", meta: "自动聚合 · 2 分钟前", status: "active" },
+            { id: "SIG-205", title: "PR #842 动效引擎核心合并请求", meta: "GitHub Webhook · 5 分钟前", status: "done" },
+            { id: "SIG-206", title: "客户工单：移动端 Safari 惯性参数调优", meta: "高优先级 · 11 分钟前", status: "active" },
+            { id: "SIG-207", title: "CDN 国内静态镜像健康检查通过", meta: "系统巡检 · 18 分钟前", status: "done" }
+          ]
+        },
+        {
+          title: "智能编排流水线",
+          items: [
+            { id: "ORC-112", title: "自动分配 WebGL 性能回归测试至 QA", meta: "规则命中 #R09 · 刚刚", status: "active" },
+            { id: "ORC-113", title: "生成单文件 HTML 预览产物并推送审阅", meta: "构建耗时 1.4s", status: "done" },
+            { id: "ORC-114", title: "依赖安全审计与许可证合规校验", meta: "全部 MIT 通过", status: "done" }
+          ]
+        },
+        {
+          title: "极速交付发布台",
+          items: [
+            { id: "REL-088", title: "v2.4.0 金丝雀灰度切流 25%", meta: "错误率 0.00% · 运行中", status: "active" },
+            { id: "REL-089", title: "静态资产同步至国内三线加速节点", meta: "耗时 3.1s · 已完成", status: "done" },
+            { id: "REL-090", title: "自动生成中文版本更新日志并通知团队", meta: "已推送飞书/企微", status: "done" }
+          ]
+        }
+      ];
+      var currentStep = 0;
+      var currentFilter = "all";
+
+      function renderWorkflow() {
+        var list = document.getElementById("wf-list");
+        var titleEl = document.getElementById("wf-board-title");
+        var counterEl = document.getElementById("wf-counter");
+        if (!list) return;
+        var data = steps[currentStep];
+        if (titleEl) titleEl.textContent = data.title;
+        var filtered = data.items.filter(function (it) {
+          return currentFilter === "all" || it.status === currentFilter;
+        });
+        if (counterEl) counterEl.textContent = "显示 " + filtered.length + " / " + data.items.length + " 项（点击卡片可切换状态）";
+        list.innerHTML = filtered.map(function (it) {
+          return '<div class="wf-item" data-id="' + it.id + '">' +
+            '<div><div class="wf-item-title">' + it.id + ' · ' + it.title + '</div><div class="wf-item-meta">' + it.meta + '</div></div>' +
+            '<span class="wf-badge ' + it.status + '">' + (it.status === "done" ? "已完成" : "进行中") + '</span>' +
+          '</div>';
+        }).join("");
+        list.querySelectorAll(".wf-item").forEach(function (row) {
+          row.addEventListener("click", function () {
+            var id = row.getAttribute("data-id");
+            var found = data.items.find(function (x) { return x.id === id; });
+            if (found) {
+              found.status = found.status === "done" ? "active" : "done";
+              renderWorkflow();
+            }
+          });
+        });
+      }
+      renderWorkflow();
+
+      document.querySelectorAll(".wf-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".wf-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          currentStep = Number(tab.getAttribute("data-step") || 0);
+          renderWorkflow();
+        });
+      });
+
+      document.querySelectorAll(".filter-pill").forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          document.querySelectorAll(".filter-pill").forEach(function (p) { p.classList.remove("is-active"); });
+          pill.classList.add("is-active");
+          currentFilter = pill.getAttribute("data-filter") || "all";
+          renderWorkflow();
+        });
+      });
+
+      // 3. Pricing Billing Toggle
+      document.querySelectorAll(".bill-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".bill-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          var mode = btn.getAttribute("data-billing");
+          document.querySelectorAll(".js-price").forEach(function (el) {
+            el.textContent = mode === "yearly" ? el.getAttribute("data-y") : el.getAttribute("data-m");
+          });
+        });
+      });
+
+      // 4. Spotlight Border Tracking & Magnetic CTA
+      document.querySelectorAll(".js-spotlight").forEach(function (card) {
+        card.addEventListener("pointermove", function (e) {
+          var r = card.getBoundingClientRect();
+          card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+          card.style.setProperty("--my", (e.clientY - r.top) + "px");
+        });
+      });
+
+      if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+          btn.addEventListener("pointermove", function (e) {
+            var r = btn.getBoundingClientRect();
+            var dx = (e.clientX - (r.left + r.width / 2)) * 0.22;
+            var dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+            btn.style.transform = "translate3d(" + dx + "px," + dy + "px,0)";
+          });
+          btn.addEventListener("pointerleave", function () {
+            btn.style.transform = "translate3d(0,0,0)";
+          });
+        });
+      }
+
+      var saasCta = document.getElementById("saas-cta-btn");
+      if (saasCta) {
+        saasCta.addEventListener("click", function () {
+          saasCta.textContent = "工作区初始化就绪 ✓";
+        });
+      }
+
+      // 5. CJK Intl.Segmenter + GSAP + Lenis
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          } else {
+            (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(0);
+          }
+        }
+
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 110,
+                opacity: 0,
+                duration: 0.8 / SPEED,
+                stagger: 0.04 / SPEED,
+                ease: "power3.out"
+              });
+            }
+          });
+
+          var stage = document.getElementById("hero-stage");
+          if (stage && hasGsap && hasST && !reduced) {
+            window.gsap.to(stage, {
+              rotateX: 0,
+              scale: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: stage,
+                start: "top 85%",
+                end: "top 30%",
+                scrub: true
+              }
+            });
+          } else if (stage) {
+            stage.style.transform = "none";
+          }
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildProduct3DStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "声律实验室 / SONIC LAB");
+  const title = escapeHtml(
+    config.heroTitle || "以精密声学与阳极钛金，雕刻可触摸的听觉雕塑"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "参考级无损便携解码耳放 SL-01。五轴 CNC 航天级钛合金一体切削，博朗式克制功能美学与双腔体声学阻尼架构。"
+  );
+  const cta = escapeHtml(config.ctaText || "预订首批限量版");
+  const accent = sanitizeColor(config.accentColor, "#FF5C1A");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showCraft = isEnabled(config.enabledSections, "craft");
+  const showSpecs = isEnabled(config.enabledSections, "specs");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 声学硬件旗舰</title>
+  <style>
+    :root {
+      --bg: #0D0D0F;
+      --surface: #151519;
+      --surface-2: #1C1C22;
+      --titanium: #D4D4D8;
+      --muted: #8B8B95;
+      --line: rgba(212, 212, 216, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: #F4F4F5;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1280px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 52px); }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px clamp(20px, 4vw, 52px);
+      background: rgba(13, 13, 15, 0.8);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; }
+    .brand-led { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .nav { display: flex; gap: 28px; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; }
+    .nav a:hover { color: #fff; }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 108px 0 72px; overflow: hidden; }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 72% 45%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 46%),
+                  radial-gradient(circle at 20% 20%, rgba(212,212,216,0.06), transparent 45%),
+                  #0D0D0F;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 18px; text-transform: uppercase; }
+    .display-title { margin: 0; font-size: clamp(34px, 5vw, 68px); line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-sub { margin: 22px 0 32px; color: var(--muted); font-size: 16px; line-height: 1.8; max-width: 48ch; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 28px; border-radius: 6px; border: 1px solid var(--accent);
+      background: var(--accent); color: #0B0B0D; font-size: 14px; font-weight: 700;
+      cursor: pointer; will-change: transform; transition: filter 0.2s ease;
+    }
+    .btn-magnetic:hover { filter: brightness(1.08); }
+    .serial-tag { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+    /* Interactive 3D Hardware Stage */
+    .stage-wrap {
+      perspective: 1100px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .stage-viewport {
+      position: relative;
+      min-height: 360px;
+      display: flex; align-items: center; justify-content: center;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+    }
+    .hardware-chassis {
+      width: min(320px, 100%);
+      aspect-ratio: 4 / 5;
+      border-radius: 22px;
+      padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 32px 70px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.22);
+      transition: background 0.4s ease, border-color 0.4s ease;
+      position: relative;
+    }
+    .chassis-obsidian { background: linear-gradient(145deg, #1E1E24 0%, #0E0E12 58%, #18181D 100%); color: #F4F4F5; }
+    .chassis-titanium { background: linear-gradient(145deg, #D8D8DE 0%, #9E9EA8 52%, #C4C4CC 100%); color: #141418; border-color: rgba(255,255,255,0.55); }
+    .chassis-orange { background: linear-gradient(145deg, var(--accent) 0%, #B83A0E 65%, #7A2207 100%); color: #FFF8F5; }
+    .speaker-grille {
+      display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; padding: 14px;
+      border-radius: 12px; background: rgba(0,0,0,0.24); border: 1px solid rgba(255,255,255,0.08);
+    }
+    .grille-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; background: rgba(0,0,0,0.58); box-shadow: inset 0 1px 1px rgba(255,255,255,0.12); }
+    .dial-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .rotary-dial {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.24), rgba(0,0,0,0.45));
+      border: 2px solid rgba(255,255,255,0.22);
+      position: relative; box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+    }
+    .rotary-dial::after {
+      content: ""; position: absolute; top: 10px; left: 50%; width: 3px; height: 18px;
+      background: var(--accent); transform: translateX(-50%); border-radius: 2px;
+    }
+    .oled-screen {
+      flex: 1; padding: 12px 14px; border-radius: 8px;
+      background: #070709; color: #F4F4F5;
+      font-family: var(--font-mono); font-size: 11px; line-height: 1.6;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .oled-accent { color: var(--accent); font-weight: 700; }
+    .finish-bar {
+      margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .finish-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .finish-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line);
+      background: transparent; color: var(--titanium); font-size: 12px; cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .finish-btn.is-active { border-color: var(--accent); background: rgba(255,255,255,0.06); color: #fff; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Craft Section */
+    .section { padding: clamp(72px, 9vw, 120px) 0; border-top: 1px solid var(--line); }
+    .section-title { margin: 0 0 12px; font-size: clamp(26px, 3.6vw, 44px); letter-spacing: -0.02em; }
+    .craft-grid { margin-top: 36px; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 28px; }
+    @media (max-width: 860px) { .craft-grid { grid-template-columns: 1fr; } }
+    .craft-tabs { display: flex; flex-direction: column; gap: 12px; }
+    .craft-tab {
+      text-align: left; padding: 20px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--surface); color: inherit; cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .craft-tab.is-active { border-color: var(--accent); background: var(--surface-2); }
+    .craft-tab-num { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+    .craft-tab-name { margin: 6px 0 4px; font-size: 18px; font-weight: 600; }
+    .craft-tab-desc { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+    .craft-panel {
+      border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+      padding: 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .craft-metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .craft-metric { padding: 14px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+    .craft-metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: #fff; }
+    .craft-metric-lbl { margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+    /* Specs Section */
+    .specs-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 32px; }
+    .mode-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: var(--surface); }
+    .mode-btn {
+      padding: 8px 16px; border: 0; border-radius: 6px; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mode-btn.is-active { background: var(--accent); color: #0B0B0D; }
+    .specs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    @media (max-width: 900px) { .specs-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .specs-grid { grid-template-columns: 1fr; } }
+    .spec-card { padding: 22px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+    .spec-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+    .spec-value { margin: 12px 0 6px; font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: #fff; }
+    .spec-note { font-size: 12px; color: var(--muted); }
+
+    /* CTA */
+    .cta-box {
+      border: 1px solid var(--line); border-radius: 16px; padding: clamp(36px, 6vw, 68px);
+      background: linear-gradient(135deg, var(--surface) 0%, #101014 100%);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 28px;
+    }
+    .cta-box h2 { margin: 0; font-size: clamp(26px, 3.6vw, 44px); max-width: 18ch; line-height: 1.2; }
+    .footer {
+      margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-led"></span>${brand}</a>
+    <nav class="nav">
+      ${showCraft ? `<a href="#craft">CRAFT 工艺</a>` : ""}
+      ${showSpecs ? `<a href="#specs">SPECS 参数</a>` : ""}
+      ${showCta ? `<a href="#cta">ORDER 预订</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div>
+          <div class="kicker">SONIC LAB · MODEL SL-01 REFERENCE</div>
+          <h1 class="display-title js-cjk-reveal">${title}</h1>
+          <p class="hero-sub">${subtitle}</p>
+          <div class="hero-actions">
+            <a href="#${showCta ? "cta" : "specs"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+            <span class="serial-tag">BATCH 01 · CNC GRADE-5 TITANIUM</span>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="stage-viewport" id="hardware-stage">
+            <div class="hardware-chassis chassis-obsidian" id="hardware-chassis">
+              <div class="speaker-grille" id="speaker-grille"></div>
+              <div class="dial-row">
+                <div class="rotary-dial" aria-hidden="true"></div>
+                <div class="oled-screen">
+                  <div>PCM <span class="oled-accent">384kHz</span></div>
+                  <div>GAIN <span class="oled-accent" id="oled-gain">-6.0 dB</span></div>
+                  <div id="oled-finish">FINISH: OBSIDIAN</div>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;opacity:0.7;">
+                <span>SL-01 ACOUSTIC</span>
+                <span>0.00018% THD+N</span>
+              </div>
+            </div>
+          </div>
+          <div class="finish-bar">
+            <span class="serial-tag" id="finish-readout">表面工艺：哑光曜石黑阳极氧化</span>
+            <div class="finish-btns" role="tablist" aria-label="机身材质切换">
+              <button type="button" class="finish-btn is-active" data-finish="obsidian">
+                <span class="swatch" style="background:#1C1C22;border:1px solid #666;"></span>曜石黑
+              </button>
+              <button type="button" class="finish-btn" data-finish="titanium">
+                <span class="swatch" style="background:#C8C8D0;"></span>原色钛
+              </button>
+              <button type="button" class="finish-btn" data-finish="orange">
+                <span class="swatch" style="background:var(--accent);"></span>博朗橙
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCraft
+        ? `<section class="section" id="craft">
+      <div class="container">
+        <div class="kicker">01 / INDUSTRIAL CRAFT</div>
+        <h2 class="section-title">三层精密声学工程拆解</h2>
+        <div class="craft-grid">
+          <div class="craft-tabs" id="craft-tabs">
+            <button type="button" class="craft-tab is-active" data-layer="0">
+              <div class="craft-tab-num">LAYER 01</div>
+              <div class="craft-tab-name">五轴 CNC 钛合金一体机身</div>
+              <p class="craft-tab-desc">整块 Grade-5 钛合金历经 140 分钟精密铣削，零螺丝外露，谐振频率推高至听觉阈值之外。</p>
+            </button>
+            <button type="button" class="craft-tab" data-layer="1">
+              <div class="craft-tab-num">LAYER 02</div>
+              <div class="craft-tab-name">双腔体声学阻尼架构</div>
+              <p class="craft-tab-desc">独立屏蔽数字时钟与模拟放大腔体，微米级镀金铜屏蔽罩隔绝底噪干扰。</p>
+            </button>
+            <button type="button" class="craft-tab" data-layer="2">
+              <div class="craft-tab-num">LAYER 03</div>
+              <div class="craft-tab-name">32-bit R-2R 精密解码阵</div>
+              <p class="craft-tab-desc">0.01% 万分之一低温漂精密电阻阵列，搭配无级阻尼光学滚轮实现 0.5dB 步进控音。</p>
+            </button>
+          </div>
+          <div class="craft-panel" id="craft-panel">
+            <div>
+              <div class="kicker" id="craft-kicker">CNC GRADE-5 TITANIUM UNIBODY</div>
+              <h3 id="craft-heading" style="margin:0 0 12px;font-size:24px;">五轴 CNC 钛合金一体机身</h3>
+              <p id="craft-body" style="margin:0;color:var(--muted);line-height:1.8;font-size:15px;">
+                机身外壳采用微珠喷砂与哑光 PVD 涂层处理，触感如温润矿石，同时将加工公差控制在 ±0.015mm 以内。
+              </p>
+            </div>
+            <div class="craft-metric-row" id="craft-metrics">
+              <div class="craft-metric"><div class="craft-metric-val">±0.015mm</div><div class="craft-metric-lbl">CNC 加工公差</div></div>
+              <div class="craft-metric"><div class="craft-metric-val">140 min</div><div class="craft-metric-lbl">单机铣削工时</div></div>
+              <div class="craft-metric"><div class="craft-metric-val">186 g</div><div class="craft-metric-lbl">整机精密配重</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSpecs
+        ? `<section class="section" id="specs">
+      <div class="container">
+        <div class="specs-header">
+          <div>
+            <div class="kicker">02 / ACOUSTIC SPECIFICATIONS</div>
+            <h2 class="section-title">实验室实测声学矩阵</h2>
+          </div>
+          <div class="mode-switch" id="spec-mode-switch">
+            <button type="button" class="mode-btn is-active" data-mode="monitor">标准监听模式</button>
+            <button type="button" class="mode-btn" data-mode="master">母带直通模式</button>
+          </div>
+        </div>
+        <div class="specs-grid" id="specs-grid">
+          <div class="spec-card"><div class="spec-label">DYNAMIC RANGE</div><div class="spec-value" data-k="dr">131 dB</div><div class="spec-note">A-Weighted 平衡输出</div></div>
+          <div class="spec-card"><div class="spec-label">THD + N</div><div class="spec-value" data-k="thd">0.00018%</div><div class="spec-note">1kHz @ 32Ω 负载</div></div>
+          <div class="spec-card"><div class="spec-label">OUTPUT POWER</div><div class="spec-value" data-k="pwr">680 mW</div><div class="spec-note">4.4mm 全平衡驱动</div></div>
+          <div class="spec-card"><div class="spec-label">BATTERY LIFE</div><div class="spec-value" data-k="bat">18.5 h</div><div class="spec-note">连续无损播放续航</div></div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <div class="kicker">03 / LIMITED EDITION BATCH 01</div>
+            <h2>每一台 SL-01 均附独立声学频响校准报告</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="order-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · PRODUCT-3D STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("product-3d", accent, speed) : ""}
+
+      var grille = document.getElementById("speaker-grille");
+      if (grille) {
+        for (var i = 0; i < 36; i++) {
+          var d = document.createElement("span");
+          d.className = "grille-dot";
+          grille.appendChild(d);
+        }
+      }
+
+      // 3D Stage pointer tilt
+      var stage = document.getElementById("hardware-stage");
+      if (stage) {
+        stage.addEventListener("pointermove", function (e) {
+          var r = stage.getBoundingClientRect();
+          var x = (e.clientX - r.left) / r.width - 0.5;
+          var y = (e.clientY - r.top) / r.height - 0.5;
+          stage.style.transform = "rotateY(" + (x * 20).toFixed(2) + "deg) rotateX(" + (-y * 16).toFixed(2) + "deg)";
+        });
+        stage.addEventListener("pointerleave", function () {
+          stage.style.transform = "rotateY(0deg) rotateX(0deg)";
+        });
+      }
+
+      // Finish switcher
+      var chassis = document.getElementById("hardware-chassis");
+      var oledFinish = document.getElementById("oled-finish");
+      var finishReadout = document.getElementById("finish-readout");
+      var finishMap = {
+        obsidian: { cls: "chassis-obsidian", oled: "FINISH: OBSIDIAN", text: "表面工艺：哑光曜石黑阳极氧化" },
+        titanium: { cls: "chassis-titanium", oled: "FINISH: TITANIUM", text: "表面工艺：原色五级钛微珠喷砂" },
+        orange: { cls: "chassis-orange", oled: "FINISH: BRAUN ORANGE", text: "表面工艺：博朗工业橙限量涂装" }
+      };
+      document.querySelectorAll(".finish-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-finish") || "obsidian";
+          var info = finishMap[key];
+          if (!info) return;
+          document.querySelectorAll(".finish-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          if (chassis) chassis.className = "hardware-chassis " + info.cls;
+          if (oledFinish) oledFinish.textContent = info.oled;
+          if (finishReadout) finishReadout.textContent = info.text;
+        });
+      });
+
+      // Craft layer switcher
+      var layers = [
+        {
+          kicker: "CNC GRADE-5 TITANIUM UNIBODY",
+          heading: "五轴 CNC 钛合金一体机身",
+          body: "机身外壳采用微珠喷砂与哑光 PVD 涂层处理，触感如温润矿石，同时将加工公差控制在 ±0.015mm 以内。",
+          metrics: [["±0.015mm", "CNC 加工公差"], ["140 min", "单机铣削工时"], ["186 g", "整机精密配重"]]
+        },
+        {
+          kicker: "DUAL-CHAMBER ACOUSTIC SHIELDING",
+          heading: "双腔体声学阻尼架构",
+          body: "将飞秒时钟数字电路与甲类耳放模拟腔体完全物理隔离，大幅抑制电源纹波并呈现漆黑寂静的声学背景。",
+          metrics: [["-142 dBV", "实测底噪电平"], ["2x", "独立屏蔽声腔"], ["45.158 MHz", "双飞秒晶振"]]
+        },
+        {
+          kicker: "DISCRETE 32-BIT R-2R LADDER",
+          heading: "32-bit R-2R 精密解码阵",
+          body: "由 192 颗万分之一精度低温漂电阻组成全平衡解码阵，完整还原母带录音的自然泛音与瞬态张力。",
+          metrics: [["0.01%", "电阻匹配公差"], ["0.5 dB", "光学滚轮步进"], ["DSD512", "原生硬解规格"]]
+        }
+      ];
+      document.querySelectorAll(".craft-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var idx = Number(tab.getAttribute("data-layer") || 0);
+          var data = layers[idx];
+          if (!data) return;
+          document.querySelectorAll(".craft-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          var elK = document.getElementById("craft-kicker");
+          var elH = document.getElementById("craft-heading");
+          var elB = document.getElementById("craft-body");
+          var elM = document.getElementById("craft-metrics");
+          if (elK) elK.textContent = data.kicker;
+          if (elH) elH.textContent = data.heading;
+          if (elB) elB.textContent = data.body;
+          if (elM) {
+            elM.innerHTML = data.metrics.map(function (m) {
+              return '<div class="craft-metric"><div class="craft-metric-val">' + m[0] + '</div><div class="craft-metric-lbl">' + m[1] + '</div></div>';
+            }).join("");
+          }
+        });
+      });
+
+      // Specs mode switcher
+      var specModes = {
+        monitor: { dr: "131 dB", thd: "0.00018%", pwr: "680 mW", bat: "18.5 h", gain: "-6.0 dB" },
+        master: { dr: "136 dB", thd: "0.00011%", pwr: "1240 mW", bat: "11.0 h", gain: "+0.0 dB" }
+      };
+      document.querySelectorAll("#spec-mode-switch .mode-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var m = btn.getAttribute("data-mode") || "monitor";
+          var vals = specModes[m];
+          if (!vals) return;
+          document.querySelectorAll("#spec-mode-switch .mode-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          document.querySelectorAll("[data-k]").forEach(function (el) {
+            var k = el.getAttribute("data-k");
+            if (k && vals[k]) el.textContent = vals[k];
+          });
+          var gainEl = document.getElementById("oled-gain");
+          if (gainEl) gainEl.textContent = vals.gain;
+        });
+      });
+
+      // Magnetic buttons
+      document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          var r = btn.getBoundingClientRect();
+          var x = (e.clientX - r.left - r.width / 2) * 0.22;
+          var y = (e.clientY - r.top - r.height / 2) * 0.22;
+          btn.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
+        });
+        btn.addEventListener("pointerleave", function () {
+          btn.style.transform = "translate3d(0,0,0)";
+        });
+      });
+
+      var orderBtn = document.getElementById("order-btn");
+      if (orderBtn) {
+        orderBtn.addEventListener("click", function () {
+          orderBtn.textContent = "已登记首批限量候补席位 ✓";
+        });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 110, opacity: 0, duration: 0.85 / SPEED, stagger: 0.04 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildEditorialStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "器物志 / OBJECT JOURNAL");
+  const title = escapeHtml(
+    config.heroTitle || "器以载道，于日常器物间重拾慢时光的质地"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "一本记录当代东方陶艺、木作与金工匠人的季度典藏志。在温润的纸面与缓慢的阅读节奏中，凝视每一件器物的火候与手感。"
+  );
+  const cta = escapeHtml(config.ctaText || "订阅秋季典藏刊");
+  const accent = sanitizeColor(config.accentColor, "#A64B2A");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showEssay = isEnabled(config.enabledSections, "essay");
+  const showSpread = isEnabled(config.enabledSections, "spread");
+  const showArchive = isEnabled(config.enabledSections, "archive");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 典藏器物季刊</title>
+  <style>
+    :root {
+      --paper: #FAF8F4;
+      --paper-2: #F2EEE6;
+      --ink: #1C1917;
+      --muted: #78716C;
+      --line: rgba(28, 25, 23, 0.14);
+      --accent: ${accent};
+      --font-serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--paper); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1160px, 100%); margin: 0 auto; padding: 0 clamp(20px, 5vw, 56px); }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px clamp(20px, 5vw, 56px);
+      background: rgba(250, 248, 244, 0.86); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-family: var(--font-serif); font-size: 18px; font-weight: 700; letter-spacing: 0.12em; }
+    .nav { display: flex; gap: 28px; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+    .nav a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .hero { position: relative; min-height: 92svh; display: flex; align-items: center; padding: 120px 0 80px; overflow: hidden; }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 75% 25%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 50%),
+                  linear-gradient(180deg, #FAF8F4 0%, #F3EFE7 100%);
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner { position: relative; z-index: 2; }
+    .issue-meta {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 11px; letter-spacing: 0.2em; color: var(--muted);
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      padding: 12px 0; margin-bottom: 44px;
+    }
+    .display-title {
+      margin: 0; font-family: var(--font-serif); font-weight: 600;
+      font-size: clamp(36px, 5.8vw, 76px); line-height: 1.22; letter-spacing: 0.02em; max-width: 16ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot { margin-top: 44px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 28px; }
+    .hero-sub { margin: 0; max-width: 48ch; font-size: 16px; line-height: 1.9; color: #44403C; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 28px; border: 1px solid var(--ink); border-radius: 2px;
+      background: var(--ink); color: var(--paper); font-size: 13px; letter-spacing: 0.14em;
+      cursor: pointer; will-change: transform; transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(76px, 10vw, 136px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-size: 11px; letter-spacing: 0.22em; color: var(--accent); margin-bottom: 20px; }
+    .essay-text {
+      margin: 0; font-family: var(--font-serif); font-size: clamp(24px, 3.4vw, 42px);
+      line-height: 1.65; max-width: 28ch; color: var(--ink);
+    }
+    .scrub-seg { opacity: 0.25; transition: opacity 0.2s linear; }
+
+    /* Spread */
+    .spread-grid { margin-top: 32px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
+    @media (max-width: 860px) { .spread-grid { grid-template-columns: 1fr; } }
+    .plate-frame {
+      aspect-ratio: 4 / 3; background: var(--paper-2); border: 1px solid var(--line);
+      padding: 20px; display: flex; align-items: center; justify-content: center;
+    }
+    .plate-frame svg { width: 100%; height: 100%; display: block; }
+    .plate-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+    .plate-tab {
+      padding: 8px 16px; border: 1px solid var(--line); background: transparent;
+      font-family: var(--font-serif); font-size: 14px; color: var(--muted); cursor: pointer;
+    }
+    .plate-tab.is-active { border-color: var(--accent); color: var(--ink); background: var(--paper-2); }
+    .plate-title { margin: 0 0 12px; font-family: var(--font-serif); font-size: 28px; font-weight: 600; }
+    .plate-desc { margin: 0 0 20px; font-size: 15px; line-height: 1.9; color: #44403C; }
+    .plate-note { font-size: 12px; letter-spacing: 0.1em; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+
+    /* Archive */
+    .archive-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 7px 14px; border: 1px solid var(--line); background: transparent;
+      font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    .filter-btn.is-active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .archive-list { border-top: 1px solid var(--line); }
+    .archive-row {
+      width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line);
+      padding: 22px 4px; display: grid; grid-template-columns: 72px 1fr 120px 32px;
+      align-items: center; text-align: left; cursor: pointer; font-family: inherit; color: var(--ink);
+      transition: background 0.2s ease;
+    }
+    .archive-row:hover { background: var(--paper-2); }
+    @media (max-width: 640px) { .archive-row { grid-template-columns: 52px 1fr 24px; } .archive-cat { display: none; } }
+    .archive-no { font-size: 12px; color: var(--accent); letter-spacing: 0.12em; }
+    .archive-name { font-family: var(--font-serif); font-size: 20px; }
+    .archive-cat { font-size: 12px; color: var(--muted); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(28, 25, 23, 0.56);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      width: min(560px, 100%); background: var(--paper); border: 1px solid var(--line);
+      padding: 32px; position: relative;
+    }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px; background: none; border: 1px solid var(--line);
+      padding: 6px 12px; font-size: 12px; cursor: pointer;
+    }
+
+    .cta-inner { text-align: center; max-width: 640px; margin: 0 auto; }
+    .cta-title { font-family: var(--font-serif); font-size: clamp(28px, 4vw, 46px); margin: 0 0 28px; line-height: 1.35; }
+    .footer {
+      margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 12px; color: var(--muted); letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand">${brand}</a>
+    <nav class="nav">
+      ${showEssay ? `<a href="#essay">随笔</a>` : ""}
+      ${showSpread ? `<a href="#spread">图版</a>` : ""}
+      ${showArchive ? `<a href="#archive">目录</a>` : ""}
+      ${showCta ? `<a href="#cta">订阅</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="issue-meta">
+          <span>ISSUE NO. 14 · AUTUMN ARCHIVE</span>
+          <span>CERAMICS · WOODWORK · METALCRAFT</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showSpread ? "spread" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showEssay
+        ? `<section class="section" id="essay">
+      <div class="container">
+        <div class="kicker">01 / SCROLL ESSAY · 卷首随笔</div>
+        <p class="essay-text js-scrub-text">
+          器物并非静默的摆设。当柴窑余温退去、漆面历经掌心十年摩挲，时间本身便在釉色与木纹之间显形。
+        </p>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSpread
+        ? `<section class="section" id="spread">
+      <div class="container">
+        <div class="kicker">02 / EDITORIAL SPREAD · 跨页图版</div>
+        <div class="plate-tabs" id="plate-tabs">
+          <button type="button" class="plate-tab is-active" data-plate="0">图版 I · 器形</button>
+          <button type="button" class="plate-tab" data-plate="1">图版 II · 釉色</button>
+          <button type="button" class="plate-tab" data-plate="2">图版 III · 触感</button>
+        </div>
+        <div class="spread-grid">
+          <div class="plate-frame" id="plate-visual"></div>
+          <div>
+            <h2 class="plate-title" id="plate-title">草木灰釉宽口茶碗</h2>
+            <p class="plate-desc" id="plate-desc">取景德镇高岭粗陶手拉成坯，历经七十二小时松木柴烧。口沿微撇贴合唇线，自然落灰在肩部凝结出温润冰裂。</p>
+            <div class="plate-note" id="plate-note">景德镇 · 2026 秋季辑录 · 口径 11.8cm / 高 7.4cm</div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showArchive
+        ? `<section class="section" id="archive">
+      <div class="container">
+        <div class="archive-head">
+          <div>
+            <div class="kicker">03 / CURATED ARCHIVE · 器物编目</div>
+            <h2 style="margin:0;font-family:var(--font-serif);font-size:clamp(26px,3.6vw,40px);">本期收录器物索引</h2>
+          </div>
+          <div class="filter-row" id="archive-filters">
+            <button type="button" class="filter-btn is-active" data-cat="all">全部</button>
+            <button type="button" class="filter-btn" data-cat="陶艺">陶艺</button>
+            <button type="button" class="filter-btn" data-cat="木作">木作</button>
+            <button type="button" class="filter-btn" data-cat="金工">金工</button>
+          </div>
+        </div>
+        <div class="archive-list" id="archive-list"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-inner">
+          <div class="kicker">04 / PRINT SUBSCRIPTION</div>
+          <h2 class="cta-title">将四季纸本典藏，送达你的书案</h2>
+          <button type="button" class="btn-magnetic js-magnetic" id="sub-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · EDITORIAL STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <div class="modal-backdrop" id="monograph-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="modal-close">关闭 ✕</button>
+      <div class="kicker" id="modal-cat"></div>
+      <h3 id="modal-title" style="margin:0 0 14px;font-family:var(--font-serif);font-size:26px;"></h3>
+      <p id="modal-body" style="margin:0;line-height:1.9;color:#44403C;font-size:15px;"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("editorial", accent, speed) : ""}
+
+      var plates = [
+        {
+          title: "草木灰釉宽口茶碗",
+          desc: "取景德镇高岭粗陶手拉成坯，历经七十二小时松木柴烧。口沿微撇贴合唇线，自然落灰在肩部凝结出温润冰裂。",
+          note: "景德镇 · 2026 秋季辑录 · 口径 11.8cm / 高 7.4cm",
+          svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#EBE5DA"/><ellipse cx="300" cy="310" rx="170" ry="36" fill="rgba(28,25,23,0.12)"/><path d="M150 185 Q165 315 300 315 Q435 315 450 185 Z" fill="#D5C8B8" stroke="#1C1917" stroke-width="1.5"/><ellipse cx="300" cy="185" rx="150" ry="26" fill="#E6DDD0" stroke="#1C1917" stroke-width="1.5"/><circle cx="475" cy="95" r="24" fill="${accent}" fill-opacity="0.82"/></svg>'
+        },
+        {
+          title: "黑胡桃木手凿茶则",
+          desc: "以传统圆凿逐刀刻出细腻波纹，保留木材天然管孔呼吸感。反复擦拭三道生漆，遇热茶雾愈显沉静琥珀光泽。",
+          note: "京都 / 杭州 · 手工木作 · 长 16.2cm / 宽 4.6cm",
+          svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#E9E3D8"/><rect x="120" y="185" width="360" height="72" rx="36" fill="#4A3728"/><path d="M150 221 Q300 198 450 221" stroke="#FAF8F4" stroke-opacity="0.35" fill="none" stroke-width="2"/><line x1="80" y1="320" x2="520" y2="320" stroke="#1C1917" stroke-opacity="0.22"/><rect x="460" y="74" width="34" height="34" fill="${accent}" fill-opacity="0.82"/></svg>'
+        },
+        {
+          title: "锻打紫铜煮水壶",
+          desc: "一整张红铜历经三千余次手工锤揲成型，壶身锤目如秋水微澜。锡衬内壁令水质更显甘冽清甜。",
+          note: "云南鹤庆 · 传统金工 · 容量 900ml",
+          svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#ECE6DC"/><circle cx="300" cy="250" r="108" fill="#8C513A" stroke="#1C1917" stroke-width="1.5"/><path d="M220 175 C220 95, 380 95, 380 175" fill="none" stroke="#1C1917" stroke-width="3"/><circle cx="300" cy="145" r="14" fill="${accent}"/></svg>'
+        }
+      ];
+
+      function renderPlate(idx) {
+        var p = plates[idx] || plates[0];
+        var v = document.getElementById("plate-visual");
+        var t = document.getElementById("plate-title");
+        var d = document.getElementById("plate-desc");
+        var n = document.getElementById("plate-note");
+        if (v) v.innerHTML = p.svg;
+        if (t) t.textContent = p.title;
+        if (d) d.textContent = p.desc;
+        if (n) n.textContent = p.note;
+      }
+      renderPlate(0);
+
+      document.querySelectorAll(".plate-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".plate-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderPlate(Number(tab.getAttribute("data-plate") || 0));
+        });
+      });
+
+      var items = [
+        { no: "NO.01", name: "月白影青执壶", cat: "陶艺", body: "薄胎透光，釉色如雨后天青。以景德镇传统利坯刀手工修足，出水断水干脆利落。" },
+        { no: "NO.02", name: "老杉木榫卯书架", cat: "木作", body: "拆自徽州百年老宅梁木，全器不施一枚铁钉，保留岁月风化后的柔和肌理。" },
+        { no: "NO.03", name: "素银锤纹建水", cat: "金工", body: "足银手工锻打，历经多次退火塑形，在日复一日的茶汤滋养中沉淀温润包浆。" },
+        { no: "NO.04", name: "铁锈釉柴烧花器", cat: "陶艺", body: "含铁原矿泥料在高温还原焰中析出暗红结晶，插一枝枯梅即成案头山水。" }
+      ];
+
+      var listEl = document.getElementById("archive-list");
+      var modal = document.getElementById("monograph-modal");
+      function renderArchive(cat) {
+        if (!listEl) return;
+        var filtered = cat === "all" ? items : items.filter(function (x) { return x.cat === cat; });
+        listEl.innerHTML = filtered.map(function (item) {
+          return '<button type="button" class="archive-row" data-no="' + item.no + '"><span class="archive-no">' + item.no + '</span><span class="archive-name">' + item.name + '</span><span class="archive-cat">' + item.cat + '</span><span>↗</span></button>';
+        }).join("");
+        listEl.querySelectorAll(".archive-row").forEach(function (row) {
+          row.addEventListener("click", function () {
+            var no = row.getAttribute("data-no");
+            var found = items.find(function (x) { return x.no === no; });
+            if (!found || !modal) return;
+            document.getElementById("modal-cat").textContent = found.no + " · " + found.cat;
+            document.getElementById("modal-title").textContent = found.name;
+            document.getElementById("modal-body").textContent = found.body;
+            modal.classList.add("is-open");
+          });
+        });
+      }
+      renderArchive("all");
+
+      document.querySelectorAll("#archive-filters .filter-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#archive-filters .filter-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          renderArchive(btn.getAttribute("data-cat") || "all");
+        });
+      });
+
+      var closeBtn = document.getElementById("modal-close");
+      if (closeBtn && modal) {
+        closeBtn.addEventListener("click", function () { modal.classList.remove("is-open"); });
+        modal.addEventListener("click", function (e) { if (e.target === modal) modal.classList.remove("is-open"); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") modal.classList.remove("is-open"); });
+      }
+
+      var subBtn = document.getElementById("sub-btn");
+      if (subBtn) {
+        subBtn.addEventListener("click", function () { subBtn.textContent = "已加入秋季典藏刊订阅名单 ✓"; });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.08, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 105, opacity: 0, duration: 0.9 / SPEED, stagger: 0.045 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+          document.querySelectorAll(".js-scrub-text").forEach(function (el) {
+            var parts = segmentChinese((el.textContent || "").trim());
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="scrub-seg">' + p.replace(/</g, "&lt;") + '</span>';
+            }).join("");
+            var segs = el.querySelectorAll(".scrub-seg");
+            if (hasGsap && hasST && !reduced) {
+              window.gsap.to(segs, {
+                opacity: 1, stagger: 0.04, ease: "none",
+                scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 42%", scrub: true }
+              });
+            } else {
+              segs.forEach(function (s) { s.style.opacity = "1"; });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildArchitectureStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "筑境空间 / ATELIER ZHUJING");
+  const title = escapeHtml(
+    config.heroTitle || "以清水混凝土与天光尺度，构筑可栖居的静谧秩序"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "扎根上海与苏黎世的建筑空间事务所。专注于美术馆、文化展亭与城市更新，让结构、光线与人的尺幅达成精确平衡。"
+  );
+  const cta = escapeHtml(config.ctaText || "发起建筑项目委托");
+  const accent = sanitizeColor(config.accentColor, "#B45309");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showSpatial = isEnabled(config.enabledSections, "spatial");
+  const showPavilion = isEnabled(config.enabledSections, "pavilion");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 建筑空间事务所</title>
+  <style>
+    :root {
+      --stone: #ECEAE4;
+      --stone-2: #E2DFD7;
+      --charcoal: #1A1A18;
+      --muted: #64635D;
+      --grid: rgba(26, 26, 24, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--stone); color: var(--charcoal);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 52px); }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px clamp(20px, 4vw, 52px);
+      background: rgba(236, 234, 228, 0.85); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--grid);
+    }
+    .brand { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; }
+    .nav { display: flex; gap: 28px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .nav a:hover { color: var(--charcoal); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .hero {
+      position: relative; min-height: 100svh; display: flex; align-items: stretch;
+      padding: 108px 0 64px; overflow: hidden;
+      background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+                        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 96px 96px;
+    }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback { background: linear-gradient(135deg, rgba(236,234,228,0.88), rgba(220,216,207,0.72)); z-index: 0; }
+    #ambient-webgl { z-index: 1; opacity: 0.82; }
+    .hero-inner { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
+    .coord-bar {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+      border-bottom: 1px solid var(--grid); padding-bottom: 14px;
+    }
+    .display-title { margin: 0; font-size: clamp(36px, 6vw, 82px); line-height: 1.08; letter-spacing: -0.025em; max-width: 16ch; }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end; border-top: 1px solid var(--grid); padding-top: 28px; }
+    @media (max-width: 767px) { .hero-foot { grid-template-columns: 1fr; } }
+    .hero-sub { margin: 0; max-width: 52ch; line-height: 1.8; color: #3D3C38; font-size: 16px; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 28px; border: 1px solid var(--charcoal); background: var(--charcoal); color: var(--stone);
+      font-size: 13px; letter-spacing: 0.1em; font-weight: 600; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(72px, 9vw, 124px) 0; border-top: 1px solid var(--grid); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 14px; }
+    .section-title { margin: 0 0 28px; font-size: clamp(26px, 3.8vw, 46px); letter-spacing: -0.02em; }
+
+    /* Spatial Study */
+    .spatial-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .pill-btn {
+      padding: 9px 18px; border: 1px solid var(--grid); background: transparent;
+      font-family: var(--font-mono); font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    .pill-btn.is-active { background: var(--charcoal); color: var(--stone); border-color: var(--charcoal); }
+    .spatial-box {
+      display: grid; grid-template-columns: 1.2fr 0.8fr; border: 1px solid var(--grid); background: var(--stone-2);
+    }
+    @media (max-width: 860px) { .spatial-box { grid-template-columns: 1fr; } }
+    .daylight-canvas {
+      min-height: 300px; padding: 28px; position: relative; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: background 0.5s ease;
+    }
+    .spatial-info { padding: 32px; border-left: 1px solid var(--grid); display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+    @media (max-width: 860px) { .spatial-info { border-left: 0; border-top: 1px solid var(--grid); } }
+
+    /* Pavilion 3-Level Floorplan Switcher */
+    .floor-grid { display: grid; grid-template-columns: 280px 1fr; border: 1px solid var(--grid); background: #F4F2EC; }
+    @media (max-width: 900px) { .floor-grid { grid-template-columns: 1fr; } }
+    .floor-tabs { display: flex; flex-direction: column; border-right: 1px solid var(--grid); }
+    @media (max-width: 900px) { .floor-tabs { border-right: 0; border-bottom: 1px solid var(--grid); } }
+    .floor-tab {
+      text-align: left; padding: 22px 24px; border: 0; border-bottom: 1px solid var(--grid);
+      background: transparent; cursor: pointer; font-family: inherit; color: var(--charcoal);
+      transition: background 0.2s ease;
+    }
+    .floor-tab:last-child { border-bottom: 0; }
+    .floor-tab.is-active { background: var(--charcoal); color: var(--stone); }
+    .floor-tab-lvl { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+    .floor-tab.is-active .floor-tab-lvl { color: #FDE68A; }
+    .floor-tab-name { margin-top: 6px; font-size: 18px; font-weight: 600; }
+    .floor-stage { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+    .blueprint-box { border: 1px solid var(--grid); background: var(--stone); padding: 16px; }
+    .blueprint-box svg { width: 100%; height: auto; display: block; }
+    .floor-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .floor-metric { border-top: 1px solid var(--grid); padding-top: 12px; }
+    .floor-metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; }
+    .floor-metric-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .cta-grid {
+      border: 1px solid var(--grid); padding: clamp(36px, 5vw, 64px);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;
+      background: var(--stone-2);
+    }
+    .footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--grid);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand">${brand}</a>
+    <nav class="nav">
+      ${showSpatial ? `<a href="#spatial">01 SPATIAL</a>` : ""}
+      ${showPavilion ? `<a href="#pavilion">02 FLOORPLAN</a>` : ""}
+      ${showCta ? `<a href="#cta">03 COMMISSION</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="coord-bar">
+          <span>31.2304° N, 121.4737° E · SHANGHAI / ZÜRICH</span>
+          <span>SWISS GRID SYSTEM · ELEVATION ±0.000m</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showPavilion ? "pavilion" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSpatial
+        ? `<section class="section" id="spatial">
+      <div class="container">
+        <div class="kicker">01 / SPATIAL DAYLIGHT STUDY</div>
+        <h2 class="section-title">混凝土墙面的三时段光影研究</h2>
+        <div class="spatial-bar" id="daylight-tabs">
+          <button type="button" class="pill-btn is-active" data-time="morning">晨光 08:00</button>
+          <button type="button" class="pill-btn" data-time="noon">正午 13:00</button>
+          <button type="button" class="pill-btn" data-time="dusk">暮色 17:30</button>
+        </div>
+        <div class="spatial-box">
+          <div class="daylight-canvas" id="daylight-canvas" style="background:linear-gradient(125deg,#F3EFE6 0%,#D8D3C7 60%,#C5BFB2 100%);">
+            <span class="kicker" id="sun-angle" style="margin:0;">SOLAR ALTITUDE 24° · EAST SKYLIGHT</span>
+            <div style="font-family:var(--font-mono);font-size:12px;color:var(--charcoal);" id="sun-lux">ILLUMINANCE 420 LUX · COLOR TEMP 4300K</div>
+          </div>
+          <div class="spatial-info">
+            <div>
+              <h3 id="spatial-title" style="margin:0 0 12px;font-size:22px;">东侧锯齿天窗的低角度斜射</h3>
+              <p id="spatial-desc" style="margin:0;color:var(--muted);line-height:1.85;font-size:14px;">
+                清晨阳光沿 24° 倾角掠过现浇清水混凝土模板缝，在 9 米挑高展墙上拉出修长的明暗节律，引导观者步入静默状态。
+              </p>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">MATERIAL: ARCHITECTURAL EXPOSED CONCRETE + TRAVERTINE</div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showPavilion
+        ? `<section class="section" id="pavilion">
+      <div class="container">
+        <div class="kicker">02 / PAVILION 3-LEVEL FLOORPLAN</div>
+        <h2 class="section-title">云岫美术展亭 · 三层交互式平面图</h2>
+        <div class="floor-grid">
+          <div class="floor-tabs" id="floor-tabs">
+            <button type="button" class="floor-tab is-active" data-level="0">
+              <div class="floor-tab-lvl">LEVEL B1 · -4.800m</div>
+              <div class="floor-tab-name">沉思展厅</div>
+            </button>
+            <button type="button" class="floor-tab" data-level="1">
+              <div class="floor-tab-lvl">LEVEL 1F · ±0.000m</div>
+              <div class="floor-tab-name">清水混凝土中庭</div>
+            </button>
+            <button type="button" class="floor-tab" data-level="2">
+              <div class="floor-tab-lvl">LEVEL 2F · +6.400m</div>
+              <div class="floor-tab-name">天光阅览长廊</div>
+            </button>
+          </div>
+          <div class="floor-stage">
+            <div class="blueprint-box" id="blueprint-box"></div>
+            <p id="floor-desc" style="margin:0;color:var(--muted);line-height:1.8;font-size:14px;"></p>
+            <div class="floor-metrics" id="floor-metrics"></div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-grid">
+          <div>
+            <div class="kicker">03 / NEW COMMISSIONS</div>
+            <h2 style="margin:0;font-size:clamp(24px,3.4vw,40px);">期待与您共同推演下一座空间地标</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="arch-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · ARCHITECTURE STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("architecture", accent, speed) : ""}
+
+      var daylight = {
+        morning: {
+          bg: "linear-gradient(125deg,#F3EFE6 0%,#D8D3C7 60%,#C5BFB2 100%)",
+          angle: "SOLAR ALTITUDE 24° · EAST SKYLIGHT",
+          lux: "ILLUMINANCE 420 LUX · COLOR TEMP 4300K",
+          title: "东侧锯齿天窗的低角度斜射",
+          desc: "清晨阳光沿 24° 倾角掠过现浇清水混凝土模板缝，在 9 米挑高展墙上拉出修长的明暗节律，引导观者步入静默状态。"
+        },
+        noon: {
+          bg: "linear-gradient(180deg,#F7F5F0 0%,#E5E2DA 55%,#D4D0C7 100%)",
+          angle: "SOLAR ALTITUDE 68° · ZENITH DIFFUSER",
+          lux: "ILLUMINANCE 780 LUX · COLOR TEMP 5400K",
+          title: "正午顶部漫射光的均匀洗墙",
+          desc: "高角度阳光经双层磨砂玻璃百叶漫射后垂直倾泻，消解尖锐投影，使建筑本身的几何比例与体块关系成为绝对主角。"
+        },
+        dusk: {
+          bg: "linear-gradient(235deg,#E6D6C3 0%,#C9BEB2 52%,#9D978E 100%)",
+          angle: "SOLAR ALTITUDE 11° · WEST COURT",
+          lux: "ILLUMINANCE 210 LUX · COLOR TEMP 3100K",
+          title: "西侧水院反射的琥珀暮色",
+          desc: "落日余晖经入口浅水池漫反射至檐下混凝土顶板，暖色调波纹与冷灰石材形成克制而深沉的诗意对话。"
+        }
+      };
+
+      document.querySelectorAll("#daylight-tabs .pill-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var k = btn.getAttribute("data-time") || "morning";
+          var d = daylight[k];
+          if (!d) return;
+          document.querySelectorAll("#daylight-tabs .pill-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          var cv = document.getElementById("daylight-canvas");
+          if (cv) cv.style.background = d.bg;
+          document.getElementById("sun-angle").textContent = d.angle;
+          document.getElementById("sun-lux").textContent = d.lux;
+          document.getElementById("spatial-title").textContent = d.title;
+          document.getElementById("spatial-desc").textContent = d.desc;
+        });
+      });
+
+      var floors = [
+        {
+          desc: "下沉式无柱静音展厅，四周环绕暗藏式声学吸音槽与 4.8 米深光井，适合大型装置与影像艺术呈现。",
+          metrics: [["620 m²", "室内净面积"], ["4.8 m", "层高净空"], ["18.0 m", "无柱最大跨度"]],
+          svg: '<svg viewBox="0 0 720 320"><rect width="720" height="320" fill="#ECEAE4"/><g stroke="#1A1A18" stroke-opacity="0.18" fill="none"><line x1="0" y1="80" x2="720" y2="80"/><line x1="0" y1="160" x2="720" y2="160"/><line x1="0" y1="240" x2="720" y2="240"/><line x1="180" y1="0" x2="180" y2="320"/><line x1="360" y1="0" x2="360" y2="320"/><line x1="540" y1="0" x2="540" y2="320"/></g><rect x="70" y="46" width="580" height="228" fill="none" stroke="#1A1A18" stroke-width="2.5"/><rect x="110" y="86" width="320" height="148" fill="${accent}" fill-opacity="0.14" stroke="${accent}" stroke-width="1.5"/><rect x="470" y="86" width="140" height="148" fill="none" stroke="#1A1A18" stroke-dasharray="6 4"/><text x="128" y="166" font-size="13" fill="#1A1A18" font-family="monospace">B1 MAIN GALLERY (620m²)</text><text x="488" y="166" font-size="11" fill="#64635D" font-family="monospace">LIGHT WELL</text></svg>'
+        },
+        {
+          desc: "首层以十字轴线贯通城市广场与南侧水院，清水混凝土折板楼梯悬浮于中庭正中，串联上下三层动线。",
+          metrics: [["840 m²", "首层开放面积"], ["6.4 m", "中庭挑高"], ["360°", "庭院通透视野"]],
+          svg: '<svg viewBox="0 0 720 320"><rect width="720" height="320" fill="#ECEAE4"/><rect x="60" y="40" width="600" height="240" fill="none" stroke="#1A1A18" stroke-width="2.5"/><line x1="60" y1="160" x2="660" y2="160" stroke="${accent}" stroke-dasharray="8 5" stroke-width="1.5"/><rect x="260" y="90" width="200" height="140" fill="${accent}" fill-opacity="0.16" stroke="#1A1A18" stroke-width="1.5"/><line x1="300" y1="110" x2="300" y2="210" stroke="#1A1A18"/><line x1="320" y1="110" x2="320" y2="210" stroke="#1A1A18"/><line x1="340" y1="110" x2="340" y2="210" stroke="#1A1A18"/><text x="280" y="258" font-size="12" fill="#1A1A18" font-family="monospace">1F CONCRETE ATRIUM &amp; STAIR</text></svg>'
+        },
+        {
+          desc: "二层悬挑 9 米的线性阅览长廊，北向连续天窗引入稳定冷光，远眺城市天际线与庭院树冠。",
+          metrics: [["410 m²", "长廊面积"], ["9.0 m", "北向悬挑"], ["42 m", "线性观景轴"]],
+          svg: '<svg viewBox="0 0 720 320"><rect width="720" height="320" fill="#ECEAE4"/><rect x="50" y="92" width="620" height="136" fill="${accent}" fill-opacity="0.12" stroke="#1A1A18" stroke-width="2.5"/><line x1="50" y1="128" x2="670" y2="128" stroke="${accent}" stroke-width="1.5"/><circle cx="140" cy="176" r="14" fill="none" stroke="#1A1A18"/><circle cx="360" cy="176" r="14" fill="none" stroke="#1A1A18"/><circle cx="580" cy="176" r="14" fill="none" stroke="#1A1A18"/><text x="72" y="116" font-size="12" fill="#1A1A18" font-family="monospace">2F CANTILEVER READING GALLERY (42m SPAN)</text></svg>'
+        }
+      ];
+
+      function renderFloor(idx) {
+        var f = floors[idx] || floors[0];
+        var box = document.getElementById("blueprint-box");
+        var desc = document.getElementById("floor-desc");
+        var met = document.getElementById("floor-metrics");
+        if (box) box.innerHTML = f.svg;
+        if (desc) desc.textContent = f.desc;
+        if (met) {
+          met.innerHTML = f.metrics.map(function (m) {
+            return '<div class="floor-metric"><div class="floor-metric-val">' + m[0] + '</div><div class="floor-metric-lbl">' + m[1] + '</div></div>';
+          }).join("");
+        }
+      }
+      renderFloor(0);
+
+      document.querySelectorAll(".floor-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".floor-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderFloor(Number(tab.getAttribute("data-level") || 0));
+        });
+      });
+
+      var archBtn = document.getElementById("arch-cta-btn");
+      if (archBtn) {
+        archBtn.addEventListener("click", function () { archBtn.textContent = "已收到项目委托意向 ✓"; });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.85 / SPEED, stagger: 0.04 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildCinematicStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "暗房影业 / DARKROOM PICTURES");
+  const title = escapeHtml(
+    config.heroTitle || "在 35mm 银盐暗影之中，打捞未曾显影的记忆"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "独立电影制片与 2.39:1 变形宽银幕影像实验室。第 79 届国际影展主竞赛入围作品《潜影》官方放映档案。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约 35mm 特别放映");
+  const accent = sanitizeColor(config.accentColor, "#E11D48");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showSynopsis = isEnabled(config.enabledSections, "synopsis");
+  const showStoryboard = isEnabled(config.enabledSections, "storyboard");
+  const showCredits = isEnabled(config.enabledSections, "credits");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 35mm 放映档案</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --surface: #0C0C10;
+      --silver: #E5E2DC;
+      --muted: #7A7873;
+      --line: rgba(229, 226, 220, 0.14);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--silver);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 52px); }
+
+    /* 2.39:1 Letterbox Bars & 35mm Film Grain */
+    .letterbox-top, .letterbox-bottom {
+      position: fixed; left: 0; right: 0; height: 26px; background: #000; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 clamp(16px, 4vw, 48px);
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; color: #7A7873;
+    }
+    .letterbox-top { top: 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .letterbox-bottom { bottom: 0; border-top: 1px solid rgba(255,255,255,0.08); }
+    .rec-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 8px; }
+    .film-grain {
+      position: fixed; inset: 0; z-index: 45; pointer-events: none; opacity: 0.055;
+      background-image: radial-gradient(rgba(255,255,255,0.7) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+
+    .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 96px 0; overflow: hidden; }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 54%),
+                  #050507;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner { position: relative; z-index: 2; text-align: center; }
+    .slate-meta { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.28em; color: var(--muted); margin-bottom: 24px; }
+    .display-title {
+      margin: 0 auto; font-size: clamp(34px, 6vw, 80px); line-height: 1.14;
+      letter-spacing: 0.04em; font-weight: 600; max-width: 16ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-sub { margin: 28px auto 38px; max-width: 50ch; font-size: 15px; line-height: 1.9; color: #A6A39D; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 32px; border: 1px solid var(--silver); background: transparent; color: var(--silver);
+      font-size: 13px; letter-spacing: 0.16em; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .section { padding: clamp(76px, 10vw, 132px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.24em; color: var(--accent); margin-bottom: 18px; }
+    .synopsis-text {
+      margin: 0; font-size: clamp(24px, 3.6vw, 44px); line-height: 1.55; max-width: 28ch; color: var(--silver);
+    }
+    .scrub-seg { opacity: 0.2; transition: opacity 0.2s linear; }
+
+    /* 3-Act Storyboard Reel */
+    .act-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0; }
+    .act-btn {
+      padding: 10px 18px; border: 1px solid var(--line); background: var(--surface);
+      color: var(--muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; cursor: pointer;
+    }
+    .act-btn.is-active { border-color: var(--accent); color: #fff; background: rgba(255,255,255,0.06); }
+    .scope-frame {
+      width: 100%; aspect-ratio: 2.39 / 1; background: #000; border: 1px solid var(--line);
+      overflow: hidden; position: relative;
+    }
+    .scope-frame svg { width: 100%; height: 100%; display: block; }
+    .reel-meta {
+      margin-top: 20px; display: grid; grid-template-columns: 1fr 2fr; gap: 24px;
+      border-top: 1px solid var(--line); padding-top: 20px;
+    }
+    @media (max-width: 767px) { .reel-meta { grid-template-columns: 1fr; } }
+    .tc-readout { font-family: var(--font-mono); font-size: 12px; color: var(--accent); line-height: 1.9; }
+
+    /* Credits */
+    .credits-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+    .credit-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .credit-filter {
+      padding: 7px 14px; border: 1px solid var(--line); background: transparent;
+      color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+    .credit-filter.is-active { border-color: var(--silver); color: var(--silver); }
+    .credits-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    @media (max-width: 680px) { .credits-grid { grid-template-columns: 1fr; } }
+    .credit-cell { background: var(--bg); padding: 20px 24px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+    .credit-role { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--muted); }
+    .credit-name { font-size: 17px; color: var(--silver); }
+
+    .cta-box { text-align: center; padding: 36px 0 20px; }
+    .footer {
+      margin-top: 64px; padding: 20px 0 40px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="letterbox-top">
+    <span><span class="rec-dot"></span>${brand}</span>
+    <span>2.39:1 ANAMORPHIC · 35MM KODAK 5219</span>
+  </div>
+  <div class="letterbox-bottom">
+    <span id="live-tc">TC 00:01:24:12</span>
+    <span>24 FPS · DOLBY ATMOS</span>
+  </div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="slate-meta">OFFICIAL SELECTION · REEL 01 OF 03</div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <p class="hero-sub">${subtitle}</p>
+        <a href="#${showStoryboard ? "storyboard" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSynopsis
+        ? `<section class="section" id="synopsis">
+      <div class="container">
+        <div class="kicker">01 / DIRECTOR'S SYNOPSIS</div>
+        <p class="synopsis-text js-scrub-text">
+          在胶片尚未浸入显影液之前，所有光影都以潜影形态沉睡。我们用三卷 35mm 负片，记录一座海滨旧暗房里被遗忘的二十四小时。
+        </p>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showStoryboard
+        ? `<section class="section" id="storyboard">
+      <div class="container">
+        <div class="kicker">02 / 3-ACT STORYBOARD REEL</div>
+        <h2 style="margin:0;font-size:clamp(26px,3.6vw,44px);">三幕宽银幕分镜放映卷</h2>
+        <div class="act-tabs" id="act-tabs">
+          <button type="button" class="act-btn is-active" data-act="0">ACT I · 潜影</button>
+          <button type="button" class="act-btn" data-act="1">ACT II · 显影</button>
+          <button type="button" class="act-btn" data-act="2">ACT III · 定影</button>
+        </div>
+        <div class="scope-frame" id="scope-frame"></div>
+        <div class="reel-meta">
+          <div class="tc-readout" id="act-tc"></div>
+          <div>
+            <h3 id="act-title" style="margin:0 0 8px;font-size:20px;"></h3>
+            <p id="act-desc" style="margin:0;color:#A6A39D;line-height:1.85;font-size:14px;"></p>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCredits
+        ? `<section class="section" id="credits">
+      <div class="container">
+        <div class="credits-head">
+          <div>
+            <div class="kicker">03 / CAST &amp; CREW</div>
+            <h2 style="margin:0;font-size:clamp(26px,3.6vw,42px);">主创与技术演职员表</h2>
+          </div>
+          <div class="credit-filters" id="credit-filters">
+            <button type="button" class="credit-filter is-active" data-dept="all">全部主创</button>
+            <button type="button" class="credit-filter" data-dept="directing">导演与摄影</button>
+            <button type="button" class="credit-filter" data-dept="craft">声音与美术</button>
+          </div>
+        </div>
+        <div class="credits-grid" id="credits-grid"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-box">
+          <div class="kicker">04 / FESTIVAL SCREENING</div>
+          <h2 style="margin:0 0 28px;font-size:clamp(28px,4vw,48px);">灯光渐暗，胶片机即将启动</h2>
+          <button type="button" class="btn-magnetic js-magnetic" id="cine-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · CINEMATIC STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("cinematic", accent, speed) : ""}
+
+      var acts = [
+        {
+          tc: "TC 00:08:14:06\\nLENS: 40MM ANAMORPHIC T1.4\\nSTOCK: KODAK VISION3 500T",
+          title: "第一幕 · 潜影 — 潮汐退去后的暗房窗",
+          desc: "缓慢推镜穿过未开灯的海岸长廊，仅有远处灯塔每七秒一次的冷光掠过墙面湿润的相纸。",
+          svg: '<svg viewBox="0 0 956 400"><rect width="956" height="400" fill="#07070A"/><radialGradient id="c1" cx="72%" cy="46%" r="55%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.45"/><stop offset="100%" stop-color="#050507" stop-opacity="0"/></radialGradient><rect width="956" height="400" fill="url(#c1)"/><line x1="0" y1="200" x2="956" y2="200" stroke="${accent}" stroke-opacity="0.38" stroke-width="1"/><rect x="330" y="96" width="296" height="208" fill="none" stroke="rgba(229,226,220,0.34)" stroke-width="1.2"/><text x="48" y="360" fill="rgba(229,226,220,0.55)" font-family="monospace" font-size="12">SCENE 04 / EXT. COASTAL DARKROOM - NIGHT</text></svg>'
+        },
+        {
+          tc: "TC 00:42:51:19\\nLENS: 75MM ANAMORPHIC T1.8\\nSTOCK: KODAK DOUBLE-X 5222",
+          title: "第二幕 · 显影 — 红灯下的银盐浮现",
+          desc: "固定机位凝视显影盘，暗红安全灯映照出失联十年的面孔轮廓，环境声仅余水滴与胶片齿孔摩擦。",
+          svg: '<svg viewBox="0 0 956 400"><rect width="956" height="400" fill="#080406"/><circle cx="478" cy="200" r="138" fill="${accent}" fill-opacity="0.22"/><circle cx="478" cy="200" r="88" fill="none" stroke="rgba(229,226,220,0.5)" stroke-width="1.5"/><line x1="220" y1="200" x2="736" y2="200" stroke="rgba(229,226,220,0.22)"/><text x="48" y="360" fill="rgba(229,226,220,0.55)" font-family="monospace" font-size="12">SCENE 19 / INT. SAFELIGHT TRAY - CONTINUOUS</text></svg>'
+        },
+        {
+          tc: "TC 01:28:03:02\\nLENS: 28MM ANAMORPHIC T2.0\\nSTOCK: KODAK VISION3 250D",
+          title: "第三幕 · 定影 — 破晓海面的长镜头",
+          desc: "长达四分钟的水平横摇镜头，黎明灰蓝海面与暗房开门瞬间的强白光融为一体，全片归于静默。",
+          svg: '<svg viewBox="0 0 956 400"><rect width="956" height="400" fill="#07090D"/><rect x="0" y="218" width="956" height="182" fill="#10131B"/><line x1="0" y1="218" x2="956" y2="218" stroke="#E5E2DC" stroke-opacity="0.65" stroke-width="1.5"/><ellipse cx="478" cy="218" rx="220" ry="18" fill="${accent}" fill-opacity="0.34"/><text x="48" y="360" fill="rgba(229,226,220,0.55)" font-family="monospace" font-size="12">SCENE 42 / EXT. BREAKWATER - DAWN</text></svg>'
+        }
+      ];
+
+      function renderAct(idx) {
+        var a = acts[idx] || acts[0];
+        var sf = document.getElementById("scope-frame");
+        var tc = document.getElementById("act-tc");
+        var t = document.getElementById("act-title");
+        var d = document.getElementById("act-desc");
+        var liveTc = document.getElementById("live-tc");
+        if (sf) sf.innerHTML = a.svg;
+        if (tc) tc.innerHTML = a.tc.replace(/\\n/g, "<br/>");
+        if (t) t.textContent = a.title;
+        if (d) d.textContent = a.desc;
+        if (liveTc) liveTc.textContent = a.tc.split("\\n")[0];
+      }
+      renderAct(0);
+
+      document.querySelectorAll("#act-tabs .act-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#act-tabs .act-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          renderAct(Number(btn.getAttribute("data-act") || 0));
+        });
+      });
+
+      var credits = [
+        { role: "DIRECTOR / 导演", name: "林予深", dept: "directing" },
+        { role: "CINEMATOGRAPHY / 摄影指导", name: "陆沉舟", dept: "directing" },
+        { role: "EDITOR / 剪辑指导", name: "周闻清", dept: "directing" },
+        { role: "SOUND DESIGN / 声音指导", name: "许知微", dept: "craft" },
+        { role: "PRODUCTION DESIGN / 美术指导", name: "宋南星", dept: "craft" },
+        { role: "35MM COLORIST / 胶片调色", name: "暗房光学印片室", dept: "craft" }
+      ];
+
+      function renderCredits(dept) {
+        var grid = document.getElementById("credits-grid");
+        if (!grid) return;
+        var list = dept === "all" ? credits : credits.filter(function (c) { return c.dept === dept; });
+        grid.innerHTML = list.map(function (c) {
+          return '<div class="credit-cell"><span class="credit-role">' + c.role + '</span><span class="credit-name">' + c.name + '</span></div>';
+        }).join("");
+      }
+      renderCredits("all");
+
+      document.querySelectorAll("#credit-filters .credit-filter").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#credit-filters .credit-filter").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          renderCredits(btn.getAttribute("data-dept") || "all");
+        });
+      });
+
+      var cineBtn = document.getElementById("cine-cta-btn");
+      if (cineBtn) {
+        cineBtn.addEventListener("click", function () { cineBtn.textContent = "已锁定 35mm 放映厅座席 ✓"; });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.08, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 110, opacity: 0, duration: 0.9 / SPEED, stagger: 0.045 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+          document.querySelectorAll(".js-scrub-text").forEach(function (el) {
+            var parts = segmentChinese((el.textContent || "").trim());
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="scrub-seg">' + p.replace(/</g, "&lt;") + '</span>';
+            }).join("");
+            var segs = el.querySelectorAll(".scrub-seg");
+            if (hasGsap && hasST && !reduced) {
+              window.gsap.to(segs, {
+                opacity: 1, stagger: 0.04, ease: "none",
+                scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 42%", scrub: true }
+              });
+            } else {
+              segs.forEach(function (s) { s.style.opacity = "1"; });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildFashionStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "素序高定 / SUXU ATELIER");
+  const title = escapeHtml(
+    config.heroTitle || "以刀锋剪裁与纯白留白，重塑当代高定廓形"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "创立于上海与巴黎的独立高级定制时装屋。在极简建筑比例与重磅桑蚕丝之间，探索克制而极具张力的身体雕塑语言。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约私享高定沙龙");
+  const accent = sanitizeColor(config.accentColor, "#991B1B");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showCollection = isEnabled(config.enabledSections, "collection");
+  const showAtelier = isEnabled(config.enabledSections, "atelier");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 高级定制时装档案</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F7F6F4;
+      --ink: #0A0A0A;
+      --muted: #6B6B6B;
+      --line: rgba(10, 10, 10, 0.12);
+      --accent: ${accent};
+      --font-serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px clamp(20px, 4vw, 56px);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-family: var(--font-serif); font-size: 16px; font-weight: 700;
+      letter-spacing: 0.2em; display: inline-flex; align-items: center; gap: 10px;
+    }
+    .brand-mark { width: 8px; height: 8px; background: var(--accent); display: inline-block; }
+    .nav { display: flex; gap: 28px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--muted); }
+    .nav a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    /* Hero */
+    .hero {
+      position: relative; min-height: 100svh; display: flex; align-items: stretch;
+      padding: 112px 0 64px; overflow: hidden;
+    }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 48%), #FFFFFF;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+    }
+    .issue-bar {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--muted);
+      border-bottom: 1px solid var(--line); padding-bottom: 14px;
+    }
+    .issue-tag { color: var(--accent); }
+    .display-title {
+      margin: 0; font-family: var(--font-serif); font-weight: 500;
+      font-size: clamp(38px, 6.4vw, 88px); line-height: 1.12; letter-spacing: -0.02em; max-width: 15ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot {
+      display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end;
+      border-top: 1px solid var(--line); padding-top: 28px;
+    }
+    @media (max-width: 767px) { .hero-foot { grid-template-columns: 1fr; } }
+    .hero-sub { margin: 0; max-width: 52ch; font-size: 15px; line-height: 1.9; color: #3A3A3A; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 15px 32px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
+      font-size: 12px; letter-spacing: 0.2em; font-weight: 600; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(76px, 10vw, 132px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.22em; color: var(--accent); margin-bottom: 14px; }
+    .section-title { margin: 0; font-family: var(--font-serif); font-size: clamp(28px, 4vw, 48px); font-weight: 500; }
+
+    /* 3-Season Lookbook */
+    .collection-head {
+      display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
+      margin-bottom: 36px;
+    }
+    .season-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .season-tab {
+      padding: 10px 20px; border: 1px solid var(--line); background: #FFFFFF; color: var(--muted);
+      font-size: 12px; letter-spacing: 0.14em; cursor: pointer; transition: all 0.2s ease;
+    }
+    .season-tab.is-active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+    .season-brief {
+      margin: 0 0 32px; padding: 18px 24px; border-left: 2px solid var(--accent); background: var(--surface);
+      font-size: 14px; line-height: 1.8; color: #3A3A3A;
+    }
+    .look-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    @media (max-width: 900px) { .look-grid { grid-template-columns: 1fr; } }
+    .look-card { cursor: pointer; border: 1px solid var(--line); background: #FFFFFF; transition: border-color 0.25s ease; }
+    .look-card:hover { border-color: var(--ink); }
+    .look-plate { aspect-ratio: 3 / 4; overflow: hidden; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .look-plate svg { width: 100%; height: 100%; display: block; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    .look-card:hover .look-plate svg { transform: scale(1.035); }
+    .look-meta { padding: 20px 22px; }
+    .look-no { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--accent); }
+    .look-name { margin: 8px 0 6px; font-family: var(--font-serif); font-size: 20px; font-weight: 500; }
+    .look-fabric { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+    /* Atelier */
+    .atelier-grid { display: grid; grid-template-columns: 320px 1fr; border: 1px solid var(--line); margin-top: 32px; }
+    @media (max-width: 860px) { .atelier-grid { grid-template-columns: 1fr; } }
+    .atelier-tabs { display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+    @media (max-width: 860px) { .atelier-tabs { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .atelier-tab {
+      text-align: left; padding: 24px; border: 0; border-bottom: 1px solid var(--line);
+      background: #FFFFFF; cursor: pointer; font-family: inherit; color: var(--ink);
+    }
+    .atelier-tab:last-child { border-bottom: 0; }
+    .atelier-tab.is-active { background: var(--ink); color: #FFFFFF; }
+    .atelier-tab-idx { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--accent); }
+    .atelier-tab.is-active .atelier-tab-idx { color: #FCA5A5; }
+    .atelier-tab-name { margin-top: 8px; font-family: var(--font-serif); font-size: 20px; }
+    .atelier-stage { padding: 36px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; background: var(--surface); }
+    .atelier-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; border-top: 1px solid var(--line); padding-top: 20px; }
+    @media (max-width: 600px) { .atelier-metrics { grid-template-columns: 1fr; } }
+    .metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 600; }
+    .metric-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* CTA */
+    .cta-box {
+      border: 1px solid var(--ink); padding: clamp(40px, 6vw, 76px);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 28px;
+      background: var(--ink); color: #FFFFFF;
+    }
+    .cta-box .btn-magnetic { background: #FFFFFF; color: var(--ink); border-color: #FFFFFF; }
+    .cta-box .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+
+    /* Lookbook Lightbox */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(10, 10, 10, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      width: min(860px, 100%); background: #FFFFFF; border: 1px solid var(--ink);
+      display: grid; grid-template-columns: 1fr 1fr; max-height: 90vh; overflow-y: auto;
+    }
+    @media (max-width: 720px) { .modal-card { grid-template-columns: 1fr; } }
+    .modal-visual { background: var(--surface); border-right: 1px solid var(--line); }
+    @media (max-width: 720px) { .modal-visual { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .modal-visual svg { width: 100%; height: 100%; display: block; }
+    .modal-body { padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+    .modal-close {
+      align-self: flex-end; border: 1px solid var(--line); background: transparent;
+      padding: 6px 14px; font-family: var(--font-mono); font-size: 11px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-mark"></span>${brand}</a>
+    <nav class="nav">
+      ${showCollection ? `<a href="#collection">01 LOOKBOOK</a>` : ""}
+      ${showAtelier ? `<a href="#atelier">02 ATELIER</a>` : ""}
+      ${showCta ? `<a href="#cta">03 SALON</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="issue-bar">
+          <span>HAUTE COUTURE · SHANGHAI / PARIS</span>
+          <span class="issue-tag">ARCHIVE NO. 26 · PURE GALLERY EDITION</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showCollection ? "collection" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCollection
+        ? `<section class="section" id="collection">
+      <div class="container">
+        <div class="collection-head">
+          <div>
+            <div class="kicker">01 / 3-SEASON COUTURE LOOKBOOK</div>
+            <h2 class="section-title">三季高级定制造型档案</h2>
+          </div>
+          <div class="season-tabs" id="season-tabs">
+            <button type="button" class="season-tab is-active" data-season="0">2026 春夏 · 素丝</button>
+            <button type="button" class="season-tab" data-season="1">2026 秋冬 · 曜黑</button>
+            <button type="button" class="season-tab" data-season="2">高定胶囊 · 绯红</button>
+          </div>
+        </div>
+        <p class="season-brief" id="season-brief"></p>
+        <div class="look-grid" id="look-grid"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showAtelier
+        ? `<section class="section" id="atelier">
+      <div class="container">
+        <div class="kicker">02 / ATELIER SAVOIR-FAIRE</div>
+        <h2 class="section-title">高定工坊手艺与立体剪裁</h2>
+        <div class="atelier-grid">
+          <div class="atelier-tabs" id="atelier-tabs">
+            <button type="button" class="atelier-tab is-active" data-craft="0">
+              <div class="atelier-tab-idx">CRAFT 01</div>
+              <div class="atelier-tab-name">无省道建筑立体剪裁</div>
+            </button>
+            <button type="button" class="atelier-tab" data-craft="1">
+              <div class="atelier-tab-idx">CRAFT 02</div>
+              <div class="atelier-tab-name">重磅桑蚕丝手推微褶</div>
+            </button>
+            <button type="button" class="atelier-tab" data-craft="2">
+              <div class="atelier-tab-idx">CRAFT 03</div>
+              <div class="atelier-tab-name">暗纹绯红丝线手工钉珠</div>
+            </button>
+          </div>
+          <div class="atelier-stage">
+            <div>
+              <div class="kicker" id="craft-kicker" style="margin-bottom:10px;"></div>
+              <h3 id="craft-title" style="margin:0 0 14px;font-family:var(--font-serif);font-size:26px;font-weight:500;"></h3>
+              <p id="craft-desc" style="margin:0;color:#3A3A3A;line-height:1.9;font-size:14px;"></p>
+            </div>
+            <div class="atelier-metrics" id="craft-metrics"></div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <div class="kicker" style="color:#FCA5A5;">03 / PRIVATE SALON APPOINTMENT</div>
+            <h2 style="margin:0;font-family:var(--font-serif);font-size:clamp(26px,3.6vw,42px);font-weight:500;">一对一高定量体与面料甄选</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="fashion-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · FASHION STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <div class="modal-backdrop" id="look-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-visual" id="modal-visual"></div>
+      <div class="modal-body">
+        <button type="button" class="modal-close" id="modal-close">CLOSE · ESC</button>
+        <div>
+          <div class="look-no" id="modal-no"></div>
+          <h3 id="modal-title" style="margin:10px 0 14px;font-family:var(--font-serif);font-size:28px;font-weight:500;"></h3>
+          <p id="modal-desc" style="margin:0 0 18px;font-size:14px;line-height:1.85;color:#3A3A3A;"></p>
+          <div id="modal-specs" style="font-family:var(--font-mono);font-size:11px;line-height:2;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("fashion", accent, speed) : ""}
+
+      var seasons = [
+        {
+          brief: "SS26「素丝」系列以未漂染重磅桑蚕丝与极简建筑肩线为核心，在纯白画廊光线下呈现近乎失重的雕塑垂坠感。",
+          looks: [
+            {
+              no: "SS26 · LOOK 01",
+              name: "斜裁象牙白桑蚕丝长袍",
+              fabric: "40 姆米双宫真丝 · 68 工时手工卷边",
+              desc: "整幅真丝未经横向拼接，仅凭 45° 斜裁张力贴合肩颈曲线，行走间呈现水波般克制光泽。",
+              specs: "ORIGIN: HANGZHOU SILK LOOM / ATELIER HOURS: 68H / EDITION: 08 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#F8F7F5"/><path d="M165 92 L255 92 L288 492 L132 492 Z" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="1.2"/><line x1="210" y1="92" x2="210" y2="492" stroke="#0A0A0A" stroke-opacity="0.22"/><line x1="165" y1="160" x2="275" y2="340" stroke="${accent}" stroke-width="1.4"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#6B6B6B">LOOK 01 / BIAS SILK</text></svg>'
+            },
+            {
+              no: "SS26 · LOOK 07",
+              name: "雕塑感立领精纺羊毛大衣",
+              fabric: "Super 180s 澳毛 · 隐形牛角暗扣",
+              desc: "以建筑悬挑概念重塑肩部结构，内衬采用手工锁边素绸，保持锋利轮廓与轻盈体感。",
+              specs: "ORIGIN: BIELLA WOOL MILL / ATELIER HOURS: 92H / EDITION: 05 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#F4F3F0"/><polygon points="140,108 280,108 310,486 110,486" fill="#0A0A0A"/><rect x="198" y="108" width="24" height="378" fill="#FFFFFF" fill-opacity="0.1"/><line x1="140" y1="196" x2="280" y2="196" stroke="${accent}" stroke-width="2"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#6B6B6B">LOOK 07 / ARCHITECTURAL COAT</text></svg>'
+            },
+            {
+              no: "SS26 · LOOK 14",
+              name: "单褶几何阔腿礼服套装",
+              fabric: "真丝羊毛混纺 · 手工马尾衬",
+              desc: "修长单褶自腰际垂直延伸至地面，极度克制的正负空间比例勾勒利落步态。",
+              specs: "ORIGIN: PARIS ATELIER / ATELIER HOURS: 74H / EDITION: 10 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#FAF9F7"/><rect x="150" y="104" width="120" height="165" fill="none" stroke="#0A0A0A" stroke-width="1.4"/><rect x="136" y="274" width="66" height="218" fill="#0A0A0A"/><rect x="218" y="274" width="66" height="218" fill="#0A0A0A"/><circle cx="210" cy="186" r="24" fill="${accent}" fill-opacity="0.85"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#6B6B6B">LOOK 14 / MONOLITH SUIT</text></svg>'
+            }
+          ]
+        },
+        {
+          brief: "AW26「曜黑」系列向墨黑光影致敬，通过哑光羊绒、漆面真丝与暗绯红内衬构筑高反差冬日廓形。",
+          looks: [
+            {
+              no: "AW26 · LOOK 02",
+              name: "双面羊绒茧形斗篷大衣",
+              fabric: "100% 内蒙古阿拉善白羊绒 · 全手工暗缝",
+              desc: "零明线工艺将两层羊绒无缝贴合，下摆暗藏绯红真丝滚边，仅在转身瞬间隐约闪现。",
+              specs: "ORIGIN: ALXA CASHMERE / ATELIER HOURS: 110H / EDITION: 06 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#111111"/><path d="M120 120 Q210 76 300 120 L330 480 L90 480 Z" fill="#050505" stroke="rgba(255,255,255,0.28)"/><line x1="210" y1="100" x2="210" y2="480" stroke="${accent}" stroke-width="2"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">LOOK 02 / OBSIDIAN CAPE</text></svg>'
+            },
+            {
+              no: "AW26 · LOOK 09",
+              name: "高领结构针织与塔夫绸半裙",
+              fabric: "精纺美利奴 + 法国挺括塔夫绸",
+              desc: "上半身极致贴合的针织肌理与下半身雕塑感几何裙摆形成戏剧化体积对比。",
+              specs: "ORIGIN: LYON TAFFETA / ATELIER HOURS: 64H / EDITION: 12 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#18181B"/><rect x="165" y="100" width="90" height="150" fill="#09090B" stroke="rgba(255,255,255,0.3)"/><polygon points="165,255 255,255 322,486 98,486" fill="#27272A" stroke="rgba(255,255,255,0.35)"/><line x1="98" y1="486" x2="322" y2="486" stroke="${accent}" stroke-width="3"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">LOOK 09 / TAFFETA VOLUME</text></svg>'
+            },
+            {
+              no: "AW26 · LOOK 18",
+              name: "曜石黑缎面驳领吸烟装",
+              fabric: "重磅真丝公爵缎 · 手工纳驳头",
+              desc: "以精密男装工艺重新定义女性晚装礼服，锋利枪驳领在微光下折射克制银芒。",
+              specs: "ORIGIN: SHANGHAI ATELIER / ATELIER HOURS: 86H / EDITION: 08 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#0E0E10"/><polygon points="145,108 210,235 275,108 290,486 130,486" fill="#1F1F23" stroke="rgba(255,255,255,0.28)"/><polygon points="175,108 210,235 245,108" fill="#FFFFFF"/><circle cx="210" cy="276" r="6" fill="${accent}"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">LOOK 18 / LE SMOKING</text></svg>'
+            }
+          ]
+        },
+        {
+          brief: "COUTURE CAPSULE「绯红」限量高定胶囊系列，全系列仅制作 15 件独立编号藏品，向东方朱砂与巴黎高定传统致意。",
+          looks: [
+            {
+              no: "CAPSULE · NO. 01",
+              name: "朱砂绯红手推褶晚礼服",
+              fabric: "定制植物染真丝欧根纱 · 180 工时",
+              desc: "超过 240 道手工细褶在人台逐一固定定型，呈现宛如折纸雕塑般的立体光影。",
+              specs: "EDITION: 03 PCS WORLDWIDE / ATELIER HOURS: 180H / NUMBERED",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#FFFFFF"/><polygon points="155,96 265,96 314,492 106,492" fill="${accent}"/><g stroke="rgba(255,255,255,0.32)" stroke-width="1"><line x1="175" y1="96" x2="145" y2="492"/><line x1="210" y1="96" x2="210" y2="492"/><line x1="245" y1="96" x2="275" y2="492"/></g><text x="28" y="42" font-family="monospace" font-size="11" fill="#0A0A0A">CAPSULE 01 / CRIMSON PLEAT</text></svg>'
+            },
+            {
+              no: "CAPSULE · NO. 02",
+              name: "纯白极简披风与绯红腰封",
+              fabric: "双层重磅公爵缎 · 丝绒手工镶边",
+              desc: "大面积无装饰纯白披风仅以一道建筑感绯红腰封收束，视觉重心高度纯粹。",
+              specs: "EDITION: 05 PCS WORLDWIDE / ATELIER HOURS: 135H / NUMBERED",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#F5F5F4"/><path d="M130 104 L290 104 L320 490 L100 490 Z" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="1.2"/><rect x="136" y="236" width="148" height="34" fill="${accent}"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#0A0A0A">CAPSULE 02 / GALLERY CAPE</text></svg>'
+            },
+            {
+              no: "CAPSULE · NO. 03",
+              name: "墨黑丝绒暗纹钉珠长裙",
+              fabric: "真丝基底丝绒 · 4200 颗手工微珠",
+              desc: "手工缝制哑光黑曜石微珠与绯红玻璃管珠，在步履移动时勾勒低语般的星轨光泽。",
+              specs: "EDITION: 02 PCS WORLDWIDE / ATELIER HOURS: 240H / NUMBERED",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#0A0A0A"/><path d="M168 98 L252 98 L272 492 L148 492 Z" fill="#171717" stroke="rgba(255,255,255,0.28)"/><circle cx="210" cy="180" r="3" fill="${accent}"/><circle cx="195" cy="240" r="2.5" fill="#FFFFFF"/><circle cx="226" cy="295" r="3" fill="${accent}"/><circle cx="204" cy="356" r="2.5" fill="#FFFFFF"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">CAPSULE 03 / NOCTURNE BEAD</text></svg>'
+            }
+          ]
+        }
+      ];
+
+      var activeSeason = 0;
+      var modal = document.getElementById("look-modal");
+
+      function openLookModal(look) {
+        if (!modal || !look) return;
+        document.getElementById("modal-visual").innerHTML = look.svg;
+        document.getElementById("modal-no").textContent = look.no;
+        document.getElementById("modal-title").textContent = look.name;
+        document.getElementById("modal-desc").textContent = look.desc;
+        document.getElementById("modal-specs").textContent = look.specs;
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeLookModal() {
+        if (!modal) return;
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      var closeBtn = document.getElementById("modal-close");
+      if (closeBtn) closeBtn.addEventListener("click", closeLookModal);
+      if (modal) {
+        modal.addEventListener("click", function (e) { if (e.target === modal) closeLookModal(); });
+      }
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLookModal(); });
+
+      function renderSeason(idx) {
+        activeSeason = idx;
+        var s = seasons[idx] || seasons[0];
+        var brief = document.getElementById("season-brief");
+        var grid = document.getElementById("look-grid");
+        if (brief) brief.textContent = s.brief;
+        if (!grid) return;
+        grid.innerHTML = s.looks.map(function (look, i) {
+          return '<article class="look-card" data-look="' + i + '">' +
+            '<div class="look-plate">' + look.svg + '</div>' +
+            '<div class="look-meta">' +
+              '<div class="look-no">' + look.no + '</div>' +
+              '<h3 class="look-name">' + look.name + '</h3>' +
+              '<p class="look-fabric">' + look.fabric + '</p>' +
+            '</div></article>';
+        }).join("");
+        grid.querySelectorAll(".look-card").forEach(function (card) {
+          card.addEventListener("click", function () {
+            var li = Number(card.getAttribute("data-look") || 0);
+            openLookModal(seasons[activeSeason].looks[li]);
+          });
+        });
+      }
+      renderSeason(0);
+
+      document.querySelectorAll("#season-tabs .season-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll("#season-tabs .season-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderSeason(Number(tab.getAttribute("data-season") || 0));
+        });
+      });
+
+      var crafts = [
+        {
+          kicker: "MOULAGE · 3D DRAPING",
+          title: "直接于白胚人台完成的无省道立体剪裁",
+          desc: "摒弃平面纸样套版，首席版师在 1:1 定制白胚人台上直接以大头针塑形，反复推敲领口、肩斜与背部余量的重力平衡。",
+          metrics: [["38 次", "平均人台试坯次数"], ["±0.5 mm", "手工锁边精度"], ["100%", "天然纤维胚布"]]
+        },
+        {
+          kicker: "PLISSÉ · HAND-PLEATING",
+          title: "重磅桑蚕丝高温蒸汽手推微褶工艺",
+          desc: "精选 40 姆米以上重磅真丝，经由工坊定制折纸模具与低温蒸汽定型，令织物拥有既锋利又柔韧的建筑折痕。",
+          metrics: [["240 道", "单件礼服褶皱数"], ["180 h", "单件手工定型工时"], ["40 mm", "桑蚕丝克重规格"]]
+        },
+        {
+          kicker: "BRODERIE · COUTURE EMBROIDERY",
+          title: "克制留白中的暗纹手工钉珠与丝线刺绣",
+          desc: "拒绝浮夸满绣，仅在领缘、袖口与暗褶转折处以法式钩针点缀哑光黑曜石微珠与绯红真丝线。",
+          metrics: [["4,200 颗", "手工微珠精选"], ["12 位", "资深刺绣工艺师"], ["编号签章", "每件独立档案"]]
+        }
+      ];
+
+      function renderCraft(idx) {
+        var c = crafts[idx] || crafts[0];
+        var k = document.getElementById("craft-kicker");
+        var t = document.getElementById("craft-title");
+        var d = document.getElementById("craft-desc");
+        var m = document.getElementById("craft-metrics");
+        if (k) k.textContent = c.kicker;
+        if (t) t.textContent = c.title;
+        if (d) d.textContent = c.desc;
+        if (m) {
+          m.innerHTML = c.metrics.map(function (row) {
+            return '<div><div class="metric-val">' + row[0] + '</div><div class="metric-lbl">' + row[1] + '</div></div>';
+          }).join("");
+        }
+      }
+      renderCraft(0);
+
+      document.querySelectorAll("#atelier-tabs .atelier-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll("#atelier-tabs .atelier-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderCraft(Number(tab.getAttribute("data-craft") || 0));
+        });
+      });
+
+      var ctaBtn = document.getElementById("fashion-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () { ctaBtn.textContent = "已登记高定私享沙龙预约 ✓"; });
+      }
+
+      document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          var rect = btn.getBoundingClientRect();
+          var dx = (e.clientX - (rect.left + rect.width / 2)) * 0.18;
+          var dy = (e.clientY - (rect.top + rect.height / 2)) * 0.18;
+          btn.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+        });
+        btn.addEventListener("pointerleave", function () {
+          btn.style.transform = "translate3d(0,0,0)";
+        });
+      });
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.9 / SPEED, stagger: 0.042 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildGalleryStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "白盒美术馆 / WHITE CUBE MUSEUM");
+  const title = escapeHtml(
+    config.heroTitle || "在静默白盒之中，聆听光影与单色的空间回响"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "2026 年度特展《光的边界：当代极简艺术与空间知觉》。三大主题展厅呈现 9 件馆藏代表作，支持在线语音导览与策展档案检索。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约特展观展门票");
+  const accent = sanitizeColor(config.accentColor, "#1D4ED8");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showHalls = isEnabled(config.enabledSections, "halls");
+  const showCuratorial = isEnabled(config.enabledSections, "curatorial");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 当代艺术策展导览</title>
+  <style>
+    :root {
+      --wall: #F7F7F5;
+      --wall-deep: #EFEFEA;
+      --mat: #FFFFFF;
+      --ink: #111111;
+      --muted: #666660;
+      --line: rgba(17, 17, 17, 0.11);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--wall); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px clamp(20px, 4vw, 56px);
+      background: rgba(247, 247, 245, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; display: inline-flex; align-items: center; gap: 10px; }
+    .brand-sq { width: 10px; height: 10px; background: var(--accent); display: inline-block; }
+    .nav { display: flex; gap: 28px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--muted); }
+    .nav a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    /* Hero */
+    .hero {
+      position: relative; min-height: 100svh; display: flex; align-items: stretch;
+      padding: 112px 0 64px; overflow: hidden;
+    }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 46%), #F7F7F5;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+    }
+    .exhibition-bar {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--muted);
+      border-bottom: 1px solid var(--line); padding-bottom: 14px;
+    }
+    .exhibition-dates { color: var(--accent); font-weight: 600; }
+    .display-title {
+      margin: 0; font-size: clamp(36px, 5.8vw, 80px); font-weight: 600;
+      line-height: 1.12; letter-spacing: -0.025em; max-width: 16ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot {
+      display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end;
+      border-top: 1px solid var(--line); padding-top: 28px;
+    }
+    @media (max-width: 767px) { .hero-foot { grid-template-columns: 1fr; } }
+    .hero-sub { margin: 0; max-width: 54ch; font-size: 15px; line-height: 1.85; color: #3F3F3B; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 30px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
+      font-size: 13px; letter-spacing: 0.12em; font-weight: 600; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(76px, 10vw, 132px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 14px; }
+    .section-title { margin: 0; font-size: clamp(26px, 3.8vw, 46px); font-weight: 600; letter-spacing: -0.02em; }
+
+    /* 3-Hall Curatorial Guide with Physical 14px White Frame Matting */
+    .halls-head {
+      display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
+      margin-bottom: 32px;
+    }
+    .hall-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hall-tab {
+      padding: 10px 18px; border: 1px solid var(--line); background: var(--mat);
+      color: var(--muted); font-size: 12px; letter-spacing: 0.08em; cursor: pointer;
+    }
+    .hall-tab.is-active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .hall-note {
+      margin: 0 0 36px; max-width: 70ch; font-size: 14px; line-height: 1.85; color: var(--muted);
+    }
+    .artwork-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+    @media (max-width: 960px) { .artwork-grid { grid-template-columns: 1fr; } }
+    .artwork-card { cursor: pointer; display: flex; flex-direction: column; gap: 18px; }
+    .artwork-frame {
+      padding: 14px;
+      background: var(--mat);
+      border: 1px solid rgba(17, 17, 17, 0.1);
+      box-shadow: 0 12px 32px rgba(17, 17, 17, 0.07), inset 0 0 0 1px rgba(17, 17, 17, 0.04);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+    }
+    .artwork-card:hover .artwork-frame {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 42px rgba(17, 17, 17, 0.11), inset 0 0 0 1px rgba(17, 17, 17, 0.06);
+    }
+    .artwork-canvas { aspect-ratio: 4 / 3; overflow: hidden; background: #EAEAE6; }
+    .artwork-canvas svg { width: 100%; height: 100%; display: block; }
+    .wall-label {
+      border-left: 2px solid var(--line); padding-left: 14px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .artwork-card:hover .wall-label { border-left-color: var(--accent); }
+    .wl-artist { font-size: 12px; color: var(--muted); }
+    .wl-title { font-size: 17px; font-weight: 600; }
+    .wl-spec { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .wl-audio {
+      margin-top: 6px; display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--accent);
+    }
+
+    /* Curatorial Statement */
+    .curatorial-text {
+      margin: 0; font-size: clamp(24px, 3.5vw, 42px); line-height: 1.55; max-width: 30ch; font-weight: 500;
+    }
+    .scrub-seg { opacity: 0.22; transition: opacity 0.2s linear; }
+    .visitor-grid {
+      margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+      background: var(--line); border: 1px solid var(--line);
+    }
+    @media (max-width: 760px) { .visitor-grid { grid-template-columns: 1fr; } }
+    .visitor-cell { background: var(--wall); padding: 24px; }
+    .visitor-lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--muted); }
+    .visitor-val { margin-top: 8px; font-size: 15px; line-height: 1.7; }
+
+    /* CTA */
+    .cta-panel {
+      background: var(--mat); border: 1px solid var(--line);
+      padding: clamp(36px, 5vw, 68px);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;
+    }
+    .footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+
+    /* Audio-Guide Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 60; background: rgba(17, 17, 17, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .lightbox.is-open { display: flex; }
+    .lightbox-panel {
+      width: min(940px, 100%); background: var(--wall); border: 1px solid var(--line);
+      display: grid; grid-template-columns: 1.1fr 0.9fr; max-height: 92vh; overflow-y: auto;
+    }
+    @media (max-width: 780px) { .lightbox-panel { grid-template-columns: 1fr; } }
+    .lightbox-art { padding: 32px; display: flex; align-items: center; justify-content: center; background: var(--wall-deep); }
+    .lightbox-art .artwork-frame { width: 100%; }
+    .lightbox-info { padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; background: var(--mat); }
+    .lb-close {
+      align-self: flex-end; border: 1px solid var(--line); background: transparent;
+      padding: 6px 14px; font-family: var(--font-mono); font-size: 11px; cursor: pointer;
+    }
+    .audio-box {
+      border: 1px solid var(--line); background: var(--wall); padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .audio-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .audio-btn {
+      padding: 8px 16px; border: 1px solid var(--accent); background: var(--accent); color: #FFFFFF;
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; cursor: pointer;
+    }
+    .audio-bar { width: 100%; height: 4px; background: rgba(17, 17, 17, 0.12); overflow: hidden; }
+    .audio-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s linear; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-sq"></span>${brand}</a>
+    <nav class="nav">
+      ${showHalls ? `<a href="#halls">01 HALLS</a>` : ""}
+      ${showCuratorial ? `<a href="#curatorial">02 CURATORIAL</a>` : ""}
+      ${showCta ? `<a href="#cta">03 VISIT</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="exhibition-bar">
+          <span>CURRENT EXHIBITION · WHITE CUBE PERMANENT &amp; SPECIAL HALLS</span>
+          <span class="exhibition-dates">2026.05.01 — 2026.10.18</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showHalls ? "halls" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showHalls
+        ? `<section class="section" id="halls">
+      <div class="container">
+        <div class="halls-head">
+          <div>
+            <div class="kicker">01 / 3-HALL CURATORIAL GUIDE</div>
+            <h2 class="section-title">三展厅策展导览与语音灯箱</h2>
+          </div>
+          <div class="hall-tabs" id="hall-tabs">
+            <button type="button" class="hall-tab is-active" data-hall="0">一号展厅 · 空间与光</button>
+            <button type="button" class="hall-tab" data-hall="1">二号展厅 · 单色秩序</button>
+            <button type="button" class="hall-tab" data-hall="2">三号展厅 · 静默装置</button>
+          </div>
+        </div>
+        <p class="hall-note" id="hall-note"></p>
+        <div class="artwork-grid" id="artwork-grid"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCuratorial
+        ? `<section class="section" id="curatorial">
+      <div class="container">
+        <div class="kicker">02 / CURATORIAL ESSAY</div>
+        <p class="curatorial-text js-scrub-text">
+          当白墙退后至纯粹的尺度与光线，作品便不再是被解释的对象，而成为观者感知时间、呼吸与寂静的容器。
+        </p>
+        <div class="visitor-grid">
+          <div class="visitor-cell">
+            <div class="visitor-lbl">OPENING HOURS</div>
+            <div class="visitor-val">周二至周日 10:00 — 18:00<br/>周一闭馆（法定节假日除外）</div>
+          </div>
+          <div class="visitor-cell">
+            <div class="visitor-lbl">CURATORIAL TEAM</div>
+            <div class="visitor-val">总策展人：沈清晏<br/>空间光影顾问：白盒建筑研究组</div>
+          </div>
+          <div class="visitor-cell">
+            <div class="visitor-lbl">AUDIO GUIDE</div>
+            <div class="visitor-val">全馆支持双语语音导览<br/>点击上方任意装裱作品即可试听</div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-panel">
+          <div>
+            <div class="kicker">03 / PLAN YOUR VISIT</div>
+            <h2 style="margin:0;font-size:clamp(24px,3.4vw,40px);">预约分时段入馆与策展人导览</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="gallery-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · GALLERY STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <div class="lightbox" id="art-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lightbox-panel">
+      <div class="lightbox-art">
+        <div class="artwork-frame"><div class="artwork-canvas" id="lb-canvas"></div></div>
+      </div>
+      <div class="lightbox-info">
+        <button type="button" class="lb-close" id="lb-close">CLOSE · ESC</button>
+        <div>
+          <div class="kicker" id="lb-hall" style="margin-bottom:8px;"></div>
+          <h3 id="lb-title" style="margin:0 0 6px;font-size:24px;"></h3>
+          <div id="lb-meta" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:18px;"></div>
+          <div class="audio-box">
+            <div class="audio-controls">
+              <button type="button" class="audio-btn" id="audio-toggle">▶ 播放语音导览</button>
+              <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);" id="audio-time">00:00 / 01:30</span>
+            </div>
+            <div class="audio-bar"><div class="audio-fill" id="audio-fill"></div></div>
+          </div>
+          <p id="lb-transcript" style="margin:18px 0 0;font-size:14px;line-height:1.9;color:#3F3F3B;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("gallery", accent, speed) : ""}
+
+      var halls = [
+        {
+          label: "HALL 01 · SPACE & LIGHT",
+          note: "一号展厅聚焦自然光与建筑几何的关系，三件大尺度作品均在无直射人工光条件下依靠天窗漫射呈现层次。",
+          works: [
+            {
+              artist: "林序之 · 2024",
+              title: "《午后天窗 No. 04》",
+              spec: "布面矿物颜料 · 180 × 135 cm",
+              duration: 90,
+              transcript: "艺术家在长达六个月的观察中，记录美术馆北向天窗于每日下午两点投射在石灰墙上的灰白梯度，以十三层稀薄矿物颜料还原光的厚度。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#EFEFE9"/><polygon points="120,0 440,0 520,450 200,450" fill="#FFFFFF" fill-opacity="0.72"/><line x1="200" y1="450" x2="120" y2="0" stroke="#111111" stroke-opacity="0.18"/><rect x="330" y="130" width="90" height="190" fill="${accent}" fill-opacity="0.16"/></svg>'
+            },
+            {
+              artist: "周岚 · 2025",
+              title: "《折射与余白》",
+              spec: "光学玻璃、铝板 · 140 × 105 cm",
+              duration: 75,
+              transcript: "当观者在作品前左右缓步移动时，夹层光学玻璃将展厅墙面的环境光折射出极细微的冷暖偏移，使空白本身成为画面。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#E9ECEF"/><rect x="110" y="75" width="380" height="300" fill="#F8FAFC" stroke="#111111" stroke-opacity="0.22"/><line x1="110" y1="225" x2="490" y2="225" stroke="${accent}" stroke-width="2"/><circle cx="300" cy="225" r="78" fill="none" stroke="#111111" stroke-opacity="0.28"/></svg>'
+            },
+            {
+              artist: "陈默白 · 2023",
+              title: "《灰墙上的第三种白》",
+              spec: "石膏、亚麻布 · 160 × 120 cm",
+              duration: 105,
+              transcript: "通过不同目数的天然石膏粉与冷榨亚麻仁油调和，作品表面呈现由哑光至微光的连续过渡，邀请观者近距离凝视肌理。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F4F3EF"/><rect x="64" y="64" width="220" height="322" fill="#ECEAE3"/><rect x="316" y="64" width="220" height="322" fill="#FFFFFF"/><line x1="300" y1="64" x2="300" y2="386" stroke="#111111" stroke-opacity="0.2"/></svg>'
+            }
+          ]
+        },
+        {
+          label: "HALL 02 · MONOCHROME ORDER",
+          note: "二号展厅以群青与炭黑单色系为主轴，探讨纯粹色域在当代白盒空间中的心理重力与边界秩序。",
+          works: [
+            {
+              artist: "沈砚 · 2025",
+              title: "《群青深度 #11》",
+              spec: "天然青金石色粉、木板 · 150 × 112 cm",
+              duration: 95,
+              transcript: "受国际克莱因蓝启发，艺术家采用无光泽树脂黏合剂保留青金石颗粒的原始吸光特性，在白墙中央形成深邃的视觉引力场。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F5F5F2"/><rect x="82" y="62" width="436" height="326" fill="${accent}"/><rect x="112" y="92" width="376" height="266" fill="none" stroke="rgba(255,255,255,0.22)"/></svg>'
+            },
+            {
+              artist: "顾清河 · 2024",
+              title: "《平行线秩序 VII》",
+              spec: "铅笔、丙烯、棉纸 · 120 × 90 cm",
+              duration: 80,
+              transcript: "全幅由 480 条等距手工石墨线构成，在绝对理性网格中保留手腕呼吸带来的微弱颤动。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#FAFAF8"/><g stroke="#111111" stroke-opacity="0.35" stroke-width="1.2"><line x1="90" y1="90" x2="510" y2="90"/><line x1="90" y1="135" x2="510" y2="135"/><line x1="90" y1="180" x2="510" y2="180"/><line x1="90" y1="225" x2="510" y2="225"/><line x1="90" y1="270" x2="510" y2="270"/><line x1="90" y1="315" x2="510" y2="315"/><line x1="90" y1="360" x2="510" y2="360"/></g><line x1="90" y1="225" x2="510" y2="225" stroke="${accent}" stroke-width="2.5"/></svg>'
+            },
+            {
+              artist: "陆知年 · 2026",
+              title: "《墨块与呼吸》",
+              spec: "松烟墨、宣纸裱板 · 170 × 128 cm",
+              duration: 88,
+              transcript: "将传统松烟墨以极简几何色块方式重塑，墨缘自然渗化出纤细灰晕，连接东方水墨与西方极简主义。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F2F1EC"/><rect x="140" y="88" width="320" height="274" fill="#141414"/><rect x="260" y="160" width="80" height="130" fill="#F2F1EC" fill-opacity="0.08"/></svg>'
+            }
+          ]
+        },
+        {
+          label: "HALL 03 · SILENT INSTALLATIONS",
+          note: "三号展厅呈现三件跨媒介空间装置档案，结合声场、石材与悬置结构，构成展览的静默终章。",
+          works: [
+            {
+              artist: "白盒声音小组 · 2026",
+              title: "《440Hz 的寂静悬锤》",
+              spec: "黄铜、钢索、低频共振器 · 空间装置",
+              duration: 110,
+              transcript: "一根长达六米的黄铜悬锤静止悬于展厅正中，每六十秒释放一次几不可闻的低频共振，提示空间的物理存在。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#EFEFE9"/><line x1="300" y1="0" x2="300" y2="285" stroke="#111111" stroke-width="1.5"/><circle cx="300" cy="308" r="24" fill="${accent}"/><ellipse cx="300" cy="396" rx="120" ry="14" fill="none" stroke="#111111" stroke-opacity="0.22"/></svg>'
+            },
+            {
+              artist: "许闻声 · 2025",
+              title: "《石材剖面与光隙》",
+              spec: "洞石、隐藏式 LED · 220 × 80 × 60 cm",
+              duration: 85,
+              transcript: "两块未抛光罗马洞石之间仅保留 18 毫米垂直缝隙，内部隐藏柔和冷白光源，宛如建筑被切开的一道瞬间。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#E8E7E1"/><rect x="120" y="64" width="166" height="322" fill="#D5D3CA"/><rect x="314" y="64" width="166" height="322" fill="#D5D3CA"/><rect x="292" y="64" width="16" height="322" fill="#FFFFFF"/></svg>'
+            },
+            {
+              artist: "宋微尘 · 2026",
+              title: "《无题（镜像地平线）》",
+              spec: "镜面不锈钢、水盘 · 300 × 150 cm",
+              duration: 100,
+              transcript: "静止的浅水盘与展厅地面齐平，完整倒映上方白色穹顶，使观者在步入瞬间产生天地翻转的空间错觉。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F7F7F5"/><rect x="0" y="232" width="600" height="218" fill="#E4E6EB"/><line x1="0" y1="232" x2="600" y2="232" stroke="${accent}" stroke-width="1.8"/><circle cx="300" cy="150" r="42" fill="#FFFFFF" stroke="#111111" stroke-opacity="0.16"/><circle cx="300" cy="314" r="42" fill="#FFFFFF" fill-opacity="0.4" stroke="#111111" stroke-opacity="0.1"/></svg>'
+            }
+          ]
+        }
+      ];
+
+      var activeHall = 0;
+      var lightbox = document.getElementById("art-lightbox");
+      var audioTimer = null;
+      var audioPlaying = false;
+      var audioElapsed = 0;
+      var audioDuration = 90;
+
+      function fmtTime(sec) {
+        var m = Math.floor(sec / 60);
+        var s = Math.floor(sec % 60);
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      function syncAudioUi() {
+        var btn = document.getElementById("audio-toggle");
+        var tm = document.getElementById("audio-time");
+        var fill = document.getElementById("audio-fill");
+        if (btn) btn.textContent = audioPlaying ? "❚❚ 暂停语音导览" : "▶ 播放语音导览";
+        if (tm) tm.textContent = fmtTime(audioElapsed) + " / " + fmtTime(audioDuration);
+        if (fill) fill.style.width = Math.min(100, (audioElapsed / Math.max(audioDuration, 1)) * 100).toFixed(1) + "%";
+      }
+
+      function stopAudio() {
+        audioPlaying = false;
+        if (audioTimer) { clearInterval(audioTimer); audioTimer = null; }
+        syncAudioUi();
+      }
+
+      var audioBtn = document.getElementById("audio-toggle");
+      if (audioBtn) {
+        audioBtn.addEventListener("click", function () {
+          if (audioPlaying) {
+            stopAudio();
+          } else {
+            if (audioElapsed >= audioDuration) audioElapsed = 0;
+            audioPlaying = true;
+            syncAudioUi();
+            audioTimer = setInterval(function () {
+              audioElapsed += 1;
+              if (audioElapsed >= audioDuration) {
+                audioElapsed = audioDuration;
+                stopAudio();
+              } else {
+                syncAudioUi();
+              }
+            }, 1000);
+          }
+        });
+      }
+
+      function openLightbox(work, hallLabel) {
+        if (!lightbox || !work) return;
+        stopAudio();
+        audioElapsed = 0;
+        audioDuration = work.duration || 90;
+        document.getElementById("lb-canvas").innerHTML = work.svg;
+        document.getElementById("lb-hall").textContent = hallLabel;
+        document.getElementById("lb-title").textContent = work.title;
+        document.getElementById("lb-meta").textContent = work.artist + " · " + work.spec;
+        document.getElementById("lb-transcript").textContent = work.transcript;
+        syncAudioUi();
+        lightbox.classList.add("is-open");
+        lightbox.setAttribute("aria-hidden", "false");
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        stopAudio();
+        lightbox.classList.remove("is-open");
+        lightbox.setAttribute("aria-hidden", "true");
+      }
+
+      var lbClose = document.getElementById("lb-close");
+      if (lbClose) lbClose.addEventListener("click", closeLightbox);
+      if (lightbox) {
+        lightbox.addEventListener("click", function (e) { if (e.target === lightbox) closeLightbox(); });
+      }
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLightbox(); });
+
+      function renderHall(idx) {
+        activeHall = idx;
+        var h = halls[idx] || halls[0];
+        var note = document.getElementById("hall-note");
+        var grid = document.getElementById("artwork-grid");
+        if (note) note.textContent = h.note;
+        if (!grid) return;
+        grid.innerHTML = h.works.map(function (w, i) {
+          return '<article class="artwork-card" data-work="' + i + '">' +
+            '<div class="artwork-frame"><div class="artwork-canvas">' + w.svg + '</div></div>' +
+            '<div class="wall-label">' +
+              '<span class="wl-artist">' + w.artist + '</span>' +
+              '<span class="wl-title">' + w.title + '</span>' +
+              '<span class="wl-spec">' + w.spec + '</span>' +
+              '<span class="wl-audio">♪ 点击打开语音导览 (' + fmtTime(w.duration) + ')</span>' +
+            '</div></article>';
+        }).join("");
+        grid.querySelectorAll(".artwork-card").forEach(function (card) {
+          card.addEventListener("click", function () {
+            var wi = Number(card.getAttribute("data-work") || 0);
+            openLightbox(halls[activeHall].works[wi], halls[activeHall].label);
+          });
+        });
+      }
+      renderHall(0);
+
+      document.querySelectorAll("#hall-tabs .hall-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll("#hall-tabs .hall-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderHall(Number(tab.getAttribute("data-hall") || 0));
+        });
+      });
+
+      var galBtn = document.getElementById("gallery-cta-btn");
+      if (galBtn) {
+        galBtn.addEventListener("click", function () { galBtn.textContent = "已锁定白盒美术馆观展预约 ✓"; });
+      }
+
+      document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          var rect = btn.getBoundingClientRect();
+          var dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
+          var dy = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
+          btn.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+        });
+        btn.addEventListener("pointerleave", function () {
+          btn.style.transform = "translate3d(0,0,0)";
+        });
+      });
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.9 / SPEED, stagger: 0.042 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+          document.querySelectorAll(".js-scrub-text").forEach(function (el) {
+            var parts = segmentChinese((el.textContent || "").trim());
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="scrub-seg">' + p.replace(/</g, "&lt;") + '</span>';
+            }).join("");
+            var segs = el.querySelectorAll(".scrub-seg");
+            if (hasGsap && hasST && !reduced) {
+              window.gsap.to(segs, {
+                opacity: 1, stagger: 0.04, ease: "none",
+                scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 42%", scrub: true }
+              });
+            } else {
+              segs.forEach(function (s) { s.style.opacity = "1"; });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+/**
+ * Generates a genuinely interactive, double-click-runnable standalone `.html` file
+ * for any of the 8 flagship templates, reflecting every TemplateConfig customization
+ * (brandName, heroTitle, heroSubtitle, accentColor, motionSpeed, enableWebGL,
+ * enabledSections, ctaText).
+ */
+export function generateStandaloneTemplateHtml(
+  templateId: TemplateId,
+  config: TemplateConfig
+): string {
+  switch (templateId) {
+    case "agency":
+      return buildAgencyStandaloneHtml(config);
+    case "saas":
+      return buildSaasStandaloneHtml(config);
+    case "product-3d":
+      return buildProduct3DStandaloneHtml(config);
+    case "editorial":
+      return buildEditorialStandaloneHtml(config);
+    case "architecture":
+      return buildArchitectureStandaloneHtml(config);
+    case "cinematic":
+      return buildCinematicStandaloneHtml(config);
+    case "fashion":
+      return buildFashionStandaloneHtml(config);
+    case "gallery":
+      return buildGalleryStandaloneHtml(config);
+  }
+}
