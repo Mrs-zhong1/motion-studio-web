@@ -8,10 +8,9 @@ import { Menu, X, Sparkles, ArrowUpRight, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/", label: "首页", short: "首页" },
-  { href: "/components", label: "动效积木实验室", short: "积木实验室" },
-  { href: "/templates/agency", label: "创意机构旗舰", short: "创意机构" },
-  { href: "/templates/saas", label: "现代 SaaS 旗舰", short: "现代 SaaS" },
+  { href: "/", label: "首页", matchPrefix: "/" },
+  { href: "/components", label: "动效积木实验室", matchPrefix: "/components" },
+  { href: "/#templates", label: "6 大旗舰模板", matchPrefix: "/templates" },
 ] as const;
 
 export function SiteNavbar() {
@@ -74,9 +73,9 @@ export function SiteNavbar() {
           >
             {NAV_LINKS.map((item) => {
               const isActive =
-                item.href === "/"
+                item.matchPrefix === "/"
                   ? pathname === "/"
-                  : pathname?.startsWith(item.href);
+                  : pathname?.startsWith(item.matchPrefix);
               return (
                 <Link
                   key={item.href}
@@ -108,13 +107,13 @@ export function SiteNavbar() {
           {/* Desktop Right CTA + Mobile Trigger */}
           <div className="flex items-center gap-2">
             <Link
-              href={pathname === "/components" ? "/templates/agency" : "/components"}
+              href={pathname === "/components" ? "/#templates" : "/components"}
               data-cursor-magnetic
               className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-400/12 px-3.5 py-1.5 text-xs font-medium text-sky-200 transition-all hover:border-sky-300/50 hover:bg-sky-400/20 hover:text-white"
             >
               <Sparkles className="h-3.5 w-3.5 text-sky-300" />
               <span>
-                {pathname === "/components" ? "体验双旗舰模板" : "立即调试积木"}
+                {pathname === "/components" ? "浏览 6 大旗舰模板" : "立即调试积木"}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
             </Link>
@@ -159,9 +158,9 @@ export function SiteNavbar() {
               <div className="flex flex-col gap-1">
                 {NAV_LINKS.map((item) => {
                   const isActive =
-                    item.href === "/"
+                    item.matchPrefix === "/"
                       ? pathname === "/"
-                      : pathname?.startsWith(item.href);
+                      : pathname?.startsWith(item.matchPrefix);
                   return (
                     <Link
                       key={item.href}

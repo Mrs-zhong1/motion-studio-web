@@ -69,7 +69,7 @@ export default function HomePage() {
 
           <p className="mx-auto mt-6 max-w-2xl text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed">
             专为中文排版与国内落地打造。精选 10 大 WebGL / GSAP / 物理交互积木与
-            2 套 Awwwards 级整站旗舰模板——无需配置 Node 环境，站内改文案换色即可下载双击即跑独立 HTML，或一键复制国内 AI 直出 Prompt。
+            6 大行业旗舰模板——无需配置 Node 环境，站内改文案换色即可下载双击即跑独立 HTML，或一键复制国内 AI 直出 Prompt。
           </p>
 
           {/* Dual Magnetic CTAs */}
@@ -85,12 +85,12 @@ export default function HomePage() {
             </Link>
 
             <Link
-              href="/templates/agency"
+              href="#templates"
               data-cursor-magnetic
               className="group inline-flex items-center gap-2 rounded-2xl border border-white/18 bg-[#0B0D14]/70 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-xl transition-all hover:border-sky-400/50 hover:bg-sky-400/15"
             >
               <Layers className="h-4 w-4 text-sky-300" />
-              <span>体验双旗舰模板</span>
+              <span>浏览 6 大旗舰模板</span>
               <ArrowUpRight className="h-4 w-4 opacity-80 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
@@ -174,65 +174,67 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Flagship Templates Showcase */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 border-t border-white/[0.06]">
+      {/* 3. Flagship Templates Showcase — All 6 Museum-Grade Templates (ZERO extra WebGL canvases!) */}
+      <section
+        id="templates"
+        className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 border-t border-white/[0.06]"
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-10">
           <div>
             <span className="font-mono text-xs uppercase tracking-widest text-sky-400">
-              FLAGSHIP TEMPLATES
+              FLAGSHIP TEMPLATES · 06
             </span>
             <h2 className="mt-2 text-2xl sm:text-4xl font-semibold tracking-tight text-white">
-              双旗舰整站模板，沉浸体验
+              6 大行业旗舰模板，沉浸体验
             </h2>
           </div>
           <p className="max-w-md text-sm text-slate-400">
-            进入任意模板即可使用右上角「轻编辑与导出」抽屉，实时修改文案配色、开关区块并一键导出成品。
+            覆盖创意机构、现代 SaaS、3D 硬件、文化杂志、建筑空间与电影首映。进入任意模板即可使用「轻编辑与导出」实时改文案换色并一键导出。
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Card 1: Creative Agency Flagship */}
           <Link
             href="/templates/agency"
             data-cursor-label="沉浸预览"
             className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-amber-300/40 hover:-translate-y-1"
           >
-            {/* Editorial Visual Preview */}
-            <div className="relative h-[290px] sm:h-[330px] w-full overflow-hidden bg-[#F4F2ED]">
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#F4F2ED]">
               <img
                 src="/assets/templates/agency-case-01.png"
                 alt="光影工坊 / LUME STUDIO 创意机构旗舰模板预览"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0D]/80 via-[#0B0B0D]/20 to-transparent" />
-              <div className="absolute top-4 left-4 flex items-center gap-2">
-                <span className="rounded-full bg-[#F4F2ED]/95 px-3 py-1 text-[11px] font-semibold text-[#0B0B0D] shadow-sm">
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0D]/85 via-[#0B0B0D]/25 to-transparent" />
+              <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[#F4F2ED]/95 px-2.5 py-1 text-[11px] font-semibold text-[#0B0B0D] shadow-sm">
                   创意机构旗舰
                 </span>
-                <span className="rounded-full border border-white/20 bg-black/50 px-2.5 py-1 font-mono text-[10px] text-white backdrop-blur-md">
-                  EDITORIAL · 米白/曜黑
+                <span className="rounded-full border border-white/20 bg-black/50 px-2 py-0.5 font-mono text-[10px] text-white backdrop-blur-md">
+                  01 · AGENCY
                 </span>
               </div>
-              <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-4">
-                <div>
-                  <div className="font-mono text-[11px] tracking-widest text-amber-200/90 uppercase">
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-amber-200/90 uppercase">
                     LUME STUDIO
                   </div>
-                  <h3 className="mt-1 text-2xl font-semibold text-white">
-                    光影工坊 · 独立数字设计工作室
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    光影工坊 · 数字工作室
                   </h3>
                 </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0B0B0D] transition-transform duration-300 group-hover:rotate-12">
-                  <ArrowUpRight className="h-5 w-5" />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#0B0B0D] transition-transform duration-300 group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-              <p className="text-sm text-slate-400 leading-relaxed">
-                温润米白画布搭配 OGL 暖光着色器、随滚动逐词点亮的曜黑宣言、桌面端 ScrollTrigger 锁定横向胶片画廊与瑞士网格手风琴。
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                温润米白画布搭配 OGL 暖光着色器、滚读逐词点亮宣言、横向胶片画廊与瑞士网格手风琴。
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
                 <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
                   横向胶片画廊
                 </span>
@@ -252,82 +254,80 @@ export default function HomePage() {
             data-cursor-label="沉浸预览"
             className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-sky-400/45 hover:-translate-y-1"
           >
-            {/* Sleek Dark Architectural UI Preview */}
-            <div className="relative h-[290px] sm:h-[330px] w-full overflow-hidden bg-[#090A0F] p-5 sm:p-6 flex flex-col justify-between">
-              {/* Subtle radial glow & architectural grid */}
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#090A0F] p-4 flex flex-col justify-between">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-60"
+                className="pointer-events-none absolute inset-0 opacity-65"
                 style={{
                   backgroundImage:
                     "radial-gradient(circle at 75% 15%, rgba(56,189,248,0.22), transparent 55%), linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
-                  backgroundSize: "100% 100%, 36px 36px, 36px 36px",
+                  backgroundSize: "100% 100%, 30px 30px, 30px 30px",
                 }}
               />
 
-              <div className="relative z-10 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-sky-400/20 border border-sky-400/35 px-3 py-1 text-[11px] font-semibold text-sky-200">
-                    现代 SaaS 旗舰
-                  </span>
-                  <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-slate-300">
-                    LINEAR / VERCEL 架构美学
-                  </span>
-                </div>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white transition-all duration-300 group-hover:bg-sky-400 group-hover:text-[#08090C] group-hover:rotate-12">
-                  <ArrowUpRight className="h-5 w-5" />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-sky-400/20 border border-sky-400/35 px-2.5 py-1 text-[11px] font-semibold text-sky-200">
+                  现代 SaaS 旗舰
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                  02 · SAAS
                 </span>
               </div>
 
-              {/* Crisp Mini Interactive-Look Dashboard Mockup (Pure CSS/JSX, zero fake blur) */}
-              <div className="relative z-10 my-3 rounded-2xl border border-white/10 bg-[#0D1018]/90 p-3.5 shadow-2xl transition-transform duration-500 group-hover:scale-[1.02]">
-                <div className="flex items-center justify-between border-b border-white/[0.07] pb-2.5 text-[11px]">
-                  <div className="flex items-center gap-2 font-mono text-slate-300">
-                    <Terminal className="h-3.5 w-3.5 text-sky-400" />
-                    <span>NEXUS-OS // 边缘编排工作台</span>
+              {/* Crisp Mini Interactive-Look Dashboard Mockup (Pure CSS/JSX) */}
+              <div className="relative z-10 my-2 rounded-xl border border-white/10 bg-[#0D1018]/90 p-2.5 shadow-xl transition-transform duration-500 group-hover:scale-[1.02]">
+                <div className="flex items-center justify-between border-b border-white/[0.07] pb-2 text-[10px]">
+                  <div className="flex items-center gap-1.5 font-mono text-slate-300 truncate">
+                    <Terminal className="h-3 w-3 text-sky-400 shrink-0" />
+                    <span className="truncate">NEXUS-OS // 边缘编排</span>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300 shrink-0">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    12.4ms P99
+                    12.4ms
                   </span>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <div className="rounded-xl border border-sky-400/25 bg-sky-400/[0.07] p-2.5">
-                    <div className="text-[10px] text-slate-400">01 信号采集</div>
-                    <div className="mt-1 font-mono text-sm font-semibold text-white">
+                <div className="mt-2 grid grid-cols-3 gap-1.5">
+                  <div className="rounded-lg border border-sky-400/25 bg-sky-400/[0.07] p-1.5">
+                    <div className="text-[9px] text-slate-400">信号采集</div>
+                    <div className="mt-0.5 font-mono text-xs font-semibold text-white">
                       1,428/s
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-2.5">
-                    <div className="text-[10px] text-slate-400">02 智能编排</div>
-                    <div className="mt-1 font-mono text-sm font-semibold text-sky-300">
+                  <div className="rounded-lg border border-white/[0.07] bg-white/[0.025] p-1.5">
+                    <div className="text-[9px] text-slate-400">智能编排</div>
+                    <div className="mt-0.5 font-mono text-xs font-semibold text-sky-300">
                       99.98%
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-2.5">
-                    <div className="text-[10px] text-slate-400">03 极速交付</div>
-                    <div className="mt-1 font-mono text-sm font-semibold text-emerald-300">
+                  <div className="rounded-lg border border-white/[0.07] bg-white/[0.025] p-1.5">
+                    <div className="text-[9px] text-slate-400">极速交付</div>
+                    <div className="mt-0.5 font-mono text-xs font-semibold text-emerald-300">
                       34 节点
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="relative z-10">
-                <div className="font-mono text-[11px] tracking-widest text-sky-300/90 uppercase">
-                  NEXUS OS
+              <div className="relative z-10 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-sky-300/90 uppercase">
+                    NEXUS OS
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    星枢 OS · 研发操作系统
+                  </h3>
                 </div>
-                <h3 className="mt-0.5 text-2xl font-semibold text-white">
-                  星枢 OS · 现代研发操作系统
-                </h3>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white transition-all duration-300 group-hover:bg-sky-400 group-hover:text-[#08090C] group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-              <p className="text-sm text-slate-400 leading-relaxed">
-                暗曜建筑透视光束网格、随滚动展平的 3D 实时工作台、可真实筛选交互的三阶工作流看板、6 格光标追踪微光 Bento 矩阵与弹簧定价切换。
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                暗曜建筑透视光束网格、随滚动展平的 3D 工作台、真实交互工作流看板与微光 Bento 矩阵。
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
                 <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
                   真代码交互看板
                 </span>
@@ -335,7 +335,257 @@ export default function HomePage() {
                   微光 Bento 矩阵
                 </span>
                 <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  弹簧定价切换
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 3: 3D Hardware Product Launch Flagship (Pure CSS/SVG Industrial Preview, ZERO WebGL) */}
+          <Link
+            href="/templates/product-3d"
+            data-cursor-label="沉浸预览"
+            className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-orange-400/45 hover:-translate-y-1"
+          >
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#070709] p-4 flex flex-col justify-between">
+              {/* Studio radial rim lighting & subtle Swiss coordinate grid */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(circle at 50% 48%, rgba(249,115,22,0.22), transparent 58%), radial-gradient(circle at 80% 20%, rgba(229,231,235,0.12), transparent 45%)",
+                }}
+              />
+
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-orange-500/20 border border-orange-400/40 px-2.5 py-1 text-[11px] font-semibold text-orange-200">
+                  3D 硬件旗舰
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                  03 · 3D HARDWARE
+                </span>
+              </div>
+
+              {/* Crisp CSS/SVG CNC Titanium Acoustic Monolith Visual */}
+              <div className="relative z-10 my-1 flex items-center justify-center">
+                <div className="relative flex h-[112px] w-[112px] items-center justify-center transition-transform duration-700 ease-out group-hover:scale-105 group-hover:rotate-6">
+                  <div className="absolute inset-0 rounded-full border border-white/10 bg-gradient-to-br from-zinc-700/35 via-zinc-900/80 to-black shadow-[0_12px_32px_rgba(0,0,0,0.85)]" />
+                  <div className="absolute inset-2.5 rounded-full border border-zinc-400/30 bg-gradient-to-tr from-zinc-900 via-zinc-700/40 to-zinc-300/20" />
+                  <div className="absolute inset-5 rounded-full border-2 border-orange-500/80 shadow-[0_0_24px_rgba(249,115,22,0.45)]" />
+                  <div className="absolute inset-8 rounded-full border border-white/20 bg-[#0A0A0D]" />
+                  <div className="h-3.5 w-3.5 rounded-full bg-orange-400 shadow-[0_0_14px_rgba(249,115,22,0.95)]" />
+                </div>
+                <div className="ml-4 hidden sm:flex flex-col gap-1.5 font-mono text-[10px] text-zinc-400">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
+                    <span className="text-zinc-200">CNC 钛金属机身</span>
+                  </div>
+                  <div>THD &lt; 0.002%</div>
+                  <div>384kHz / 32-bit</div>
+                  <div className="flex items-center gap-1 pt-0.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-zinc-300 ring-1 ring-white/30" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-zinc-800 ring-1 ring-white/25" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-orange-500 ring-1 ring-orange-300/50" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative z-10 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-orange-300/90 uppercase">
+                    AURA ONE
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    声律实验室 · 声学硬件
+                  </h3>
+                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white transition-all duration-300 group-hover:bg-orange-500 group-hover:text-white group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                博朗工业美学暗黑展台，内置可拖拽 Three.js 钛金属声学圆柱、三色材质实时切换与精密工程仪表。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  Three.js 3D 展台
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  材质实时切换
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  三层工艺拆解
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 4: Cultural Magazine & Editorial Flagship */}
+          <Link
+            href="/templates/editorial"
+            data-cursor-label="沉浸预览"
+            className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-amber-600/50 hover:-translate-y-1"
+          >
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#FAF8F4]">
+              <img
+                src="/assets/templates/editorial-01.png"
+                alt="器物志 / MONOGRAPH 文化杂志旗舰模板预览"
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141413]/88 via-[#141413]/25 to-transparent" />
+              <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[#FAF8F4]/95 px-2.5 py-1 text-[11px] font-semibold text-[#141413] shadow-sm">
+                  文化杂志旗舰
+                </span>
+                <span className="rounded-full border border-white/20 bg-black/50 px-2 py-0.5 font-mono text-[10px] text-white backdrop-blur-md">
+                  04 · EDITORIAL
+                </span>
+              </div>
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-amber-200/90 uppercase">
+                    MONOGRAPH · NO.14
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    器物志 · 文化特辑画报
+                  </h3>
+                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF8F4] text-[#141413] transition-transform duration-300 group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                Kinfolk 级宣纸暖白与赤陶棕排版，内置随滚逐词点亮的长篇随笔、双栏摄影画报赏析与典藏目录。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  纸本叙事排版
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  画报灯箱赏析
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
                   5 大可开关区块
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 5: Spatial Architecture & Real Estate Flagship */}
+          <Link
+            href="/templates/architecture"
+            data-cursor-label="沉浸预览"
+            className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-stone-400/45 hover:-translate-y-1"
+          >
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#ECEAE4]">
+              <img
+                src="/assets/templates/arch-01.png"
+                alt="筑境空间 / KOMA ARCHITECTS 建筑空间旗舰模板预览"
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#18181B]/88 via-[#18181B]/25 to-transparent" />
+              <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[#ECEAE4]/95 px-2.5 py-1 text-[11px] font-semibold text-[#18181B] shadow-sm">
+                  建筑空间旗舰
+                </span>
+                <span className="rounded-full border border-white/20 bg-black/50 px-2 py-0.5 font-mono text-[10px] text-white backdrop-blur-md">
+                  05 · ARCHITECTURE
+                </span>
+              </div>
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-stone-300 uppercase">
+                    KOMA ARCHITECTS
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    筑境空间 · 建筑事务所
+                  </h3>
+                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ECEAE4] text-[#18181B] transition-transform duration-300 group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                清水混凝土与雪松原木瑞士网格美学，内置视口随滚展开、三层 SVG 建筑平面图交互切换与结构明细。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  三层平面图切换
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  标高坐标网格
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  材质体系卡
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 6: Film Premiere & Brand Cinema Flagship */}
+          <Link
+            href="/templates/cinematic"
+            data-cursor-label="沉浸预览"
+            className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-yellow-400/45 hover:-translate-y-1"
+          >
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#050507]">
+              <img
+                src="/assets/templates/cinema-01.png"
+                alt="暗房影业 / NOCTURNE FILMS 电影首映旗舰模板预览"
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              {/* Subtle 2.39:1 widescreen letterbox bars */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-3.5 bg-black/85"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507]/92 via-[#050507]/30 to-transparent" />
+              <div className="absolute top-5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-yellow-400/20 border border-yellow-400/40 px-2.5 py-1 text-[11px] font-semibold text-yellow-200 backdrop-blur-md">
+                  电影首映旗舰
+                </span>
+                <span className="rounded-full border border-white/20 bg-black/60 px-2 py-0.5 font-mono text-[10px] text-white backdrop-blur-md">
+                  06 · 2.39:1 CINEMA
+                </span>
+              </div>
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-yellow-300/90 uppercase">
+                    NOCTURNE FILMS
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    暗房影业 · 电影首映礼
+                  </h3>
+                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-[#050507] transition-transform duration-300 group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                纯黑 2.39:1 宽银幕影院美学，内置 24fps 35mm 胶片颗粒 WebGL 着色器、三幕分镜放映机与首映预约。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  35mm 胶片着色器
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  三幕分镜放映
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  影展演职员表
                 </span>
               </div>
             </div>
@@ -437,7 +687,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
             <Link href="/" className="hover:text-white transition-colors">
               首页
             </Link>
@@ -451,13 +701,37 @@ export default function HomePage() {
               href="/templates/agency"
               className="hover:text-white transition-colors"
             >
-              创意机构旗舰
+              创意机构
             </Link>
             <Link
               href="/templates/saas"
               className="hover:text-white transition-colors"
             >
-              现代 SaaS 旗舰
+              现代 SaaS
+            </Link>
+            <Link
+              href="/templates/product-3d"
+              className="hover:text-white transition-colors"
+            >
+              3D 硬件
+            </Link>
+            <Link
+              href="/templates/editorial"
+              className="hover:text-white transition-colors"
+            >
+              文化杂志
+            </Link>
+            <Link
+              href="/templates/architecture"
+              className="hover:text-white transition-colors"
+            >
+              建筑空间
+            </Link>
+            <Link
+              href="/templates/cinematic"
+              className="hover:text-white transition-colors"
+            >
+              电影首映
             </Link>
           </div>
         </div>

@@ -108,14 +108,13 @@ function buildDomesticCdnLoader(): string {
  * Respects IntersectionObserver, DPR <= 1.5, prefers-reduced-motion, and degrades cleanly.
  */
 function buildInlineWebGLScript(
-  mode: "agency" | "saas",
+  mode: TemplateId,
   accentHex: string,
   motionSpeed: number
 ): string {
   const [r, g, b] = hexToRgbNormalized(accentHex);
-  const fragShader =
-    mode === "agency"
-      ? `
+  const shaderMap: Record<TemplateId, string> = {
+    agency: `
       precision mediump float;
       uniform float uTime;
       uniform vec2 uRes;
@@ -136,8 +135,8 @@ function buildInlineWebGLScript(
         float glow = exp(-2.2 * length(p - vec2(0.45 + m.x * 0.6, 0.25 + m.y * 0.6)));
         col = mix(col, uAccent, clamp(glow * 0.28, 0.0, 0.34));
         gl_FragColor = vec4(col, 1.0);
-      }`
-      : `
+      }`,
+    saas: `
       precision mediump float;
       uniform float uTime;
       uniform vec2 uRes;
@@ -156,7 +155,89 @@ function buildInlineWebGLScript(
         vec3 col = mix(obsidian, slate, clamp(halo * 0.85, 0.0, 1.0));
         col += uAccent * (beam * 0.24 + halo * 0.16);
         gl_FragColor = vec4(col, 1.0);
-      }`;
+      }`,
+    "product-3d": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 c = vec2(0.35, 0.0) + (uMouse - 0.5) * 0.25;
+        float d = length(p - c);
+        float rings = 0.5 + 0.5 * sin(d * 18.0 - uTime * 2.2);
+        float ringMask = exp(-1.9 * d) * pow(rings, 4.0);
+        float sheen = exp(-2.4 * abs(p.x * 0.65 - p.y * 0.4 - sin(uTime * 0.3) * 0.3));
+        vec3 base = vec3(0.051, 0.051, 0.059);
+        vec3 titanium = vec3(0.14, 0.145, 0.16);
+        vec3 col = mix(base, titanium, sheen * 0.45);
+        col += uAccent * (ringMask * 0.28 + exp(-3.2 * d) * 0.14);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    editorial: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.22;
+        float dapple = sin(p.x * 1.4 + t) * cos(p.y * 1.2 - t * 0.7);
+        float sun = exp(-1.6 * length(p - vec2(0.55 + (uMouse.x - 0.5) * 0.3, 0.4)));
+        vec3 ivory = vec3(0.980, 0.973, 0.957);
+        vec3 parchment = vec3(0.945, 0.929, 0.898);
+        vec3 col = mix(ivory, parchment, smoothstep(-0.6, 0.8, dapple) * 0.55);
+        col = mix(col, uAccent, clamp(sun * 0.12, 0.0, 0.15));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    architecture: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.2;
+        float diag = p.x * 0.72 + p.y * 0.42 - (uMouse.x - 0.5) * 0.35;
+        float band = smoothstep(-0.25, 0.35, sin(diag * 3.1 + t));
+        vec3 concrete = vec3(0.925, 0.918, 0.894);
+        vec3 shadow = vec3(0.855, 0.843, 0.812);
+        vec3 col = mix(shadow, concrete, band * 0.78 + 0.22);
+        float warm = exp(-2.8 * length(p - vec2(0.6, 0.35)));
+        col = mix(col, uAccent, clamp(warm * 0.11, 0.0, 0.14));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    cinematic: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.45;
+        float flare = exp(-7.5 * abs(p.y - (uMouse.y - 0.5) * 0.25)) * exp(-0.9 * abs(p.x));
+        float vig = smoothstep(1.6, 0.2, length(p));
+        float flicker = 0.96 + 0.04 * sin(t * 17.0);
+        vec3 dark = vec3(0.020, 0.020, 0.027);
+        vec3 silver = vec3(0.11, 0.105, 0.10);
+        vec3 col = mix(dark, silver, vig * 0.32 * flicker);
+        col += uAccent * flare * 0.32 * flicker;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  };
+  const fragShader = shaderMap[mode];
 
   return `
     (function initAmbientWebGL() {
@@ -2072,18 +2153,1783 @@ function buildSaasStandaloneHtml(config: TemplateConfig): string {
 </html>`;
 }
 
+function buildProduct3DStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "声律实验室 / SONIC LAB");
+  const title = escapeHtml(
+    config.heroTitle || "以精密声学与阳极钛金，雕刻可触摸的听觉雕塑"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "参考级无损便携解码耳放 SL-01。五轴 CNC 航天级钛合金一体切削，博朗式克制功能美学与双腔体声学阻尼架构。"
+  );
+  const cta = escapeHtml(config.ctaText || "预订首批限量版");
+  const accent = sanitizeColor(config.accentColor, "#FF5C1A");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showCraft = isEnabled(config.enabledSections, "craft");
+  const showSpecs = isEnabled(config.enabledSections, "specs");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 声学硬件旗舰</title>
+  <style>
+    :root {
+      --bg: #0D0D0F;
+      --surface: #151519;
+      --surface-2: #1C1C22;
+      --titanium: #D4D4D8;
+      --muted: #8B8B95;
+      --line: rgba(212, 212, 216, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: #F4F4F5;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1280px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 52px); }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px clamp(20px, 4vw, 52px);
+      background: rgba(13, 13, 15, 0.8);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; }
+    .brand-led { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .nav { display: flex; gap: 28px; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; }
+    .nav a:hover { color: #fff; }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 108px 0 72px; overflow: hidden; }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 72% 45%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 46%),
+                  radial-gradient(circle at 20% 20%, rgba(212,212,216,0.06), transparent 45%),
+                  #0D0D0F;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 18px; text-transform: uppercase; }
+    .display-title { margin: 0; font-size: clamp(34px, 5vw, 68px); line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-sub { margin: 22px 0 32px; color: var(--muted); font-size: 16px; line-height: 1.8; max-width: 48ch; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 28px; border-radius: 6px; border: 1px solid var(--accent);
+      background: var(--accent); color: #0B0B0D; font-size: 14px; font-weight: 700;
+      cursor: pointer; will-change: transform; transition: filter 0.2s ease;
+    }
+    .btn-magnetic:hover { filter: brightness(1.08); }
+    .serial-tag { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+    /* Interactive 3D Hardware Stage */
+    .stage-wrap {
+      perspective: 1100px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .stage-viewport {
+      position: relative;
+      min-height: 360px;
+      display: flex; align-items: center; justify-content: center;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+    }
+    .hardware-chassis {
+      width: min(320px, 100%);
+      aspect-ratio: 4 / 5;
+      border-radius: 22px;
+      padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 32px 70px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.22);
+      transition: background 0.4s ease, border-color 0.4s ease;
+      position: relative;
+    }
+    .chassis-obsidian { background: linear-gradient(145deg, #1E1E24 0%, #0E0E12 58%, #18181D 100%); color: #F4F4F5; }
+    .chassis-titanium { background: linear-gradient(145deg, #D8D8DE 0%, #9E9EA8 52%, #C4C4CC 100%); color: #141418; border-color: rgba(255,255,255,0.55); }
+    .chassis-orange { background: linear-gradient(145deg, var(--accent) 0%, #B83A0E 65%, #7A2207 100%); color: #FFF8F5; }
+    .speaker-grille {
+      display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; padding: 14px;
+      border-radius: 12px; background: rgba(0,0,0,0.24); border: 1px solid rgba(255,255,255,0.08);
+    }
+    .grille-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; background: rgba(0,0,0,0.58); box-shadow: inset 0 1px 1px rgba(255,255,255,0.12); }
+    .dial-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .rotary-dial {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.24), rgba(0,0,0,0.45));
+      border: 2px solid rgba(255,255,255,0.22);
+      position: relative; box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+    }
+    .rotary-dial::after {
+      content: ""; position: absolute; top: 10px; left: 50%; width: 3px; height: 18px;
+      background: var(--accent); transform: translateX(-50%); border-radius: 2px;
+    }
+    .oled-screen {
+      flex: 1; padding: 12px 14px; border-radius: 8px;
+      background: #070709; color: #F4F4F5;
+      font-family: var(--font-mono); font-size: 11px; line-height: 1.6;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .oled-accent { color: var(--accent); font-weight: 700; }
+    .finish-bar {
+      margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .finish-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .finish-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line);
+      background: transparent; color: var(--titanium); font-size: 12px; cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .finish-btn.is-active { border-color: var(--accent); background: rgba(255,255,255,0.06); color: #fff; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Craft Section */
+    .section { padding: clamp(72px, 9vw, 120px) 0; border-top: 1px solid var(--line); }
+    .section-title { margin: 0 0 12px; font-size: clamp(26px, 3.6vw, 44px); letter-spacing: -0.02em; }
+    .craft-grid { margin-top: 36px; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 28px; }
+    @media (max-width: 860px) { .craft-grid { grid-template-columns: 1fr; } }
+    .craft-tabs { display: flex; flex-direction: column; gap: 12px; }
+    .craft-tab {
+      text-align: left; padding: 20px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--surface); color: inherit; cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .craft-tab.is-active { border-color: var(--accent); background: var(--surface-2); }
+    .craft-tab-num { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+    .craft-tab-name { margin: 6px 0 4px; font-size: 18px; font-weight: 600; }
+    .craft-tab-desc { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+    .craft-panel {
+      border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+      padding: 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .craft-metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .craft-metric { padding: 14px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+    .craft-metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: #fff; }
+    .craft-metric-lbl { margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+    /* Specs Section */
+    .specs-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 32px; }
+    .mode-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: var(--surface); }
+    .mode-btn {
+      padding: 8px 16px; border: 0; border-radius: 6px; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mode-btn.is-active { background: var(--accent); color: #0B0B0D; }
+    .specs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    @media (max-width: 900px) { .specs-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .specs-grid { grid-template-columns: 1fr; } }
+    .spec-card { padding: 22px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+    .spec-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+    .spec-value { margin: 12px 0 6px; font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: #fff; }
+    .spec-note { font-size: 12px; color: var(--muted); }
+
+    /* CTA */
+    .cta-box {
+      border: 1px solid var(--line); border-radius: 16px; padding: clamp(36px, 6vw, 68px);
+      background: linear-gradient(135deg, var(--surface) 0%, #101014 100%);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 28px;
+    }
+    .cta-box h2 { margin: 0; font-size: clamp(26px, 3.6vw, 44px); max-width: 18ch; line-height: 1.2; }
+    .footer {
+      margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-led"></span>${brand}</a>
+    <nav class="nav">
+      ${showCraft ? `<a href="#craft">CRAFT 工艺</a>` : ""}
+      ${showSpecs ? `<a href="#specs">SPECS 参数</a>` : ""}
+      ${showCta ? `<a href="#cta">ORDER 预订</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div>
+          <div class="kicker">SONIC LAB · MODEL SL-01 REFERENCE</div>
+          <h1 class="display-title js-cjk-reveal">${title}</h1>
+          <p class="hero-sub">${subtitle}</p>
+          <div class="hero-actions">
+            <a href="#${showCta ? "cta" : "specs"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+            <span class="serial-tag">BATCH 01 · CNC GRADE-5 TITANIUM</span>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="stage-viewport" id="hardware-stage">
+            <div class="hardware-chassis chassis-obsidian" id="hardware-chassis">
+              <div class="speaker-grille" id="speaker-grille"></div>
+              <div class="dial-row">
+                <div class="rotary-dial" aria-hidden="true"></div>
+                <div class="oled-screen">
+                  <div>PCM <span class="oled-accent">384kHz</span></div>
+                  <div>GAIN <span class="oled-accent" id="oled-gain">-6.0 dB</span></div>
+                  <div id="oled-finish">FINISH: OBSIDIAN</div>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;opacity:0.7;">
+                <span>SL-01 ACOUSTIC</span>
+                <span>0.00018% THD+N</span>
+              </div>
+            </div>
+          </div>
+          <div class="finish-bar">
+            <span class="serial-tag" id="finish-readout">表面工艺：哑光曜石黑阳极氧化</span>
+            <div class="finish-btns" role="tablist" aria-label="机身材质切换">
+              <button type="button" class="finish-btn is-active" data-finish="obsidian">
+                <span class="swatch" style="background:#1C1C22;border:1px solid #666;"></span>曜石黑
+              </button>
+              <button type="button" class="finish-btn" data-finish="titanium">
+                <span class="swatch" style="background:#C8C8D0;"></span>原色钛
+              </button>
+              <button type="button" class="finish-btn" data-finish="orange">
+                <span class="swatch" style="background:var(--accent);"></span>博朗橙
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCraft
+        ? `<section class="section" id="craft">
+      <div class="container">
+        <div class="kicker">01 / INDUSTRIAL CRAFT</div>
+        <h2 class="section-title">三层精密声学工程拆解</h2>
+        <div class="craft-grid">
+          <div class="craft-tabs" id="craft-tabs">
+            <button type="button" class="craft-tab is-active" data-layer="0">
+              <div class="craft-tab-num">LAYER 01</div>
+              <div class="craft-tab-name">五轴 CNC 钛合金一体机身</div>
+              <p class="craft-tab-desc">整块 Grade-5 钛合金历经 140 分钟精密铣削，零螺丝外露，谐振频率推高至听觉阈值之外。</p>
+            </button>
+            <button type="button" class="craft-tab" data-layer="1">
+              <div class="craft-tab-num">LAYER 02</div>
+              <div class="craft-tab-name">双腔体声学阻尼架构</div>
+              <p class="craft-tab-desc">独立屏蔽数字时钟与模拟放大腔体，微米级镀金铜屏蔽罩隔绝底噪干扰。</p>
+            </button>
+            <button type="button" class="craft-tab" data-layer="2">
+              <div class="craft-tab-num">LAYER 03</div>
+              <div class="craft-tab-name">32-bit R-2R 精密解码阵</div>
+              <p class="craft-tab-desc">0.01% 万分之一低温漂精密电阻阵列，搭配无级阻尼光学滚轮实现 0.5dB 步进控音。</p>
+            </button>
+          </div>
+          <div class="craft-panel" id="craft-panel">
+            <div>
+              <div class="kicker" id="craft-kicker">CNC GRADE-5 TITANIUM UNIBODY</div>
+              <h3 id="craft-heading" style="margin:0 0 12px;font-size:24px;">五轴 CNC 钛合金一体机身</h3>
+              <p id="craft-body" style="margin:0;color:var(--muted);line-height:1.8;font-size:15px;">
+                机身外壳采用微珠喷砂与哑光 PVD 涂层处理，触感如温润矿石，同时将加工公差控制在 ±0.015mm 以内。
+              </p>
+            </div>
+            <div class="craft-metric-row" id="craft-metrics">
+              <div class="craft-metric"><div class="craft-metric-val">±0.015mm</div><div class="craft-metric-lbl">CNC 加工公差</div></div>
+              <div class="craft-metric"><div class="craft-metric-val">140 min</div><div class="craft-metric-lbl">单机铣削工时</div></div>
+              <div class="craft-metric"><div class="craft-metric-val">186 g</div><div class="craft-metric-lbl">整机精密配重</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSpecs
+        ? `<section class="section" id="specs">
+      <div class="container">
+        <div class="specs-header">
+          <div>
+            <div class="kicker">02 / ACOUSTIC SPECIFICATIONS</div>
+            <h2 class="section-title">实验室实测声学矩阵</h2>
+          </div>
+          <div class="mode-switch" id="spec-mode-switch">
+            <button type="button" class="mode-btn is-active" data-mode="monitor">标准监听模式</button>
+            <button type="button" class="mode-btn" data-mode="master">母带直通模式</button>
+          </div>
+        </div>
+        <div class="specs-grid" id="specs-grid">
+          <div class="spec-card"><div class="spec-label">DYNAMIC RANGE</div><div class="spec-value" data-k="dr">131 dB</div><div class="spec-note">A-Weighted 平衡输出</div></div>
+          <div class="spec-card"><div class="spec-label">THD + N</div><div class="spec-value" data-k="thd">0.00018%</div><div class="spec-note">1kHz @ 32Ω 负载</div></div>
+          <div class="spec-card"><div class="spec-label">OUTPUT POWER</div><div class="spec-value" data-k="pwr">680 mW</div><div class="spec-note">4.4mm 全平衡驱动</div></div>
+          <div class="spec-card"><div class="spec-label">BATTERY LIFE</div><div class="spec-value" data-k="bat">18.5 h</div><div class="spec-note">连续无损播放续航</div></div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <div class="kicker">03 / LIMITED EDITION BATCH 01</div>
+            <h2>每一台 SL-01 均附独立声学频响校准报告</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="order-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · PRODUCT-3D STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("product-3d", accent, speed) : ""}
+
+      var grille = document.getElementById("speaker-grille");
+      if (grille) {
+        for (var i = 0; i < 36; i++) {
+          var d = document.createElement("span");
+          d.className = "grille-dot";
+          grille.appendChild(d);
+        }
+      }
+
+      // 3D Stage pointer tilt
+      var stage = document.getElementById("hardware-stage");
+      if (stage) {
+        stage.addEventListener("pointermove", function (e) {
+          var r = stage.getBoundingClientRect();
+          var x = (e.clientX - r.left) / r.width - 0.5;
+          var y = (e.clientY - r.top) / r.height - 0.5;
+          stage.style.transform = "rotateY(" + (x * 20).toFixed(2) + "deg) rotateX(" + (-y * 16).toFixed(2) + "deg)";
+        });
+        stage.addEventListener("pointerleave", function () {
+          stage.style.transform = "rotateY(0deg) rotateX(0deg)";
+        });
+      }
+
+      // Finish switcher
+      var chassis = document.getElementById("hardware-chassis");
+      var oledFinish = document.getElementById("oled-finish");
+      var finishReadout = document.getElementById("finish-readout");
+      var finishMap = {
+        obsidian: { cls: "chassis-obsidian", oled: "FINISH: OBSIDIAN", text: "表面工艺：哑光曜石黑阳极氧化" },
+        titanium: { cls: "chassis-titanium", oled: "FINISH: TITANIUM", text: "表面工艺：原色五级钛微珠喷砂" },
+        orange: { cls: "chassis-orange", oled: "FINISH: BRAUN ORANGE", text: "表面工艺：博朗工业橙限量涂装" }
+      };
+      document.querySelectorAll(".finish-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-finish") || "obsidian";
+          var info = finishMap[key];
+          if (!info) return;
+          document.querySelectorAll(".finish-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          if (chassis) chassis.className = "hardware-chassis " + info.cls;
+          if (oledFinish) oledFinish.textContent = info.oled;
+          if (finishReadout) finishReadout.textContent = info.text;
+        });
+      });
+
+      // Craft layer switcher
+      var layers = [
+        {
+          kicker: "CNC GRADE-5 TITANIUM UNIBODY",
+          heading: "五轴 CNC 钛合金一体机身",
+          body: "机身外壳采用微珠喷砂与哑光 PVD 涂层处理，触感如温润矿石，同时将加工公差控制在 ±0.015mm 以内。",
+          metrics: [["±0.015mm", "CNC 加工公差"], ["140 min", "单机铣削工时"], ["186 g", "整机精密配重"]]
+        },
+        {
+          kicker: "DUAL-CHAMBER ACOUSTIC SHIELDING",
+          heading: "双腔体声学阻尼架构",
+          body: "将飞秒时钟数字电路与甲类耳放模拟腔体完全物理隔离，大幅抑制电源纹波并呈现漆黑寂静的声学背景。",
+          metrics: [["-142 dBV", "实测底噪电平"], ["2x", "独立屏蔽声腔"], ["45.158 MHz", "双飞秒晶振"]]
+        },
+        {
+          kicker: "DISCRETE 32-BIT R-2R LADDER",
+          heading: "32-bit R-2R 精密解码阵",
+          body: "由 192 颗万分之一精度低温漂电阻组成全平衡解码阵，完整还原母带录音的自然泛音与瞬态张力。",
+          metrics: [["0.01%", "电阻匹配公差"], ["0.5 dB", "光学滚轮步进"], ["DSD512", "原生硬解规格"]]
+        }
+      ];
+      document.querySelectorAll(".craft-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var idx = Number(tab.getAttribute("data-layer") || 0);
+          var data = layers[idx];
+          if (!data) return;
+          document.querySelectorAll(".craft-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          var elK = document.getElementById("craft-kicker");
+          var elH = document.getElementById("craft-heading");
+          var elB = document.getElementById("craft-body");
+          var elM = document.getElementById("craft-metrics");
+          if (elK) elK.textContent = data.kicker;
+          if (elH) elH.textContent = data.heading;
+          if (elB) elB.textContent = data.body;
+          if (elM) {
+            elM.innerHTML = data.metrics.map(function (m) {
+              return '<div class="craft-metric"><div class="craft-metric-val">' + m[0] + '</div><div class="craft-metric-lbl">' + m[1] + '</div></div>';
+            }).join("");
+          }
+        });
+      });
+
+      // Specs mode switcher
+      var specModes = {
+        monitor: { dr: "131 dB", thd: "0.00018%", pwr: "680 mW", bat: "18.5 h", gain: "-6.0 dB" },
+        master: { dr: "136 dB", thd: "0.00011%", pwr: "1240 mW", bat: "11.0 h", gain: "+0.0 dB" }
+      };
+      document.querySelectorAll("#spec-mode-switch .mode-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var m = btn.getAttribute("data-mode") || "monitor";
+          var vals = specModes[m];
+          if (!vals) return;
+          document.querySelectorAll("#spec-mode-switch .mode-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          document.querySelectorAll("[data-k]").forEach(function (el) {
+            var k = el.getAttribute("data-k");
+            if (k && vals[k]) el.textContent = vals[k];
+          });
+          var gainEl = document.getElementById("oled-gain");
+          if (gainEl) gainEl.textContent = vals.gain;
+        });
+      });
+
+      // Magnetic buttons
+      document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          var r = btn.getBoundingClientRect();
+          var x = (e.clientX - r.left - r.width / 2) * 0.22;
+          var y = (e.clientY - r.top - r.height / 2) * 0.22;
+          btn.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
+        });
+        btn.addEventListener("pointerleave", function () {
+          btn.style.transform = "translate3d(0,0,0)";
+        });
+      });
+
+      var orderBtn = document.getElementById("order-btn");
+      if (orderBtn) {
+        orderBtn.addEventListener("click", function () {
+          orderBtn.textContent = "已登记首批限量候补席位 ✓";
+        });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 110, opacity: 0, duration: 0.85 / SPEED, stagger: 0.04 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildEditorialStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "器物志 / OBJECT JOURNAL");
+  const title = escapeHtml(
+    config.heroTitle || "器以载道，于日常器物间重拾慢时光的质地"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "一本记录当代东方陶艺、木作与金工匠人的季度典藏志。在温润的纸面与缓慢的阅读节奏中，凝视每一件器物的火候与手感。"
+  );
+  const cta = escapeHtml(config.ctaText || "订阅秋季典藏刊");
+  const accent = sanitizeColor(config.accentColor, "#A64B2A");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showEssay = isEnabled(config.enabledSections, "essay");
+  const showSpread = isEnabled(config.enabledSections, "spread");
+  const showArchive = isEnabled(config.enabledSections, "archive");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 典藏器物季刊</title>
+  <style>
+    :root {
+      --paper: #FAF8F4;
+      --paper-2: #F2EEE6;
+      --ink: #1C1917;
+      --muted: #78716C;
+      --line: rgba(28, 25, 23, 0.14);
+      --accent: ${accent};
+      --font-serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--paper); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1160px, 100%); margin: 0 auto; padding: 0 clamp(20px, 5vw, 56px); }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px clamp(20px, 5vw, 56px);
+      background: rgba(250, 248, 244, 0.86); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-family: var(--font-serif); font-size: 18px; font-weight: 700; letter-spacing: 0.12em; }
+    .nav { display: flex; gap: 28px; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+    .nav a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .hero { position: relative; min-height: 92svh; display: flex; align-items: center; padding: 120px 0 80px; overflow: hidden; }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 75% 25%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 50%),
+                  linear-gradient(180deg, #FAF8F4 0%, #F3EFE7 100%);
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner { position: relative; z-index: 2; }
+    .issue-meta {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 11px; letter-spacing: 0.2em; color: var(--muted);
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      padding: 12px 0; margin-bottom: 44px;
+    }
+    .display-title {
+      margin: 0; font-family: var(--font-serif); font-weight: 600;
+      font-size: clamp(36px, 5.8vw, 76px); line-height: 1.22; letter-spacing: 0.02em; max-width: 16ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot { margin-top: 44px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 28px; }
+    .hero-sub { margin: 0; max-width: 48ch; font-size: 16px; line-height: 1.9; color: #44403C; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 28px; border: 1px solid var(--ink); border-radius: 2px;
+      background: var(--ink); color: var(--paper); font-size: 13px; letter-spacing: 0.14em;
+      cursor: pointer; will-change: transform; transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(76px, 10vw, 136px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-size: 11px; letter-spacing: 0.22em; color: var(--accent); margin-bottom: 20px; }
+    .essay-text {
+      margin: 0; font-family: var(--font-serif); font-size: clamp(24px, 3.4vw, 42px);
+      line-height: 1.65; max-width: 28ch; color: var(--ink);
+    }
+    .scrub-seg { opacity: 0.25; transition: opacity 0.2s linear; }
+
+    /* Spread */
+    .spread-grid { margin-top: 32px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
+    @media (max-width: 860px) { .spread-grid { grid-template-columns: 1fr; } }
+    .plate-frame {
+      aspect-ratio: 4 / 3; background: var(--paper-2); border: 1px solid var(--line);
+      padding: 20px; display: flex; align-items: center; justify-content: center;
+    }
+    .plate-frame svg { width: 100%; height: 100%; display: block; }
+    .plate-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+    .plate-tab {
+      padding: 8px 16px; border: 1px solid var(--line); background: transparent;
+      font-family: var(--font-serif); font-size: 14px; color: var(--muted); cursor: pointer;
+    }
+    .plate-tab.is-active { border-color: var(--accent); color: var(--ink); background: var(--paper-2); }
+    .plate-title { margin: 0 0 12px; font-family: var(--font-serif); font-size: 28px; font-weight: 600; }
+    .plate-desc { margin: 0 0 20px; font-size: 15px; line-height: 1.9; color: #44403C; }
+    .plate-note { font-size: 12px; letter-spacing: 0.1em; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+
+    /* Archive */
+    .archive-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 7px 14px; border: 1px solid var(--line); background: transparent;
+      font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    .filter-btn.is-active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .archive-list { border-top: 1px solid var(--line); }
+    .archive-row {
+      width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line);
+      padding: 22px 4px; display: grid; grid-template-columns: 72px 1fr 120px 32px;
+      align-items: center; text-align: left; cursor: pointer; font-family: inherit; color: var(--ink);
+      transition: background 0.2s ease;
+    }
+    .archive-row:hover { background: var(--paper-2); }
+    @media (max-width: 640px) { .archive-row { grid-template-columns: 52px 1fr 24px; } .archive-cat { display: none; } }
+    .archive-no { font-size: 12px; color: var(--accent); letter-spacing: 0.12em; }
+    .archive-name { font-family: var(--font-serif); font-size: 20px; }
+    .archive-cat { font-size: 12px; color: var(--muted); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(28, 25, 23, 0.56);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      width: min(560px, 100%); background: var(--paper); border: 1px solid var(--line);
+      padding: 32px; position: relative;
+    }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px; background: none; border: 1px solid var(--line);
+      padding: 6px 12px; font-size: 12px; cursor: pointer;
+    }
+
+    .cta-inner { text-align: center; max-width: 640px; margin: 0 auto; }
+    .cta-title { font-family: var(--font-serif); font-size: clamp(28px, 4vw, 46px); margin: 0 0 28px; line-height: 1.35; }
+    .footer {
+      margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 12px; color: var(--muted); letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand">${brand}</a>
+    <nav class="nav">
+      ${showEssay ? `<a href="#essay">随笔</a>` : ""}
+      ${showSpread ? `<a href="#spread">图版</a>` : ""}
+      ${showArchive ? `<a href="#archive">目录</a>` : ""}
+      ${showCta ? `<a href="#cta">订阅</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="issue-meta">
+          <span>ISSUE NO. 14 · AUTUMN ARCHIVE</span>
+          <span>CERAMICS · WOODWORK · METALCRAFT</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showSpread ? "spread" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showEssay
+        ? `<section class="section" id="essay">
+      <div class="container">
+        <div class="kicker">01 / SCROLL ESSAY · 卷首随笔</div>
+        <p class="essay-text js-scrub-text">
+          器物并非静默的摆设。当柴窑余温退去、漆面历经掌心十年摩挲，时间本身便在釉色与木纹之间显形。
+        </p>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSpread
+        ? `<section class="section" id="spread">
+      <div class="container">
+        <div class="kicker">02 / EDITORIAL SPREAD · 跨页图版</div>
+        <div class="plate-tabs" id="plate-tabs">
+          <button type="button" class="plate-tab is-active" data-plate="0">图版 I · 器形</button>
+          <button type="button" class="plate-tab" data-plate="1">图版 II · 釉色</button>
+          <button type="button" class="plate-tab" data-plate="2">图版 III · 触感</button>
+        </div>
+        <div class="spread-grid">
+          <div class="plate-frame" id="plate-visual"></div>
+          <div>
+            <h2 class="plate-title" id="plate-title">草木灰釉宽口茶碗</h2>
+            <p class="plate-desc" id="plate-desc">取景德镇高岭粗陶手拉成坯，历经七十二小时松木柴烧。口沿微撇贴合唇线，自然落灰在肩部凝结出温润冰裂。</p>
+            <div class="plate-note" id="plate-note">景德镇 · 2026 秋季辑录 · 口径 11.8cm / 高 7.4cm</div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showArchive
+        ? `<section class="section" id="archive">
+      <div class="container">
+        <div class="archive-head">
+          <div>
+            <div class="kicker">03 / CURATED ARCHIVE · 器物编目</div>
+            <h2 style="margin:0;font-family:var(--font-serif);font-size:clamp(26px,3.6vw,40px);">本期收录器物索引</h2>
+          </div>
+          <div class="filter-row" id="archive-filters">
+            <button type="button" class="filter-btn is-active" data-cat="all">全部</button>
+            <button type="button" class="filter-btn" data-cat="陶艺">陶艺</button>
+            <button type="button" class="filter-btn" data-cat="木作">木作</button>
+            <button type="button" class="filter-btn" data-cat="金工">金工</button>
+          </div>
+        </div>
+        <div class="archive-list" id="archive-list"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-inner">
+          <div class="kicker">04 / PRINT SUBSCRIPTION</div>
+          <h2 class="cta-title">将四季纸本典藏，送达你的书案</h2>
+          <button type="button" class="btn-magnetic js-magnetic" id="sub-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · EDITORIAL STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <div class="modal-backdrop" id="monograph-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="modal-close">关闭 ✕</button>
+      <div class="kicker" id="modal-cat"></div>
+      <h3 id="modal-title" style="margin:0 0 14px;font-family:var(--font-serif);font-size:26px;"></h3>
+      <p id="modal-body" style="margin:0;line-height:1.9;color:#44403C;font-size:15px;"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("editorial", accent, speed) : ""}
+
+      var plates = [
+        {
+          title: "草木灰釉宽口茶碗",
+          desc: "取景德镇高岭粗陶手拉成坯，历经七十二小时松木柴烧。口沿微撇贴合唇线，自然落灰在肩部凝结出温润冰裂。",
+          note: "景德镇 · 2026 秋季辑录 · 口径 11.8cm / 高 7.4cm",
+          svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#EBE5DA"/><ellipse cx="300" cy="310" rx="170" ry="36" fill="rgba(28,25,23,0.12)"/><path d="M150 185 Q165 315 300 315 Q435 315 450 185 Z" fill="#D5C8B8" stroke="#1C1917" stroke-width="1.5"/><ellipse cx="300" cy="185" rx="150" ry="26" fill="#E6DDD0" stroke="#1C1917" stroke-width="1.5"/><circle cx="475" cy="95" r="24" fill="${accent}" fill-opacity="0.82"/></svg>'
+        },
+        {
+          title: "黑胡桃木手凿茶则",
+          desc: "以传统圆凿逐刀刻出细腻波纹，保留木材天然管孔呼吸感。反复擦拭三道生漆，遇热茶雾愈显沉静琥珀光泽。",
+          note: "京都 / 杭州 · 手工木作 · 长 16.2cm / 宽 4.6cm",
+          svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#E9E3D8"/><rect x="120" y="185" width="360" height="72" rx="36" fill="#4A3728"/><path d="M150 221 Q300 198 450 221" stroke="#FAF8F4" stroke-opacity="0.35" fill="none" stroke-width="2"/><line x1="80" y1="320" x2="520" y2="320" stroke="#1C1917" stroke-opacity="0.22"/><rect x="460" y="74" width="34" height="34" fill="${accent}" fill-opacity="0.82"/></svg>'
+        },
+        {
+          title: "锻打紫铜煮水壶",
+          desc: "一整张红铜历经三千余次手工锤揲成型，壶身锤目如秋水微澜。锡衬内壁令水质更显甘冽清甜。",
+          note: "云南鹤庆 · 传统金工 · 容量 900ml",
+          svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#ECE6DC"/><circle cx="300" cy="250" r="108" fill="#8C513A" stroke="#1C1917" stroke-width="1.5"/><path d="M220 175 C220 95, 380 95, 380 175" fill="none" stroke="#1C1917" stroke-width="3"/><circle cx="300" cy="145" r="14" fill="${accent}"/></svg>'
+        }
+      ];
+
+      function renderPlate(idx) {
+        var p = plates[idx] || plates[0];
+        var v = document.getElementById("plate-visual");
+        var t = document.getElementById("plate-title");
+        var d = document.getElementById("plate-desc");
+        var n = document.getElementById("plate-note");
+        if (v) v.innerHTML = p.svg;
+        if (t) t.textContent = p.title;
+        if (d) d.textContent = p.desc;
+        if (n) n.textContent = p.note;
+      }
+      renderPlate(0);
+
+      document.querySelectorAll(".plate-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".plate-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderPlate(Number(tab.getAttribute("data-plate") || 0));
+        });
+      });
+
+      var items = [
+        { no: "NO.01", name: "月白影青执壶", cat: "陶艺", body: "薄胎透光，釉色如雨后天青。以景德镇传统利坯刀手工修足，出水断水干脆利落。" },
+        { no: "NO.02", name: "老杉木榫卯书架", cat: "木作", body: "拆自徽州百年老宅梁木，全器不施一枚铁钉，保留岁月风化后的柔和肌理。" },
+        { no: "NO.03", name: "素银锤纹建水", cat: "金工", body: "足银手工锻打，历经多次退火塑形，在日复一日的茶汤滋养中沉淀温润包浆。" },
+        { no: "NO.04", name: "铁锈釉柴烧花器", cat: "陶艺", body: "含铁原矿泥料在高温还原焰中析出暗红结晶，插一枝枯梅即成案头山水。" }
+      ];
+
+      var listEl = document.getElementById("archive-list");
+      var modal = document.getElementById("monograph-modal");
+      function renderArchive(cat) {
+        if (!listEl) return;
+        var filtered = cat === "all" ? items : items.filter(function (x) { return x.cat === cat; });
+        listEl.innerHTML = filtered.map(function (item) {
+          return '<button type="button" class="archive-row" data-no="' + item.no + '"><span class="archive-no">' + item.no + '</span><span class="archive-name">' + item.name + '</span><span class="archive-cat">' + item.cat + '</span><span>↗</span></button>';
+        }).join("");
+        listEl.querySelectorAll(".archive-row").forEach(function (row) {
+          row.addEventListener("click", function () {
+            var no = row.getAttribute("data-no");
+            var found = items.find(function (x) { return x.no === no; });
+            if (!found || !modal) return;
+            document.getElementById("modal-cat").textContent = found.no + " · " + found.cat;
+            document.getElementById("modal-title").textContent = found.name;
+            document.getElementById("modal-body").textContent = found.body;
+            modal.classList.add("is-open");
+          });
+        });
+      }
+      renderArchive("all");
+
+      document.querySelectorAll("#archive-filters .filter-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#archive-filters .filter-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          renderArchive(btn.getAttribute("data-cat") || "all");
+        });
+      });
+
+      var closeBtn = document.getElementById("modal-close");
+      if (closeBtn && modal) {
+        closeBtn.addEventListener("click", function () { modal.classList.remove("is-open"); });
+        modal.addEventListener("click", function (e) { if (e.target === modal) modal.classList.remove("is-open"); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") modal.classList.remove("is-open"); });
+      }
+
+      var subBtn = document.getElementById("sub-btn");
+      if (subBtn) {
+        subBtn.addEventListener("click", function () { subBtn.textContent = "已加入秋季典藏刊订阅名单 ✓"; });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.08, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 105, opacity: 0, duration: 0.9 / SPEED, stagger: 0.045 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+          document.querySelectorAll(".js-scrub-text").forEach(function (el) {
+            var parts = segmentChinese((el.textContent || "").trim());
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="scrub-seg">' + p.replace(/</g, "&lt;") + '</span>';
+            }).join("");
+            var segs = el.querySelectorAll(".scrub-seg");
+            if (hasGsap && hasST && !reduced) {
+              window.gsap.to(segs, {
+                opacity: 1, stagger: 0.04, ease: "none",
+                scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 42%", scrub: true }
+              });
+            } else {
+              segs.forEach(function (s) { s.style.opacity = "1"; });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildArchitectureStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "筑境空间 / ATELIER ZHUJING");
+  const title = escapeHtml(
+    config.heroTitle || "以清水混凝土与天光尺度，构筑可栖居的静谧秩序"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "扎根上海与苏黎世的建筑空间事务所。专注于美术馆、文化展亭与城市更新，让结构、光线与人的尺幅达成精确平衡。"
+  );
+  const cta = escapeHtml(config.ctaText || "发起建筑项目委托");
+  const accent = sanitizeColor(config.accentColor, "#B45309");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showSpatial = isEnabled(config.enabledSections, "spatial");
+  const showPavilion = isEnabled(config.enabledSections, "pavilion");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 建筑空间事务所</title>
+  <style>
+    :root {
+      --stone: #ECEAE4;
+      --stone-2: #E2DFD7;
+      --charcoal: #1A1A18;
+      --muted: #64635D;
+      --grid: rgba(26, 26, 24, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--stone); color: var(--charcoal);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 52px); }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px clamp(20px, 4vw, 52px);
+      background: rgba(236, 234, 228, 0.85); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--grid);
+    }
+    .brand { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; }
+    .nav { display: flex; gap: 28px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .nav a:hover { color: var(--charcoal); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .hero {
+      position: relative; min-height: 100svh; display: flex; align-items: stretch;
+      padding: 108px 0 64px; overflow: hidden;
+      background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+                        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 96px 96px;
+    }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback { background: linear-gradient(135deg, rgba(236,234,228,0.88), rgba(220,216,207,0.72)); z-index: 0; }
+    #ambient-webgl { z-index: 1; opacity: 0.82; }
+    .hero-inner { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
+    .coord-bar {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+      border-bottom: 1px solid var(--grid); padding-bottom: 14px;
+    }
+    .display-title { margin: 0; font-size: clamp(36px, 6vw, 82px); line-height: 1.08; letter-spacing: -0.025em; max-width: 16ch; }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end; border-top: 1px solid var(--grid); padding-top: 28px; }
+    @media (max-width: 767px) { .hero-foot { grid-template-columns: 1fr; } }
+    .hero-sub { margin: 0; max-width: 52ch; line-height: 1.8; color: #3D3C38; font-size: 16px; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 28px; border: 1px solid var(--charcoal); background: var(--charcoal); color: var(--stone);
+      font-size: 13px; letter-spacing: 0.1em; font-weight: 600; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(72px, 9vw, 124px) 0; border-top: 1px solid var(--grid); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 14px; }
+    .section-title { margin: 0 0 28px; font-size: clamp(26px, 3.8vw, 46px); letter-spacing: -0.02em; }
+
+    /* Spatial Study */
+    .spatial-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .pill-btn {
+      padding: 9px 18px; border: 1px solid var(--grid); background: transparent;
+      font-family: var(--font-mono); font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    .pill-btn.is-active { background: var(--charcoal); color: var(--stone); border-color: var(--charcoal); }
+    .spatial-box {
+      display: grid; grid-template-columns: 1.2fr 0.8fr; border: 1px solid var(--grid); background: var(--stone-2);
+    }
+    @media (max-width: 860px) { .spatial-box { grid-template-columns: 1fr; } }
+    .daylight-canvas {
+      min-height: 300px; padding: 28px; position: relative; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: background 0.5s ease;
+    }
+    .spatial-info { padding: 32px; border-left: 1px solid var(--grid); display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+    @media (max-width: 860px) { .spatial-info { border-left: 0; border-top: 1px solid var(--grid); } }
+
+    /* Pavilion 3-Level Floorplan Switcher */
+    .floor-grid { display: grid; grid-template-columns: 280px 1fr; border: 1px solid var(--grid); background: #F4F2EC; }
+    @media (max-width: 900px) { .floor-grid { grid-template-columns: 1fr; } }
+    .floor-tabs { display: flex; flex-direction: column; border-right: 1px solid var(--grid); }
+    @media (max-width: 900px) { .floor-tabs { border-right: 0; border-bottom: 1px solid var(--grid); } }
+    .floor-tab {
+      text-align: left; padding: 22px 24px; border: 0; border-bottom: 1px solid var(--grid);
+      background: transparent; cursor: pointer; font-family: inherit; color: var(--charcoal);
+      transition: background 0.2s ease;
+    }
+    .floor-tab:last-child { border-bottom: 0; }
+    .floor-tab.is-active { background: var(--charcoal); color: var(--stone); }
+    .floor-tab-lvl { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+    .floor-tab.is-active .floor-tab-lvl { color: #FDE68A; }
+    .floor-tab-name { margin-top: 6px; font-size: 18px; font-weight: 600; }
+    .floor-stage { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+    .blueprint-box { border: 1px solid var(--grid); background: var(--stone); padding: 16px; }
+    .blueprint-box svg { width: 100%; height: auto; display: block; }
+    .floor-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .floor-metric { border-top: 1px solid var(--grid); padding-top: 12px; }
+    .floor-metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; }
+    .floor-metric-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .cta-grid {
+      border: 1px solid var(--grid); padding: clamp(36px, 5vw, 64px);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;
+      background: var(--stone-2);
+    }
+    .footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--grid);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand">${brand}</a>
+    <nav class="nav">
+      ${showSpatial ? `<a href="#spatial">01 SPATIAL</a>` : ""}
+      ${showPavilion ? `<a href="#pavilion">02 FLOORPLAN</a>` : ""}
+      ${showCta ? `<a href="#cta">03 COMMISSION</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="coord-bar">
+          <span>31.2304° N, 121.4737° E · SHANGHAI / ZÜRICH</span>
+          <span>SWISS GRID SYSTEM · ELEVATION ±0.000m</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showPavilion ? "pavilion" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSpatial
+        ? `<section class="section" id="spatial">
+      <div class="container">
+        <div class="kicker">01 / SPATIAL DAYLIGHT STUDY</div>
+        <h2 class="section-title">混凝土墙面的三时段光影研究</h2>
+        <div class="spatial-bar" id="daylight-tabs">
+          <button type="button" class="pill-btn is-active" data-time="morning">晨光 08:00</button>
+          <button type="button" class="pill-btn" data-time="noon">正午 13:00</button>
+          <button type="button" class="pill-btn" data-time="dusk">暮色 17:30</button>
+        </div>
+        <div class="spatial-box">
+          <div class="daylight-canvas" id="daylight-canvas" style="background:linear-gradient(125deg,#F3EFE6 0%,#D8D3C7 60%,#C5BFB2 100%);">
+            <span class="kicker" id="sun-angle" style="margin:0;">SOLAR ALTITUDE 24° · EAST SKYLIGHT</span>
+            <div style="font-family:var(--font-mono);font-size:12px;color:var(--charcoal);" id="sun-lux">ILLUMINANCE 420 LUX · COLOR TEMP 4300K</div>
+          </div>
+          <div class="spatial-info">
+            <div>
+              <h3 id="spatial-title" style="margin:0 0 12px;font-size:22px;">东侧锯齿天窗的低角度斜射</h3>
+              <p id="spatial-desc" style="margin:0;color:var(--muted);line-height:1.85;font-size:14px;">
+                清晨阳光沿 24° 倾角掠过现浇清水混凝土模板缝，在 9 米挑高展墙上拉出修长的明暗节律，引导观者步入静默状态。
+              </p>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">MATERIAL: ARCHITECTURAL EXPOSED CONCRETE + TRAVERTINE</div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showPavilion
+        ? `<section class="section" id="pavilion">
+      <div class="container">
+        <div class="kicker">02 / PAVILION 3-LEVEL FLOORPLAN</div>
+        <h2 class="section-title">云岫美术展亭 · 三层交互式平面图</h2>
+        <div class="floor-grid">
+          <div class="floor-tabs" id="floor-tabs">
+            <button type="button" class="floor-tab is-active" data-level="0">
+              <div class="floor-tab-lvl">LEVEL B1 · -4.800m</div>
+              <div class="floor-tab-name">沉思展厅</div>
+            </button>
+            <button type="button" class="floor-tab" data-level="1">
+              <div class="floor-tab-lvl">LEVEL 1F · ±0.000m</div>
+              <div class="floor-tab-name">清水混凝土中庭</div>
+            </button>
+            <button type="button" class="floor-tab" data-level="2">
+              <div class="floor-tab-lvl">LEVEL 2F · +6.400m</div>
+              <div class="floor-tab-name">天光阅览长廊</div>
+            </button>
+          </div>
+          <div class="floor-stage">
+            <div class="blueprint-box" id="blueprint-box"></div>
+            <p id="floor-desc" style="margin:0;color:var(--muted);line-height:1.8;font-size:14px;"></p>
+            <div class="floor-metrics" id="floor-metrics"></div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-grid">
+          <div>
+            <div class="kicker">03 / NEW COMMISSIONS</div>
+            <h2 style="margin:0;font-size:clamp(24px,3.4vw,40px);">期待与您共同推演下一座空间地标</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="arch-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · ARCHITECTURE STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("architecture", accent, speed) : ""}
+
+      var daylight = {
+        morning: {
+          bg: "linear-gradient(125deg,#F3EFE6 0%,#D8D3C7 60%,#C5BFB2 100%)",
+          angle: "SOLAR ALTITUDE 24° · EAST SKYLIGHT",
+          lux: "ILLUMINANCE 420 LUX · COLOR TEMP 4300K",
+          title: "东侧锯齿天窗的低角度斜射",
+          desc: "清晨阳光沿 24° 倾角掠过现浇清水混凝土模板缝，在 9 米挑高展墙上拉出修长的明暗节律，引导观者步入静默状态。"
+        },
+        noon: {
+          bg: "linear-gradient(180deg,#F7F5F0 0%,#E5E2DA 55%,#D4D0C7 100%)",
+          angle: "SOLAR ALTITUDE 68° · ZENITH DIFFUSER",
+          lux: "ILLUMINANCE 780 LUX · COLOR TEMP 5400K",
+          title: "正午顶部漫射光的均匀洗墙",
+          desc: "高角度阳光经双层磨砂玻璃百叶漫射后垂直倾泻，消解尖锐投影，使建筑本身的几何比例与体块关系成为绝对主角。"
+        },
+        dusk: {
+          bg: "linear-gradient(235deg,#E6D6C3 0%,#C9BEB2 52%,#9D978E 100%)",
+          angle: "SOLAR ALTITUDE 11° · WEST COURT",
+          lux: "ILLUMINANCE 210 LUX · COLOR TEMP 3100K",
+          title: "西侧水院反射的琥珀暮色",
+          desc: "落日余晖经入口浅水池漫反射至檐下混凝土顶板，暖色调波纹与冷灰石材形成克制而深沉的诗意对话。"
+        }
+      };
+
+      document.querySelectorAll("#daylight-tabs .pill-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var k = btn.getAttribute("data-time") || "morning";
+          var d = daylight[k];
+          if (!d) return;
+          document.querySelectorAll("#daylight-tabs .pill-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          var cv = document.getElementById("daylight-canvas");
+          if (cv) cv.style.background = d.bg;
+          document.getElementById("sun-angle").textContent = d.angle;
+          document.getElementById("sun-lux").textContent = d.lux;
+          document.getElementById("spatial-title").textContent = d.title;
+          document.getElementById("spatial-desc").textContent = d.desc;
+        });
+      });
+
+      var floors = [
+        {
+          desc: "下沉式无柱静音展厅，四周环绕暗藏式声学吸音槽与 4.8 米深光井，适合大型装置与影像艺术呈现。",
+          metrics: [["620 m²", "室内净面积"], ["4.8 m", "层高净空"], ["18.0 m", "无柱最大跨度"]],
+          svg: '<svg viewBox="0 0 720 320"><rect width="720" height="320" fill="#ECEAE4"/><g stroke="#1A1A18" stroke-opacity="0.18" fill="none"><line x1="0" y1="80" x2="720" y2="80"/><line x1="0" y1="160" x2="720" y2="160"/><line x1="0" y1="240" x2="720" y2="240"/><line x1="180" y1="0" x2="180" y2="320"/><line x1="360" y1="0" x2="360" y2="320"/><line x1="540" y1="0" x2="540" y2="320"/></g><rect x="70" y="46" width="580" height="228" fill="none" stroke="#1A1A18" stroke-width="2.5"/><rect x="110" y="86" width="320" height="148" fill="${accent}" fill-opacity="0.14" stroke="${accent}" stroke-width="1.5"/><rect x="470" y="86" width="140" height="148" fill="none" stroke="#1A1A18" stroke-dasharray="6 4"/><text x="128" y="166" font-size="13" fill="#1A1A18" font-family="monospace">B1 MAIN GALLERY (620m²)</text><text x="488" y="166" font-size="11" fill="#64635D" font-family="monospace">LIGHT WELL</text></svg>'
+        },
+        {
+          desc: "首层以十字轴线贯通城市广场与南侧水院，清水混凝土折板楼梯悬浮于中庭正中，串联上下三层动线。",
+          metrics: [["840 m²", "首层开放面积"], ["6.4 m", "中庭挑高"], ["360°", "庭院通透视野"]],
+          svg: '<svg viewBox="0 0 720 320"><rect width="720" height="320" fill="#ECEAE4"/><rect x="60" y="40" width="600" height="240" fill="none" stroke="#1A1A18" stroke-width="2.5"/><line x1="60" y1="160" x2="660" y2="160" stroke="${accent}" stroke-dasharray="8 5" stroke-width="1.5"/><rect x="260" y="90" width="200" height="140" fill="${accent}" fill-opacity="0.16" stroke="#1A1A18" stroke-width="1.5"/><line x1="300" y1="110" x2="300" y2="210" stroke="#1A1A18"/><line x1="320" y1="110" x2="320" y2="210" stroke="#1A1A18"/><line x1="340" y1="110" x2="340" y2="210" stroke="#1A1A18"/><text x="280" y="258" font-size="12" fill="#1A1A18" font-family="monospace">1F CONCRETE ATRIUM &amp; STAIR</text></svg>'
+        },
+        {
+          desc: "二层悬挑 9 米的线性阅览长廊，北向连续天窗引入稳定冷光，远眺城市天际线与庭院树冠。",
+          metrics: [["410 m²", "长廊面积"], ["9.0 m", "北向悬挑"], ["42 m", "线性观景轴"]],
+          svg: '<svg viewBox="0 0 720 320"><rect width="720" height="320" fill="#ECEAE4"/><rect x="50" y="92" width="620" height="136" fill="${accent}" fill-opacity="0.12" stroke="#1A1A18" stroke-width="2.5"/><line x1="50" y1="128" x2="670" y2="128" stroke="${accent}" stroke-width="1.5"/><circle cx="140" cy="176" r="14" fill="none" stroke="#1A1A18"/><circle cx="360" cy="176" r="14" fill="none" stroke="#1A1A18"/><circle cx="580" cy="176" r="14" fill="none" stroke="#1A1A18"/><text x="72" y="116" font-size="12" fill="#1A1A18" font-family="monospace">2F CANTILEVER READING GALLERY (42m SPAN)</text></svg>'
+        }
+      ];
+
+      function renderFloor(idx) {
+        var f = floors[idx] || floors[0];
+        var box = document.getElementById("blueprint-box");
+        var desc = document.getElementById("floor-desc");
+        var met = document.getElementById("floor-metrics");
+        if (box) box.innerHTML = f.svg;
+        if (desc) desc.textContent = f.desc;
+        if (met) {
+          met.innerHTML = f.metrics.map(function (m) {
+            return '<div class="floor-metric"><div class="floor-metric-val">' + m[0] + '</div><div class="floor-metric-lbl">' + m[1] + '</div></div>';
+          }).join("");
+        }
+      }
+      renderFloor(0);
+
+      document.querySelectorAll(".floor-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".floor-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderFloor(Number(tab.getAttribute("data-level") || 0));
+        });
+      });
+
+      var archBtn = document.getElementById("arch-cta-btn");
+      if (archBtn) {
+        archBtn.addEventListener("click", function () { archBtn.textContent = "已收到项目委托意向 ✓"; });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.85 / SPEED, stagger: 0.04 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildCinematicStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "暗房影业 / DARKROOM PICTURES");
+  const title = escapeHtml(
+    config.heroTitle || "在 35mm 银盐暗影之中，打捞未曾显影的记忆"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "独立电影制片与 2.39:1 变形宽银幕影像实验室。第 79 届国际影展主竞赛入围作品《潜影》官方放映档案。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约 35mm 特别放映");
+  const accent = sanitizeColor(config.accentColor, "#E11D48");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showSynopsis = isEnabled(config.enabledSections, "synopsis");
+  const showStoryboard = isEnabled(config.enabledSections, "storyboard");
+  const showCredits = isEnabled(config.enabledSections, "credits");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 35mm 放映档案</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --surface: #0C0C10;
+      --silver: #E5E2DC;
+      --muted: #7A7873;
+      --line: rgba(229, 226, 220, 0.14);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--silver);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 52px); }
+
+    /* 2.39:1 Letterbox Bars & 35mm Film Grain */
+    .letterbox-top, .letterbox-bottom {
+      position: fixed; left: 0; right: 0; height: 26px; background: #000; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 clamp(16px, 4vw, 48px);
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; color: #7A7873;
+    }
+    .letterbox-top { top: 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .letterbox-bottom { bottom: 0; border-top: 1px solid rgba(255,255,255,0.08); }
+    .rec-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 8px; }
+    .film-grain {
+      position: fixed; inset: 0; z-index: 45; pointer-events: none; opacity: 0.055;
+      background-image: radial-gradient(rgba(255,255,255,0.7) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+
+    .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 96px 0; overflow: hidden; }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 54%),
+                  #050507;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner { position: relative; z-index: 2; text-align: center; }
+    .slate-meta { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.28em; color: var(--muted); margin-bottom: 24px; }
+    .display-title {
+      margin: 0 auto; font-size: clamp(34px, 6vw, 80px); line-height: 1.14;
+      letter-spacing: 0.04em; font-weight: 600; max-width: 16ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-sub { margin: 28px auto 38px; max-width: 50ch; font-size: 15px; line-height: 1.9; color: #A6A39D; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 32px; border: 1px solid var(--silver); background: transparent; color: var(--silver);
+      font-size: 13px; letter-spacing: 0.16em; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .section { padding: clamp(76px, 10vw, 132px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.24em; color: var(--accent); margin-bottom: 18px; }
+    .synopsis-text {
+      margin: 0; font-size: clamp(24px, 3.6vw, 44px); line-height: 1.55; max-width: 28ch; color: var(--silver);
+    }
+    .scrub-seg { opacity: 0.2; transition: opacity 0.2s linear; }
+
+    /* 3-Act Storyboard Reel */
+    .act-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0; }
+    .act-btn {
+      padding: 10px 18px; border: 1px solid var(--line); background: var(--surface);
+      color: var(--muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; cursor: pointer;
+    }
+    .act-btn.is-active { border-color: var(--accent); color: #fff; background: rgba(255,255,255,0.06); }
+    .scope-frame {
+      width: 100%; aspect-ratio: 2.39 / 1; background: #000; border: 1px solid var(--line);
+      overflow: hidden; position: relative;
+    }
+    .scope-frame svg { width: 100%; height: 100%; display: block; }
+    .reel-meta {
+      margin-top: 20px; display: grid; grid-template-columns: 1fr 2fr; gap: 24px;
+      border-top: 1px solid var(--line); padding-top: 20px;
+    }
+    @media (max-width: 767px) { .reel-meta { grid-template-columns: 1fr; } }
+    .tc-readout { font-family: var(--font-mono); font-size: 12px; color: var(--accent); line-height: 1.9; }
+
+    /* Credits */
+    .credits-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+    .credit-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .credit-filter {
+      padding: 7px 14px; border: 1px solid var(--line); background: transparent;
+      color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+    .credit-filter.is-active { border-color: var(--silver); color: var(--silver); }
+    .credits-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    @media (max-width: 680px) { .credits-grid { grid-template-columns: 1fr; } }
+    .credit-cell { background: var(--bg); padding: 20px 24px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+    .credit-role { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--muted); }
+    .credit-name { font-size: 17px; color: var(--silver); }
+
+    .cta-box { text-align: center; padding: 36px 0 20px; }
+    .footer {
+      margin-top: 64px; padding: 20px 0 40px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="letterbox-top">
+    <span><span class="rec-dot"></span>${brand}</span>
+    <span>2.39:1 ANAMORPHIC · 35MM KODAK 5219</span>
+  </div>
+  <div class="letterbox-bottom">
+    <span id="live-tc">TC 00:01:24:12</span>
+    <span>24 FPS · DOLBY ATMOS</span>
+  </div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="slate-meta">OFFICIAL SELECTION · REEL 01 OF 03</div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <p class="hero-sub">${subtitle}</p>
+        <a href="#${showStoryboard ? "storyboard" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSynopsis
+        ? `<section class="section" id="synopsis">
+      <div class="container">
+        <div class="kicker">01 / DIRECTOR'S SYNOPSIS</div>
+        <p class="synopsis-text js-scrub-text">
+          在胶片尚未浸入显影液之前，所有光影都以潜影形态沉睡。我们用三卷 35mm 负片，记录一座海滨旧暗房里被遗忘的二十四小时。
+        </p>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showStoryboard
+        ? `<section class="section" id="storyboard">
+      <div class="container">
+        <div class="kicker">02 / 3-ACT STORYBOARD REEL</div>
+        <h2 style="margin:0;font-size:clamp(26px,3.6vw,44px);">三幕宽银幕分镜放映卷</h2>
+        <div class="act-tabs" id="act-tabs">
+          <button type="button" class="act-btn is-active" data-act="0">ACT I · 潜影</button>
+          <button type="button" class="act-btn" data-act="1">ACT II · 显影</button>
+          <button type="button" class="act-btn" data-act="2">ACT III · 定影</button>
+        </div>
+        <div class="scope-frame" id="scope-frame"></div>
+        <div class="reel-meta">
+          <div class="tc-readout" id="act-tc"></div>
+          <div>
+            <h3 id="act-title" style="margin:0 0 8px;font-size:20px;"></h3>
+            <p id="act-desc" style="margin:0;color:#A6A39D;line-height:1.85;font-size:14px;"></p>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCredits
+        ? `<section class="section" id="credits">
+      <div class="container">
+        <div class="credits-head">
+          <div>
+            <div class="kicker">03 / CAST &amp; CREW</div>
+            <h2 style="margin:0;font-size:clamp(26px,3.6vw,42px);">主创与技术演职员表</h2>
+          </div>
+          <div class="credit-filters" id="credit-filters">
+            <button type="button" class="credit-filter is-active" data-dept="all">全部主创</button>
+            <button type="button" class="credit-filter" data-dept="directing">导演与摄影</button>
+            <button type="button" class="credit-filter" data-dept="craft">声音与美术</button>
+          </div>
+        </div>
+        <div class="credits-grid" id="credits-grid"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-box">
+          <div class="kicker">04 / FESTIVAL SCREENING</div>
+          <h2 style="margin:0 0 28px;font-size:clamp(28px,4vw,48px);">灯光渐暗，胶片机即将启动</h2>
+          <button type="button" class="btn-magnetic js-magnetic" id="cine-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · CINEMATIC STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("cinematic", accent, speed) : ""}
+
+      var acts = [
+        {
+          tc: "TC 00:08:14:06\\nLENS: 40MM ANAMORPHIC T1.4\\nSTOCK: KODAK VISION3 500T",
+          title: "第一幕 · 潜影 — 潮汐退去后的暗房窗",
+          desc: "缓慢推镜穿过未开灯的海岸长廊，仅有远处灯塔每七秒一次的冷光掠过墙面湿润的相纸。",
+          svg: '<svg viewBox="0 0 956 400"><rect width="956" height="400" fill="#07070A"/><radialGradient id="c1" cx="72%" cy="46%" r="55%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.45"/><stop offset="100%" stop-color="#050507" stop-opacity="0"/></radialGradient><rect width="956" height="400" fill="url(#c1)"/><line x1="0" y1="200" x2="956" y2="200" stroke="${accent}" stroke-opacity="0.38" stroke-width="1"/><rect x="330" y="96" width="296" height="208" fill="none" stroke="rgba(229,226,220,0.34)" stroke-width="1.2"/><text x="48" y="360" fill="rgba(229,226,220,0.55)" font-family="monospace" font-size="12">SCENE 04 / EXT. COASTAL DARKROOM - NIGHT</text></svg>'
+        },
+        {
+          tc: "TC 00:42:51:19\\nLENS: 75MM ANAMORPHIC T1.8\\nSTOCK: KODAK DOUBLE-X 5222",
+          title: "第二幕 · 显影 — 红灯下的银盐浮现",
+          desc: "固定机位凝视显影盘，暗红安全灯映照出失联十年的面孔轮廓，环境声仅余水滴与胶片齿孔摩擦。",
+          svg: '<svg viewBox="0 0 956 400"><rect width="956" height="400" fill="#080406"/><circle cx="478" cy="200" r="138" fill="${accent}" fill-opacity="0.22"/><circle cx="478" cy="200" r="88" fill="none" stroke="rgba(229,226,220,0.5)" stroke-width="1.5"/><line x1="220" y1="200" x2="736" y2="200" stroke="rgba(229,226,220,0.22)"/><text x="48" y="360" fill="rgba(229,226,220,0.55)" font-family="monospace" font-size="12">SCENE 19 / INT. SAFELIGHT TRAY - CONTINUOUS</text></svg>'
+        },
+        {
+          tc: "TC 01:28:03:02\\nLENS: 28MM ANAMORPHIC T2.0\\nSTOCK: KODAK VISION3 250D",
+          title: "第三幕 · 定影 — 破晓海面的长镜头",
+          desc: "长达四分钟的水平横摇镜头，黎明灰蓝海面与暗房开门瞬间的强白光融为一体，全片归于静默。",
+          svg: '<svg viewBox="0 0 956 400"><rect width="956" height="400" fill="#07090D"/><rect x="0" y="218" width="956" height="182" fill="#10131B"/><line x1="0" y1="218" x2="956" y2="218" stroke="#E5E2DC" stroke-opacity="0.65" stroke-width="1.5"/><ellipse cx="478" cy="218" rx="220" ry="18" fill="${accent}" fill-opacity="0.34"/><text x="48" y="360" fill="rgba(229,226,220,0.55)" font-family="monospace" font-size="12">SCENE 42 / EXT. BREAKWATER - DAWN</text></svg>'
+        }
+      ];
+
+      function renderAct(idx) {
+        var a = acts[idx] || acts[0];
+        var sf = document.getElementById("scope-frame");
+        var tc = document.getElementById("act-tc");
+        var t = document.getElementById("act-title");
+        var d = document.getElementById("act-desc");
+        var liveTc = document.getElementById("live-tc");
+        if (sf) sf.innerHTML = a.svg;
+        if (tc) tc.innerHTML = a.tc.replace(/\\n/g, "<br/>");
+        if (t) t.textContent = a.title;
+        if (d) d.textContent = a.desc;
+        if (liveTc) liveTc.textContent = a.tc.split("\\n")[0];
+      }
+      renderAct(0);
+
+      document.querySelectorAll("#act-tabs .act-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#act-tabs .act-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          renderAct(Number(btn.getAttribute("data-act") || 0));
+        });
+      });
+
+      var credits = [
+        { role: "DIRECTOR / 导演", name: "林予深", dept: "directing" },
+        { role: "CINEMATOGRAPHY / 摄影指导", name: "陆沉舟", dept: "directing" },
+        { role: "EDITOR / 剪辑指导", name: "周闻清", dept: "directing" },
+        { role: "SOUND DESIGN / 声音指导", name: "许知微", dept: "craft" },
+        { role: "PRODUCTION DESIGN / 美术指导", name: "宋南星", dept: "craft" },
+        { role: "35MM COLORIST / 胶片调色", name: "暗房光学印片室", dept: "craft" }
+      ];
+
+      function renderCredits(dept) {
+        var grid = document.getElementById("credits-grid");
+        if (!grid) return;
+        var list = dept === "all" ? credits : credits.filter(function (c) { return c.dept === dept; });
+        grid.innerHTML = list.map(function (c) {
+          return '<div class="credit-cell"><span class="credit-role">' + c.role + '</span><span class="credit-name">' + c.name + '</span></div>';
+        }).join("");
+      }
+      renderCredits("all");
+
+      document.querySelectorAll("#credit-filters .credit-filter").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#credit-filters .credit-filter").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          renderCredits(btn.getAttribute("data-dept") || "all");
+        });
+      });
+
+      var cineBtn = document.getElementById("cine-cta-btn");
+      if (cineBtn) {
+        cineBtn.addEventListener("click", function () { cineBtn.textContent = "已锁定 35mm 放映厅座席 ✓"; });
+      }
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.08, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 110, opacity: 0, duration: 0.9 / SPEED, stagger: 0.045 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+          document.querySelectorAll(".js-scrub-text").forEach(function (el) {
+            var parts = segmentChinese((el.textContent || "").trim());
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="scrub-seg">' + p.replace(/</g, "&lt;") + '</span>';
+            }).join("");
+            var segs = el.querySelectorAll(".scrub-seg");
+            if (hasGsap && hasST && !reduced) {
+              window.gsap.to(segs, {
+                opacity: 1, stagger: 0.04, ease: "none",
+                scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 42%", scrub: true }
+              });
+            } else {
+              segs.forEach(function (s) { s.style.opacity = "1"; });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
- * for the selected flagship template (`agency` or `saas`), reflecting every
- * TemplateConfig customization (brandName, heroTitle, heroSubtitle, accentColor,
- * motionSpeed, enableWebGL, enabledSections, ctaText).
+ * for any of the 6 flagship templates, reflecting every TemplateConfig customization
+ * (brandName, heroTitle, heroSubtitle, accentColor, motionSpeed, enableWebGL,
+ * enabledSections, ctaText).
  */
 export function generateStandaloneTemplateHtml(
   templateId: TemplateId,
   config: TemplateConfig
 ): string {
-  if (templateId === "agency") {
-    return buildAgencyStandaloneHtml(config);
+  switch (templateId) {
+    case "agency":
+      return buildAgencyStandaloneHtml(config);
+    case "saas":
+      return buildSaasStandaloneHtml(config);
+    case "product-3d":
+      return buildProduct3DStandaloneHtml(config);
+    case "editorial":
+      return buildEditorialStandaloneHtml(config);
+    case "architecture":
+      return buildArchitectureStandaloneHtml(config);
+    case "cinematic":
+      return buildCinematicStandaloneHtml(config);
   }
-  return buildSaasStandaloneHtml(config);
 }

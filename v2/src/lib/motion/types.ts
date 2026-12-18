@@ -68,7 +68,13 @@ export interface MotionComponentMeta {
   domesticPromptHint?: string;
 }
 
-export type TemplateId = "agency" | "saas";
+export type TemplateId =
+  | "agency"
+  | "saas"
+  | "product-3d"
+  | "editorial"
+  | "architecture"
+  | "cinematic";
 
 export interface TemplateSectionSpec {
   /** Stable section key matching TemplateConfig.enabledSections */

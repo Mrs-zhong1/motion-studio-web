@@ -60,6 +60,34 @@ const ACCENT_PRESETS: Record<TemplateId, { label: string; hex: string }[]> = {
     { label: "炽橙脉冲", hex: "#FB923C" },
     { label: "霓虹玫红", hex: "#F472B6" },
   ],
+  "product-3d": [
+    { label: "博朗炽橙", hex: "#F97316" },
+    { label: "阳极钛银", hex: "#94A3B8" },
+    { label: "钴蓝电弧", hex: "#3B82F6" },
+    { label: "熔岩朱红", hex: "#EF4444" },
+    { label: "冷翠荧光", hex: "#10B981" },
+  ],
+  editorial: [
+    { label: "赤陶暖棕", hex: "#8C5A3C" },
+    { label: "苔原橄榄", hex: "#5C6B47" },
+    { label: "松烟徽墨", hex: "#262624" },
+    { label: "靛蓝印泥", hex: "#2E4C6D" },
+    { label: "朱砂藏红", hex: "#A83B2C" },
+  ],
+  architecture: [
+    { label: "雪松原木", hex: "#9A6B4C" },
+    { label: "清水灰岩", hex: "#6B7075" },
+    { label: "青石板岩", hex: "#3B4A54" },
+    { label: "苔藓古铜", hex: "#5A6E58" },
+    { label: "耐候锈红", hex: "#8E4A36" },
+  ],
+  cinematic: [
+    { label: "钨丝琥珀", hex: "#EAB308" },
+    { label: "银幕绯红", hex: "#DC2626" },
+    { label: "冷调冰蓝", hex: "#38BDF8" },
+    { label: "霓虹青绿", hex: "#2DD4BF" },
+    { label: "复古胶片橙", hex: "#F97316" },
+  ],
 };
 
 export function LightCustomizerDrawer({

@@ -120,8 +120,50 @@ export default {
 `;
 }
 
+const INDEX_CSS_THEME: Record<
+  TemplateId,
+  { bg: string; fg: string; fontFamily: string }
+> = {
+  agency: {
+    bg: "#F4F2ED",
+    fg: "#111113",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  saas: {
+    bg: "#090A0F",
+    fg: "#F1F5F9",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "product-3d": {
+    bg: "#0D0D0F",
+    fg: "#F4F4F5",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  editorial: {
+    bg: "#FAF8F4",
+    fg: "#1C1917",
+    fontFamily:
+      '"Songti SC", "Noto Serif SC", "STSong", "PingFang SC", Georgia, serif',
+  },
+  architecture: {
+    bg: "#ECEAE4",
+    fg: "#1A1A18",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  cinematic: {
+    bg: "#050507",
+    fg: "#E5E2DC",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+};
+
 function buildIndexCss(templateId: TemplateId, config: TemplateConfig): string {
-  const isAgency = templateId === "agency";
+  const theme = INDEX_CSS_THEME[templateId];
   return `@tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -135,10 +177,9 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
-  background-color: ${isAgency ? "#F4F2ED" : "#090A0F"};
-  color: ${isAgency ? "#111113" : "#F1F5F9"};
-  font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB",
-    "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  background-color: ${theme.bg};
+  color: ${theme.fg};
+  font-family: ${theme.fontFamily};
   -webkit-font-smoothing: antialiased;
 }
 `;
@@ -383,7 +424,8 @@ export default function App() {
 `;
   }
 
-  return `import { useEffect, useRef, useState } from "react";
+  if (templateId === "saas") {
+    return `import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -649,10 +691,783 @@ export default function App() {
   );
 }
 `;
+  }
+
+  if (templateId === "product-3d") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const FINISHES = [
+  { id: "obsidian", label: "曜石黑", bg: "linear-gradient(145deg,#1E1E24,#0E0E12)" },
+  { id: "titanium", label: "原色钛", bg: "linear-gradient(145deg,#D8D8DE,#9E9EA8)" },
+  { id: "orange", label: "博朗橙", bg: \`linear-gradient(145deg,\${CONFIG.accentColor},#8A280A)\` },
+] as const;
+
+const CRAFT_LAYERS = [
+  { num: "01", title: "五轴 CNC 钛合金一体机身", desc: "Grade-5 钛合金 140 分钟精密铣削，加工公差 ±0.015mm。" },
+  { num: "02", title: "双腔体声学阻尼架构", desc: "数字时钟与模拟放大完全物理屏蔽，实测底噪 -142 dBV。" },
+  { num: "03", title: "32-bit R-2R 精密解码阵", desc: "192 颗 0.01% 低温漂精密电阻，完整还原母带泛音。" },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
 }
 
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [finishIdx, setFinishIdx] = useState(0);
+  const [layerIdx, setLayerIdx] = useState(0);
+  const [masterMode, setMasterMode] = useState(false);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 110,
+        opacity: 0,
+        duration: 0.85 / speed,
+        stagger: 0.04 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const activeFinish = FINISHES[finishIdx];
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#0D0D0F] text-[#F4F4F5]">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#0D0D0F]/80 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-bold tracking-widest">
+          <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <nav className="hidden gap-7 text-xs tracking-wider text-zinc-400 md:flex">
+          {enabled("craft") && <a href="#craft">CRAFT 工艺</a>}
+          {enabled("specs") && <a href="#specs">SPECS 参数</a>}
+          {enabled("cta") && <a href="#cta">ORDER 预订</a>}
+        </nav>
+      </header>
+
+      {enabled("hero") && (
+        <section className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-6 pb-16 pt-28 md:grid-cols-2 md:px-12">
+          <div>
+            <p className="mb-4 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+              SONIC LAB · MODEL SL-01
+            </p>
+            <h1 className="text-4xl font-bold leading-tight md:text-6xl">
+              {words.map((w, i) => (
+                <span key={i} className="inline-block overflow-hidden align-bottom">
+                  <span className="hero-word inline-block">{w}</span>
+                </span>
+              ))}
+            </h1>
+            <p className="mt-6 text-base leading-relaxed text-zinc-400">{CONFIG.heroSubtitle}</p>
+            <a
+              href="#cta"
+              className="mt-8 inline-flex rounded-md px-7 py-3.5 text-sm font-bold text-zinc-950"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </a>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-zinc-900/50 p-8">
+            <div
+              className="mx-auto flex aspect-[4/5] max-w-[280px] flex-col justify-between rounded-2xl border border-white/20 p-6 shadow-2xl transition-all duration-300"
+              style={{ background: activeFinish.bg }}
+            >
+              <div className="font-mono text-xs opacity-75">SL-01 REFERENCE</div>
+              <div className="rounded-lg bg-black/80 p-3 font-mono text-xs text-zinc-200">
+                <div>PCM 384kHz</div>
+                <div style={{ color: CONFIG.accentColor }}>FINISH: {activeFinish.label}</div>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-center gap-2">
+              {FINISHES.map((f, i) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFinishIdx(i)}
+                  className={\`rounded-md border px-3.5 py-1.5 text-xs \${
+                    finishIdx === i ? "border-white text-white" : "border-white/15 text-zinc-400"
+                  }\`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("craft") && (
+        <section id="craft" className="border-t border-white/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <p className="mb-2 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>01 / CRAFT</p>
+            <h2 className="mb-10 text-3xl font-bold">三层精密声学工程拆解</h2>
+            <div className="grid gap-4 md:grid-cols-3">
+              {CRAFT_LAYERS.map((l, i) => (
+                <button
+                  key={l.num}
+                  type="button"
+                  onClick={() => setLayerIdx(i)}
+                  className={\`rounded-xl border p-6 text-left transition \${
+                    layerIdx === i ? "border-white/40 bg-zinc-900" : "border-white/10 bg-zinc-950"
+                  }\`}
+                >
+                  <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>LAYER {l.num}</div>
+                  <div className="mt-2 text-lg font-semibold">{l.title}</div>
+                  <p className="mt-2 text-sm text-zinc-400">{l.desc}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("specs") && (
+        <section id="specs" className="border-t border-white/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-3xl font-bold">实验室实测声学参数</h2>
+              <button
+                type="button"
+                onClick={() => setMasterMode((v) => !v)}
+                className="rounded-md border border-white/20 px-4 py-2 font-mono text-xs"
+              >
+                当前：{masterMode ? "母带直通模式" : "标准监听模式"} · 切换
+              </button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+              {[
+                { k: "DYNAMIC RANGE", v: masterMode ? "136 dB" : "131 dB" },
+                { k: "THD + N", v: masterMode ? "0.00011%" : "0.00018%" },
+                { k: "OUTPUT POWER", v: masterMode ? "1240 mW" : "680 mW" },
+                { k: "BATTERY LIFE", v: masterMode ? "11.0 h" : "18.5 h" },
+              ].map((s) => (
+                <div key={s.k} className="rounded-xl border border-white/10 bg-zinc-900/60 p-6">
+                  <div className="font-mono text-xs text-zinc-400">{s.k}</div>
+                  <div className="mt-3 font-mono text-2xl font-bold">{s.v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl rounded-2xl border border-white/10 bg-zinc-900/60 p-10 text-center">
+            <h2 className="text-3xl font-bold">每一台 SL-01 均附独立声学校准报告</h2>
+            <button
+              type="button"
+              className="mt-6 rounded-md px-8 py-3.5 text-sm font-bold text-zinc-950"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+          </div>
+          <footer className="mx-auto mt-12 flex max-w-6xl justify-between border-t border-white/10 pt-6 font-mono text-xs text-zinc-500">
+            <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+            <span>Exported from Motion Studio V2</span>
+          </footer>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "editorial") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const PLATES = [
+  { label: "图版 I · 器形", title: "草木灰釉宽口茶碗", note: "景德镇 · 高岭粗陶松木柴烧 · 口径 11.8cm" },
+  { label: "图版 II · 釉色", title: "黑胡桃木手凿茶则", note: "手工圆凿 · 三道生漆擦拭 · 长 16.2cm" },
+  { label: "图版 III · 触感", title: "锻打紫铜煮水壶", note: "云南鹤庆金工 · 三千次手工锤揲 · 900ml" },
+];
+
+const ARCHIVE = [
+  { no: "NO.01", name: "月白影青执壶", cat: "陶艺" },
+  { no: "NO.02", name: "老杉木榫卯书架", cat: "木作" },
+  { no: "NO.03", name: "素银锤纹建水", cat: "金工" },
+  { no: "NO.04", name: "铁锈釉柴烧花器", cat: "陶艺" },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [plateIdx, setPlateIdx] = useState(0);
+  const [cat, setCat] = useState("全部");
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.08, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 105,
+        opacity: 0,
+        duration: 0.9 / speed,
+        stagger: 0.045 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const filtered = cat === "全部" ? ARCHIVE : ARCHIVE.filter((i) => i.cat === cat);
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#FAF8F4] text-[#1C1917]">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-stone-900/10 bg-[#FAF8F4]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="text-base font-bold tracking-[0.14em]">{CONFIG.brandName}</div>
+        <nav className="hidden gap-7 text-xs tracking-widest text-stone-500 md:flex">
+          {enabled("essay") && <a href="#essay">随笔</a>}
+          {enabled("spread") && <a href="#spread">图版</a>}
+          {enabled("archive") && <a href="#archive">目录</a>}
+          {enabled("cta") && <a href="#cta">订阅</a>}
+        </nav>
+      </header>
+
+      {enabled("hero") && (
+        <section className="mx-auto max-w-5xl px-6 pb-20 pt-32 md:px-12">
+          <div className="mb-10 flex justify-between border-y border-stone-900/15 py-3 text-xs tracking-[0.2em] text-stone-500">
+            <span>ISSUE NO. 14 · AUTUMN ARCHIVE</span>
+            <span>OBJECT JOURNAL</span>
+          </div>
+          <h1 className="max-w-4xl text-4xl font-semibold leading-snug md:text-7xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
+            <p className="max-w-xl text-base leading-loose text-stone-600">{CONFIG.heroSubtitle}</p>
+            <a
+              href="#cta"
+              className="border border-stone-900 bg-stone-900 px-7 py-3.5 text-xs tracking-[0.16em] text-[#FAF8F4]"
+            >
+              {CONFIG.ctaText} ↗
+            </a>
+          </div>
+        </section>
+      )}
+
+      {enabled("essay") && (
+        <section id="essay" className="border-t border-stone-900/15 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-5xl">
+            <p className="mb-4 text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>01 / ESSAY</p>
+            <p className="max-w-3xl text-2xl leading-relaxed md:text-4xl">
+              器物并非静默的摆设。当柴窑余温退去、漆面历经掌心十年摩挲，时间本身便在釉色与木纹之间显形。
+            </p>
+          </div>
+        </section>
+      )}
+
+      {enabled("spread") && (
+        <section id="spread" className="border-t border-stone-900/15 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-5xl">
+            <p className="mb-4 text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>02 / SPREAD</p>
+            <div className="mb-8 flex flex-wrap gap-2">
+              {PLATES.map((p, i) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => setPlateIdx(i)}
+                  className={\`border px-4 py-2 text-xs \${
+                    plateIdx === i ? "border-stone-900 bg-stone-900 text-[#FAF8F4]" : "border-stone-900/15 text-stone-600"
+                  }\`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="border border-stone-900/15 bg-[#F2EEE6] p-10">
+              <h3 className="text-2xl font-semibold">{PLATES[plateIdx].title}</h3>
+              <p className="mt-3 text-sm text-stone-600">{PLATES[plateIdx].note}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("archive") && (
+        <section id="archive" className="border-t border-stone-900/15 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-5xl">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-3xl font-semibold">本期收录器物索引</h2>
+              <div className="flex gap-2">
+                {["全部", "陶艺", "木作", "金工"].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCat(c)}
+                    className={\`border px-3 py-1.5 text-xs \${
+                      cat === c ? "border-stone-900 bg-stone-900 text-[#FAF8F4]" : "border-stone-900/15 text-stone-600"
+                    }\`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="divide-y divide-stone-900/15 border-y border-stone-900/15">
+              {filtered.map((item) => (
+                <div key={item.no} className="flex items-center justify-between py-5">
+                  <div className="flex items-center gap-6">
+                    <span className="text-xs" style={{ color: CONFIG.accentColor }}>{item.no}</span>
+                    <span className="text-lg">{item.name}</span>
+                  </div>
+                  <span className="text-xs text-stone-500">{item.cat}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-stone-900/15 px-6 py-24 text-center md:px-12">
+          <h2 className="text-3xl font-semibold md:text-5xl">将四季纸本典藏，送达你的书案</h2>
+          <button
+            type="button"
+            className="mt-8 px-8 py-3.5 text-xs tracking-[0.18em] text-white"
+            style={{ backgroundColor: CONFIG.accentColor }}
+          >
+            {CONFIG.ctaText} ↗
+          </button>
+          <footer className="mx-auto mt-16 flex max-w-5xl justify-between border-t border-stone-900/15 pt-6 text-xs text-stone-500">
+            <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+            <span>Exported from Motion Studio V2</span>
+          </footer>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "architecture") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const FLOORS = [
+  { lvl: "B1 · -4.800m", name: "沉思展厅", area: "620 m²", height: "4.8 m", desc: "下沉式无柱静音展厅，四周环绕暗藏式声学吸音槽与深光井。" },
+  { lvl: "1F · ±0.000m", name: "清水混凝土中庭", area: "840 m²", height: "6.4 m", desc: "十字轴线贯通城市广场与南侧水院，折板楼梯悬浮于中庭正中。" },
+  { lvl: "2F · +6.400m", name: "天光阅览长廊", area: "410 m²", height: "4.2 m", desc: "北向悬挑 9 米线性阅览长廊，连续天窗引入稳定漫射冷光。" },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [floorIdx, setFloorIdx] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 108,
+        opacity: 0,
+        duration: 0.85 / speed,
+        stagger: 0.04 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const activeFloor = FLOORS[floorIdx];
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#ECEAE4] text-[#1A1A18]">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/15 bg-[#ECEAE4]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="text-sm font-bold tracking-[0.14em]">{CONFIG.brandName}</div>
+        <nav className="hidden gap-7 font-mono text-xs text-stone-600 md:flex">
+          {enabled("spatial") && <a href="#spatial">01 SPATIAL</a>}
+          {enabled("pavilion") && <a href="#pavilion">02 FLOORPLAN</a>}
+          {enabled("cta") && <a href="#cta">03 COMMISSION</a>}
+        </nav>
+      </header>
+
+      {enabled("hero") && (
+        <section className="mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-6 pb-16 pt-28 md:px-12">
+          <div className="flex justify-between border-b border-black/15 pb-4 font-mono text-xs text-stone-500">
+            <span>31.2304° N, 121.4737° E</span>
+            <span>ELEVATION ±0.000m</span>
+          </div>
+          <h1 className="my-12 max-w-4xl text-4xl font-bold leading-tight md:text-7xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-black/15 pt-6">
+            <p className="max-w-xl text-base leading-relaxed text-stone-700">{CONFIG.heroSubtitle}</p>
+            <a
+              href="#cta"
+              className="px-7 py-3.5 text-xs font-semibold tracking-widest text-[#ECEAE4]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </a>
+          </div>
+        </section>
+      )}
+
+      {enabled("spatial") && (
+        <section id="spatial" className="border-t border-black/15 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <p className="mb-3 font-mono text-xs tracking-[0.18em]" style={{ color: CONFIG.accentColor }}>
+              01 / SPATIAL LIGHT STUDY
+            </p>
+            <h2 className="text-3xl font-bold md:text-4xl">清水混凝土墙面的日照尺度研究</h2>
+            <p className="mt-4 max-w-2xl text-sm leading-loose text-stone-600">
+              通过锯齿状天窗与水院漫反射，将不同时刻的自然光转化为可读的空间几何秩序。
+            </p>
+          </div>
+        </section>
+      )}
+
+      {enabled("pavilion") && (
+        <section id="pavilion" className="border-t border-black/15 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <p className="mb-3 font-mono text-xs tracking-[0.18em]" style={{ color: CONFIG.accentColor }}>
+              02 / 3-LEVEL FLOORPLAN
+            </p>
+            <h2 className="mb-8 text-3xl font-bold md:text-4xl">云岫美术展亭 · 三层交互式平面图</h2>
+            <div className="grid border border-black/15 bg-[#F4F2EC] md:grid-cols-12">
+              <div className="flex flex-col divide-y divide-black/15 border-b border-black/15 md:col-span-4 md:border-b-0 md:border-r">
+                {FLOORS.map((f, i) => (
+                  <button
+                    key={f.lvl}
+                    type="button"
+                    onClick={() => setFloorIdx(i)}
+                    className={\`p-6 text-left transition \${
+                      floorIdx === i ? "bg-[#1A1A18] text-[#ECEAE4]" : "bg-transparent"
+                    }\`}
+                  >
+                    <div className="font-mono text-xs opacity-75">{f.lvl}</div>
+                    <div className="mt-1 text-lg font-semibold">{f.name}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="p-8 md:col-span-8">
+                <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>{activeFloor.lvl}</div>
+                <h3 className="mt-2 text-2xl font-bold">{activeFloor.name}</h3>
+                <p className="mt-4 text-sm leading-relaxed text-stone-600">{activeFloor.desc}</p>
+                <div className="mt-8 grid grid-cols-2 gap-6 border-t border-black/15 pt-6 font-mono">
+                  <div><div className="text-xl font-bold">{activeFloor.area}</div><div className="text-xs text-stone-500">净面积</div></div>
+                  <div><div className="text-xl font-bold">{activeFloor.height}</div><div className="text-xs text-stone-500">层高净空</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-black/15 px-6 py-24 md:px-12">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 border border-black/15 bg-[#E2DFD7] p-10">
+            <h2 className="text-2xl font-bold md:text-4xl">期待与您共同推演下一座空间地标</h2>
+            <button
+              type="button"
+              className="px-7 py-3.5 text-xs font-semibold tracking-widest text-white"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+          </div>
+          <footer className="mx-auto mt-12 flex max-w-6xl justify-between border-t border-black/15 pt-6 font-mono text-xs text-stone-500">
+            <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+            <span>Exported from Motion Studio V2</span>
+          </footer>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  // cinematic
+  return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const ACTS = [
+  { id: "ACT I", name: "潜影", tc: "TC 00:08:14:06", lens: "40MM ANAMORPHIC T1.4", desc: "潮汐退去后的海滨暗房，灯塔冷光掠过湿润相纸。" },
+  { id: "ACT II", name: "显影", tc: "TC 00:42:51:19", lens: "75MM ANAMORPHIC T1.8", desc: "暗红安全灯下，显影盘中逐渐浮现失联十年的轮廓。" },
+  { id: "ACT III", name: "定影", tc: "TC 01:28:03:02", lens: "28MM ANAMORPHIC T2.0", desc: "四分钟破晓海面横摇长镜头，全片归于银盐静默。" },
+];
+
+const CREDITS = [
+  { role: "DIRECTOR / 导演", name: "林予深" },
+  { role: "CINEMATOGRAPHY / 摄影", name: "陆沉舟" },
+  { role: "SOUND DESIGN / 声音", name: "许知微" },
+  { role: "PRODUCTION DESIGN / 美术", name: "宋南星" },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [actIdx, setActIdx] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.08, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 110,
+        opacity: 0,
+        duration: 0.9 / speed,
+        stagger: 0.045 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const act = ACTS[actIdx];
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#050507] text-[#E5E2DC]">
+      <div className="fixed inset-x-0 top-0 z-50 flex h-7 items-center justify-between border-b border-white/10 bg-black px-6 font-mono text-[10px] tracking-[0.2em] text-stone-400">
+        <span>{CONFIG.brandName}</span>
+        <span>2.39:1 ANAMORPHIC · 35MM</span>
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-50 flex h-7 items-center justify-between border-t border-white/10 bg-black px-6 font-mono text-[10px] tracking-[0.2em] text-stone-400">
+        <span>{act.tc}</span>
+        <span>24 FPS · DOLBY ATMOS</span>
+      </div>
+
+      {enabled("hero") && (
+        <section className="mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center px-6 py-24 text-center">
+          <p className="mb-6 font-mono text-xs tracking-[0.26em] text-stone-400">OFFICIAL SELECTION · 35MM PRINT</p>
+          <h1 className="text-4xl font-semibold leading-tight tracking-wide md:text-7xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <p className="mt-8 max-w-2xl text-sm leading-loose text-stone-400 md:text-base">{CONFIG.heroSubtitle}</p>
+          <a
+            href="#cta"
+            className="mt-10 border border-stone-200 px-8 py-3.5 text-xs tracking-[0.2em] transition hover:text-white"
+            style={{ borderColor: CONFIG.accentColor }}
+          >
+            {CONFIG.ctaText} ↗
+          </a>
+        </section>
+      )}
+
+      {enabled("synopsis") && (
+        <section id="synopsis" className="border-t border-white/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-5xl">
+            <p className="mb-4 font-mono text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>01 / SYNOPSIS</p>
+            <p className="max-w-3xl text-2xl leading-relaxed md:text-4xl">
+              在胶片尚未浸入显影液之前，所有光影都以潜影形态沉睡。我们用三卷 35mm 负片，记录海滨旧暗房里被遗忘的二十四小时。
+            </p>
+          </div>
+        </section>
+      )}
+
+      {enabled("storyboard") && (
+        <section id="storyboard" className="border-t border-white/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-5xl">
+            <p className="mb-4 font-mono text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>02 / 3-ACT STORYBOARD REEL</p>
+            <div className="mb-6 flex flex-wrap gap-2">
+              {ACTS.map((a, i) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setActIdx(i)}
+                  className={\`border px-4 py-2 font-mono text-xs \${
+                    actIdx === i ? "border-white text-white" : "border-white/15 text-stone-400"
+                  }\`}
+                >
+                  {a.id} · {a.name}
+                </button>
+              ))}
+            </div>
+            <div className="flex aspect-[2.39/1] flex-col justify-between border border-white/15 bg-black p-6">
+              <span className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>{act.tc}</span>
+              <div>
+                <div className="font-mono text-xs text-stone-400">{act.lens}</div>
+                <p className="mt-2 text-base text-stone-200">{act.desc}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("credits") && (
+        <section id="credits" className="border-t border-white/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-5xl">
+            <p className="mb-6 font-mono text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>03 / CREDITS</p>
+            <div className="grid gap-px bg-white/15 md:grid-cols-2">
+              {CREDITS.map((c) => (
+                <div key={c.role} className="flex items-baseline justify-between bg-[#050507] p-6">
+                  <span className="font-mono text-xs text-stone-400">{c.role}</span>
+                  <span className="text-base">{c.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 pb-24 pt-24 text-center md:px-12">
+          <h2 className="text-3xl font-semibold md:text-5xl">灯光渐暗，胶片机即将启动</h2>
+          <button
+            type="button"
+            className="mt-8 px-8 py-3.5 text-xs tracking-[0.2em] text-white"
+            style={{ backgroundColor: CONFIG.accentColor }}
+          >
+            {CONFIG.ctaText} ↗
+          </button>
+          <footer className="mx-auto mt-16 flex max-w-5xl justify-between border-t border-white/10 pt-6 font-mono text-xs text-stone-500">
+            <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+            <span>Exported from Motion Studio V2</span>
+          </footer>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+}
+
+const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
+  agency: "创意机构大片站 (Agency)",
+  saas: "现代 SaaS 产品站 (SaaS)",
+  "product-3d": "声律实验室 3D 硬件旗舰站 (Product 3D)",
+  editorial: "器物志 典藏杂志出版站 (Editorial)",
+  architecture: "筑境空间 瑞士网格建筑事务所站 (Architecture)",
+  cinematic: "暗房影业 35mm 宽银幕电影站 (Cinematic)",
+};
+
 function buildReadme(templateId: TemplateId, config: TemplateConfig): string {
-  const modeName = templateId === "agency" ? "创意机构大片站 (Agency)" : "现代 SaaS 产品站 (SaaS)";
+  const modeName = README_TEMPLATE_NAMES[templateId];
   return `# ${config.brandName} — Motion Studio V2 独立工程包
 
 本项目由 **Motion Studio V2** 自动导出，基于 \`Vite + React 19 + TypeScript + Tailwind CSS + GSAP + Lenis\` 构建。

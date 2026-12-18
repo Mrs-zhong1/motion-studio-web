@@ -4,7 +4,47 @@ import { notFound } from "next/navigation";
 import type { TemplateId } from "@/lib/motion";
 import { TemplatePreviewClient } from "@/components/studio/TemplatePreviewClient";
 
-const VALID_SLUGS: TemplateId[] = ["agency", "saas"];
+const VALID_SLUGS: TemplateId[] = [
+  "agency",
+  "saas",
+  "product-3d",
+  "editorial",
+  "architecture",
+  "cinematic",
+];
+
+const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
+  agency: {
+    title: "创意机构旗舰 · 光影工坊 — Motion Studio 动效工坊",
+    description:
+      "Awwwards 级编排美学创意机构整站模板，支持站内实时轻编辑、自由开关区块、下载独立 HTML 与一键复制豆包 / WorkBuddy 直出 Prompt。",
+  },
+  saas: {
+    title: "现代 SaaS 旗舰 · 星枢 OS — Motion Studio 动效工坊",
+    description:
+      "Linear / Vercel 级暗曜现代 SaaS 整站模板，内置实时交互工作台、微光 Bento 矩阵、轻编辑与零构建导出引擎。",
+  },
+  "product-3d": {
+    title: "3D 硬件旗舰 · 声律实验室 — Motion Studio 动效工坊",
+    description:
+      "工业设计级 3D 交互硬件发布模板，内置实时 Three.js CNC 钛金属声学圆柱、材质实时切换、三层工艺拆解与精密工程仪表。",
+  },
+  editorial: {
+    title: "文化杂志旗舰 · 器物志 — Motion Studio 动效工坊",
+    description:
+      "Kinfolk 级东方器物与文化特辑编辑模板，采用纸本暖白与松烟墨韵排版，内置滚读逐词点亮随笔、双栏画报赏析与典藏目录。",
+  },
+  architecture: {
+    title: "建筑空间旗舰 · 筑境空间 — Motion Studio 动效工坊",
+    description:
+      "瑞士空间网格与极简建筑事务所模板，内置三层建筑平面图与立面交互切换、清水混凝土材质体系与结构明细表。",
+  },
+  cinematic: {
+    title: "电影首映旗舰 · 暗房影业 — Motion Studio 动效工坊",
+    description:
+      "2.39:1 宽银幕电影首映与品牌影像模板，内置 24fps 35mm 胶片颗粒 WebGL 着色器、三幕分镜放映机与影展桂冠演职员表。",
+  },
+};
 
 function isValidSlug(value: string): value is TemplateId {
   return VALID_SLUGS.includes(value as TemplateId);
@@ -20,19 +60,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  if (slug === "agency") {
-    return {
-      title: "创意机构旗舰 · 光影工坊 — Motion Studio 动效工坊",
-      description:
-        "Awwwards 级编排美学创意机构整站模板，支持站内实时轻编辑、自由开关区块、下载独立 HTML 与一键复制豆包 / WorkBuddy 直出 Prompt。",
-    };
-  }
-  if (slug === "saas") {
-    return {
-      title: "现代 SaaS 旗舰 · 星枢 OS — Motion Studio 动效工坊",
-      description:
-        "Linear / Vercel 级暗曜现代 SaaS 整站模板，内置实时交互工作台、微光 Bento 矩阵、轻编辑与零构建导出引擎。",
-    };
+  if (isValidSlug(slug)) {
+    return TEMPLATE_METADATA[slug];
   }
   return {
     title: "模板未找到 — Motion Studio 动效工坊",

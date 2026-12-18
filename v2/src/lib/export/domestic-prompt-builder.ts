@@ -75,6 +75,154 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
         "极简高对比度行动召唤横幅 + 磁吸主按钮 + 产品信息页脚",
     },
   ],
+  "product-3d": [
+    {
+      id: "hero",
+      label: "声学硬件 3D 交互舞台首屏 (Hero)",
+      summary:
+        "哑光曜石黑（#0D0D0F）精密工业舞台 + 鼠标跟随 3D 硬件模型/机身材质实时切换（曜石黑 / 原色钛 / 博朗橙）+ Intl.Segmenter 中文大标题 + 声波微光 WebGL 场",
+    },
+    {
+      id: "craft",
+      label: "精密工艺拆解与声学结构 (Craft)",
+      summary:
+        "三层工艺交互切换（CNC 钛合金一体机身 / 双腔体声学阻尼 / 32-bit 精密解码），搭配实时结构图解与公差数据",
+    },
+    {
+      id: "specs",
+      label: "工程级声学参数矩阵 (Specs)",
+      summary:
+        "博朗式工业网格参数表（频响曲线、信噪比、续航与重量），支持标准监听 / 母带直通模式切换实时更新读数",
+    },
+    {
+      id: "cta",
+      label: "限量批次预订尾屏与页脚 (CTA & Footer)",
+      summary:
+        "克制的高对比度预订横幅 + 物理磁吸主按钮 + 批次编号与极简工业页脚",
+    },
+  ],
+  editorial: [
+    {
+      id: "hero",
+      label: "典藏杂志封面首屏 (Hero)",
+      summary:
+        "温润象牙档案纸底（#FAF8F4）+ Kinfolk / Cereal 风格衬线大标题（Intl.Segmenter 逐词揭示）+ 刊号元数据与静谧光影基底",
+    },
+    {
+      id: "essay",
+      label: "滚动擦除长文随笔 (Scroll-Scrub Essay)",
+      summary:
+        "GSAP ScrollTrigger scrub 驱动中文器物美学随笔逐段浮现点亮，保留优雅行距与首字书卷气",
+    },
+    {
+      id: "spread",
+      label: "交互式跨页图版画册 (Editorial Spread)",
+      summary:
+        "三组策展图版切换（图版 I 器形 / 图版 II 釉色 / 图版 III 触感），左侧大幅静物构图与右侧收藏级注解联动",
+    },
+    {
+      id: "archive",
+      label: "器物分类索引目录 (Archive)",
+      summary:
+        "支持按品类筛选（全部 / 陶艺 / 木作 / 金工）的细线编目列表，点击条目可展开阅读器物小传浮层",
+    },
+    {
+      id: "cta",
+      label: "季刊订阅尾屏与版权页 (CTA & Footer)",
+      summary:
+        "沉静衬线订阅邀请 + 磁吸主按钮 + 出版物版权页脚",
+    },
+  ],
+  architecture: [
+    {
+      id: "hero",
+      label: "瑞士建筑网格首屏 (Hero)",
+      summary:
+        "清水混凝土石材灰（#ECEAE4）+ 精密坐标发丝线网格 + Intl.Segmenter 建筑感中英标题 + 日照光影氛围基底",
+    },
+    {
+      id: "spatial",
+      label: "空间光影与材质研究 (Spatial Study)",
+      summary:
+        "三时段日照研究交互切换（晨光 08:00 / 正午 13:00 / 暮色 17:30），实时联动建筑光影角度、材料反光与空间叙事",
+    },
+    {
+      id: "pavilion",
+      label: "三层交互式平面图切换器 (3-Level Floorplan)",
+      summary:
+        "B1 沉思展厅 / 1F 清水混凝土中庭 / 2F 天光阅览长廊三层建筑平面图实时切换，同步更新标高、跨度、面积与流线标注",
+    },
+    {
+      id: "cta",
+      label: "项目委托与事务所尾屏 (CTA & Footer)",
+      summary:
+        "建筑标尺式收尾横幅 + 磁吸委托按钮 + 事务所地址坐标页脚",
+    },
+  ],
+  cinematic: [
+    {
+      id: "hero",
+      label: "2.39:1 宽银幕放映首屏 (Hero)",
+      summary:
+        "极黑暗房底色（#050507）+ 上下 2.39:1 变形宽银幕遮幅黑边 + 细微 35mm 胶片颗粒质感 + 时间码元数据与 Intl.Segmenter 片名揭示",
+    },
+    {
+      id: "synopsis",
+      label: "导演阐述与剧情梗概 (Synopsis)",
+      summary:
+        "暗房静谧排版 + GSAP ScrollTrigger scrub 逐句显影对白与创作手记",
+    },
+    {
+      id: "storyboard",
+      label: "三幕交互式分镜放映卷 (3-Act Storyboard Reel)",
+      summary:
+        "第一幕 潜影 / 第二幕 显影 / 第三幕 定影三幕分镜切换，实时更新 2.39:1 宽画幅分镜构图、镜头焦段、时间码与调度说明",
+    },
+    {
+      id: "credits",
+      label: "演职员表与技术规格 (Credits)",
+      summary:
+        "支持按部门筛选（全部主创 / 导演与摄影 / 声音与美术）的影展级片尾字幕排版",
+    },
+    {
+      id: "cta",
+      label: "影展放映预约与尾屏 (CTA & Footer)",
+      summary:
+        "暗房银盐极简收尾 + 磁吸观影预约按钮 + 发行与版权信息页脚",
+    },
+  ],
+};
+
+const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
+  agency: "创意机构大片站（Agency / Editorial）",
+  saas: "现代 AI SaaS 产品站（SaaS / Architectural）",
+  "product-3d": "声律实验室 3D 工业硬件旗舰站（Product 3D / Industrial）",
+  editorial: "器物志 典藏杂志出版站（Editorial / Archival）",
+  architecture: "筑境空间 瑞士网格建筑事务所站（Architecture / Spatial）",
+  cinematic: "暗房影业 35mm 宽银幕电影站（Cinematic / 2.39:1）",
+};
+
+const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
+  agency: "Creative Agency Flagship (AgencyTemplate)",
+  saas: "Modern AI SaaS Flagship (SaasTemplate)",
+  "product-3d": "Sonic Lab 3D Hardware Flagship (Product3DTemplate)",
+  editorial: "Object Journal Archival Editorial (EditorialTemplate)",
+  architecture: "Atelier Zhujing Architectural Studio (ArchitectureTemplate)",
+  cinematic: "Darkroom Pictures 35mm Cinema Showcase (CinematicTemplate)",
+};
+
+const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
+  agency:
+    "横向画廊卡片点击后必须可打开案例详情弹窗（支持 ESC 和点击遮罩关闭）；服务列表手风琴必须支持平滑展开/折叠。",
+  saas: "工作流三态 Tab 切换、右侧任务筛选与状态切换、Bento 卡片 1px 径向微光边框追踪、定价月付/年付切换全部必须用真实原生 JS 实现可点击交互。",
+  "product-3d":
+    "3D 硬件舞台必须响应鼠标微倾斜与三色材质切换（曜石黑 / 原色钛 / 博朗橙），工艺拆解层切换与声学规格模式切换全部用真实原生 JS 实现实时联动。",
+  editorial:
+    "随笔区块支持滚动擦除逐字显影；跨页画册三组图版切换、器物归档分类筛选与点击展开器物小传弹窗全部用真实原生 JS 实现。",
+  architecture:
+    "空间光影三时段切换实时改变日照氛围与读数；三层建筑平面图（B1 / 1F / 2F）切换器实时更新 SVG 建筑图纸与标高/面积指标。",
+  cinematic:
+    "页面顶部与底部呈现 2.39:1 电影遮幅与克制 35mm 颗粒层；三幕分镜放映卷切换实时更新宽银幕分镜构图与时间码；主创字幕表支持按部门筛选。",
 };
 
 function isSectionEnabled(
@@ -123,25 +271,67 @@ function getAestheticGuidelines(
   templateId: TemplateId,
   accentColor: string
 ): string {
-  if (templateId === "agency") {
-    return [
-      "- **模板定位**：创意数字机构 / 独立设计工作室大片站（对标 Cuberto / Locomotive / Noomo）。",
-      "- **色彩系统（反 AI 廉价味铁律）**：以**暖白画廊宣纸底（`#F4F2ED`）+ 浓墨黑字（`#111113`）**为主调，与**深曜石黑（`#0B0B0D`）+ 暖灰白字（`#F4F2ED`）**形成戏剧化章节明暗切换；品牌强调色严格使用 `" +
-        accentColor +
-        "`。",
-      "- **严禁事项**：严禁出现廉价的「黑底 + 荧光紫/荧光绿渐变 + 发光霓虹描边卡片 + 廉价 Emoji 图标」模板味。",
-      "- **交互灵魂**：桌面端实现极细圆点自定义磁性语义光标（悬停画廊作品自动变形为带「查看项目」文字的圆环），移动端触摸设备自动隐藏；大留白、强网格、电影感宽画幅。",
-    ].join("\n");
-  }
+  switch (templateId) {
+    case "agency":
+      return [
+        "- **模板定位**：创意数字机构 / 独立设计工作室大片站（对标 Cuberto / Locomotive / Noomo）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**暖白画廊宣纸底（`#F4F2ED`）+ 浓墨黑字（`#111113`）**为主调，与**深曜石黑（`#0B0B0D`）+ 暖灰白字（`#F4F2ED`）**形成戏剧化章节明暗切换；品牌强调色严格使用 `" +
+          accentColor +
+          "`。",
+        "- **严禁事项**：严禁出现廉价的「黑底 + 荧光紫/荧光绿渐变 + 发光霓虹描边卡片 + 廉价 Emoji 图标」模板味。",
+        "- **交互灵魂**：桌面端实现极细圆点自定义磁性语义光标（悬停画廊作品自动变形为带「查看项目」文字的圆环），移动端触摸设备自动隐藏；大留白、强网格、电影感宽画幅。",
+      ].join("\n");
 
-  return [
-    "- **模板定位**：现代 AI / SaaS 生产力工具官网（对标 Linear / Raycast / Vercel）。",
-    "- **色彩系统（反 AI 廉价味铁律）**：以**建筑感冷灰曜石黑（`#090A0F`）+ 1px 金属发丝线（`rgba(255,255,255,0.08)`）+ 冰银文字层级（`#F1F5F9` / `#94A3B8`）**为主调；品牌强调色严格克制地使用 `" +
-      accentColor +
-      "` 点缀高光与活跃状态。",
-    "- **严禁事项**：严禁使用厚重发光彩虹渐变或死板的假静态占位图；产品展示区必须是真正可点击、可筛选、有状态反馈的实时前端代码工作台。",
-    "- **交互灵魂**：1px 鼠标追踪径向微光边框、3D 透视展平控制台、清脆物理阻尼微交互与精确的数据排版。",
-  ].join("\n");
+    case "saas":
+      return [
+        "- **模板定位**：现代 AI / SaaS 生产力工具官网（对标 Linear / Raycast / Vercel）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**建筑感冷灰曜石黑（`#090A0F`）+ 1px 金属发丝线（`rgba(255,255,255,0.08)`）+ 冰银文字层级（`#F1F5F9` / `#94A3B8`）**为主调；品牌强调色严格克制地使用 `" +
+          accentColor +
+          "` 点缀高光与活跃状态。",
+        "- **严禁事项**：严禁使用厚重发光彩虹渐变或死板的假静态占位图；产品展示区必须是真正可点击、可筛选、有状态反馈的实时前端代码工作台。",
+        "- **交互灵魂**：1px 鼠标追踪径向微光边框、3D 透视展平控制台、清脆物理阻尼微交互与精确的数据排版。",
+      ].join("\n");
+
+    case "product-3d":
+      return [
+        "- **模板定位**：声律实验室 工业声学硬件旗舰发布站（对标 Braun / Dieter Rams / Teenage Engineering / Apple Hardware）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**哑光曜石黑（`#0D0D0F`）+ 阳极原色钛灰（`#D4D4D8` / `#27272A`）+ 等宽工程刻度字**为基底，品牌强调色（博朗工业橙或用户定制色 `" +
+          accentColor +
+          "`）仅用于旋钮刻度、声学指示灯与主 CTA。",
+        "- **严禁事项**：严禁出现赛博朋克霓虹紫光、廉价塑料反光或花哨粒子背景；一切光影服从金属拉丝与哑光阻尼的工业克制感。",
+        "- **交互灵魂**：交互式 3D 硬件舞台（随鼠标微倾并支持实时切换曜石黑 / 原色钛 / 阳极橙三种机身饰面）、工艺层拆解与精密声学规格切换。",
+      ].join("\n");
+
+    case "editorial":
+      return [
+        "- **模板定位**：器物志 当代手工艺与美学典藏杂志（对标 Kinfolk / Cereal / Casa Brutus）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**温润象牙档案纸（`#FAF8F4`）+ 深炭墨（`#1C1917`）+ 温石灰（`#78716C`）**构成极高阅读舒适度的出版物纸感；品牌强调色 `" +
+          accentColor +
+          "` 克制地用于印章、刊号与图版标记。",
+        "- **排版与严禁事项**：标题与引文优先使用国内优雅衬线字体栈（`\"Songti SC\", \"Noto Serif SC\", \"STSong\", Georgia, serif`）；严禁深色发光卡片、厚重圆角按钮与营销弹窗味。",
+        "- **交互灵魂**：ScrollTrigger scrub 驱动的长文随笔逐字显影、跨页图版画册切换与可筛选可详读的器物编目档案。",
+      ].join("\n");
+
+    case "architecture":
+      return [
+        "- **模板定位**：筑境空间 建筑与空间设计事务所官网（对标 David Chipperfield / Zumthor / 瑞士国际主义平面网格）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**清水混凝土石材灰（`#ECEAE4`）+ 建筑碳黑（`#1A1A18`）+ 1px 制图坐标发丝线（`rgba(26,26,24,0.12)`）**为主调；品牌强调色 `" +
+          accentColor +
+          "` 仅用于标高线、剖面指示与活跃楼层。",
+        "- **严禁事项**：严禁花哨渐变阴影与大圆角卡片；所有容器坚持锐利几何倒角、精确对齐的瑞士多栏网格与克制的图纸比例感。",
+        "- **交互灵魂**：日照三时段空间光影研究切换，以及 B1 / 1F / 2F 三层交互式建筑平面图切换器（实时联动 SVG 图纸与标高跨度数据）。",
+      ].join("\n");
+
+    case "cinematic":
+      return [
+        "- **模板定位**：暗房影业 独立电影制片与 35mm 放映档案站（对标 A24 / Criterion Collection / MUBI）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**极黑暗房底色（`#050507`）+ 银盐暖白（`#E5E2DC`）+ 暗灰字幕层（`#7A7873`）**为主调；品牌强调色 `" +
+          accentColor +
+          "` 仅点缀胶片场记时间码、REC 指示点与主按钮。",
+        "- **视觉特征与严禁事项**：全局呈现 2.39:1 变形宽银幕上下遮幅与极其克制的 35mm 胶片颗粒叠加层；严禁廉价科技蓝光、常规 SaaS 卡片布局或多余装饰线条。",
+        "- **交互灵魂**：导演手记滚动显影、三幕（潜影 / 显影 / 定影）交互式宽银幕分镜放映卷与可按部门筛选的影展级片尾字幕表。",
+      ].join("\n");
+  }
 }
 
 /**
@@ -153,10 +343,7 @@ export function buildTemplateDomesticPrompt(
   templateId: TemplateId,
   config: TemplateConfig
 ): string {
-  const templateTitle =
-    templateId === "agency"
-      ? "创意机构大片站（Agency / Editorial）"
-      : "现代 AI SaaS 产品站（SaaS / Architectural）";
+  const templateTitle = TEMPLATE_TITLES_ZH[templateId];
   const { enabledLines, disabledLines } = formatSectionsList(
     templateId,
     config.enabledSections
@@ -165,6 +352,10 @@ export function buildTemplateDomesticPrompt(
   const webglRule = config.enableWebGL
     ? `- **原生 WebGL GLSL 着色器背景（已开启）**：在 Hero 背景内联原生 WebGL1 \`<canvas>\` 片段着色器（不依赖 Three.js/OGL 大包），实现与品牌色 \`${config.accentColor}\` 呼应的 60fps 丝滑光影流场；自动限制 \`dpr <= 1.5\`，使用 \`IntersectionObserver\` 在离屏时暂停渲染，并在 \`prefers-reduced-motion: reduce\` 或不支持 WebGL 时平滑降级为优雅 CSS 径向渐变。`
     : `- **轻量静态光影背景（WebGL 已关闭）**：不初始化 WebGL 上下文，改用高性能多层 CSS 径向光晕与细微建筑噪点/网格纹理，保证极速首屏与低功耗。`;
+  const fontRule =
+    templateId === "editorial"
+      ? `标题与随笔使用国内优雅衬线字体栈 \`"Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif\`，正文元数据辅以无衬线栈 \`"PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。`
+      : `使用国内高颜值无闪烁系统字体栈：\`"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。`;
 
   return `# 任务指令：生成 Awwwards 级动效整站（单文件零构建 HTML，适配豆包 / WorkBuddy / DeepSeek / Kimi 预览沙盒）
 
@@ -179,7 +370,7 @@ export function buildTemplateDomesticPrompt(
      - Lenis 平滑滚动：\`https://cdn.staticfile.net/lenis/1.1.14/lenis.min.js\`（或 \`https://npm.elemecdn.com/lenis@1.1.14/dist/lenis.min.js\`）
    - 若离线或 CDN 不可达，页面内容必须默认完整可见，交互通过原生 JS 优雅降级，绝不白屏。
 3. **中文字体与原生中文分词动效**：
-   - 使用国内高颜值无闪烁系统字体栈：\`"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。
+   - ${fontRule}
    - 等待 \`document.fonts.ready\` 后，使用浏览器原生 \`Intl.Segmenter('zh-CN', { granularity: 'word' })\` 对主标题进行真正的中文按词切分，包裹 \`overflow: hidden\` 遮罩层实现优雅的逐词升起动效。
 4. **响应式与零横向溢出**：
    - 完整适配桌面端（1440px）与移动端（390px），根节点设置 \`overflow-x: clip\`，严禁出现任何横向滚动条。
@@ -208,11 +399,7 @@ ${disabledLines}
 ## 五、动效与交互细节清单
 - **平滑滚动**：初始化 Lenis 并通过 \`gsap.ticker\` 同步 ScrollTrigger（检测到 \`prefers-reduced-motion: reduce\` 时自动关闭）。
 - **物理磁吸按钮**：主 CTA 按钮（文案：「${config.ctaText}」）具备鼠标接近时的平滑磁吸跟随与松手弹性回弹效果。
-- **真实可交互内容**：${
-    templateId === "agency"
-      ? "横向画廊卡片点击后必须可打开案例详情弹窗（支持 ESC 和点击遮罩关闭）；服务列表手风琴必须支持平滑展开/折叠。"
-      : "工作流三态 Tab 切换、右侧任务筛选与状态切换、Bento 卡片 1px 径向微光边框追踪、定价月付/年付切换全部必须用真实原生 JS 实现可点击交互。"
-  }
+- **真实可交互内容**：${TEMPLATE_INTERACTION_CHECKLIST[templateId]}
 
 请直接输出完整、无需任何省略（不要写 \`// 此处省略...\`）的单文件 HTML 代码。`;
 }
@@ -225,10 +412,7 @@ export function buildTemplateDeveloperPrompt(
   templateId: TemplateId,
   config: TemplateConfig
 ): string {
-  const templateTitle =
-    templateId === "agency"
-      ? "Creative Agency Flagship (AgencyTemplate)"
-      : "Modern AI SaaS Flagship (SaasTemplate)";
+  const templateTitle = TEMPLATE_TITLES_EN[templateId];
   const { enabledLines, disabledLines } = formatSectionsList(
     templateId,
     config.enabledSections
@@ -251,7 +435,9 @@ ${aesthetic}
 1. **Strict Transform Ownership**: GSAP (\`ScrollTrigger\`) owns scroll-driven choreography ONLY; \`motion/react\` owns component micro-interactions (spring tabs, modals, accordions, magnetic buttons). **NEVER animate \`transform\` on the same DOM node with both GSAP and Motion.**
 2. **Safe React Lifecycle**: Wrap every GSAP timeline & ScrollTrigger inside \`useGSAP({ scope: containerRef, dependencies: [...] })\` from \`@gsap/react\` so unmount cleanly reverts \`pin-spacer\` and inline styles without hydration or DOM conflicts.
 3. **Lenis + GSAP Sync**: Sync \`lenis.on("scroll", ScrollTrigger.update)\` with \`gsap.ticker.add((time) => lenis.raf(time * 1000))\` and \`gsap.ticker.lagSmoothing(0)\`. Respect \`prefers-reduced-motion: reduce\`.
-4. **CJK Typography Engine**: Use domestic CJK-first system stack (\`PingFang SC\`, \`HarmonyOS Sans SC\`, \`MiSans\`, \`Noto Sans SC\`). Wait for \`document.fonts.ready\`, then split Chinese copy via \`new Intl.Segmenter("zh-CN", { granularity: "word" })\` before applying masked line/word reveals.
+4. **CJK Typography Engine**: Use domestic CJK-first system stack (\`PingFang SC\`, \`HarmonyOS Sans SC\`, \`MiSans\`, \`Noto Sans SC\`${
+    templateId === "editorial" ? ", plus `Songti SC` / `Noto Serif SC` for editorial serifs" : ""
+  }). Wait for \`document.fonts.ready\`, then split Chinese copy via \`new Intl.Segmenter("zh-CN", { granularity: "word" })\` before applying masked line/word reveals.
 5. **WebGL Resource Guard**: ${
     config.enableWebGL
       ? "Wrap any OGL/WebGL canvas in an `IntersectionObserver` viewport guard that pauses the `requestAnimationFrame` loop offscreen, caps `dpr <= 1.5` on mobile, and degrades cleanly to a CSS gradient on reduced motion."
