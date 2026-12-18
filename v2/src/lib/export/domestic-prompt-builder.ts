@@ -191,6 +191,58 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
         "暗房银盐极简收尾 + 磁吸观影预约按钮 + 发行与版权信息页脚",
     },
   ],
+  fashion: [
+    {
+      id: "hero",
+      label: "高定时装画廊首屏 (Hero)",
+      summary:
+        "纯白画廊底（#FFFFFF）+ 曜石黑（#0A0A0A）极高反差大标题（Intl.Segmenter 按词遮罩揭示）+ 绯红（#991B1B）季号印记 + 丝绸微光 WebGL 氛围基底",
+    },
+    {
+      id: "collection",
+      label: "三季高定 Lookbook 交互切换 (3-Season Lookbook)",
+      summary:
+        "2026 春夏素丝 / 2026 秋冬曜黑 / 高定胶囊绯红三季造型实时切换，点击任意造型可弹出高定工艺与面料详情浮层",
+    },
+    {
+      id: "atelier",
+      label: "巴黎与上海高定工坊工艺 (Atelier)",
+      summary:
+        "立体剪裁、手推真丝褶皱与手工钉珠三维度工坊档案，极简细线分栏搭配实时切换的工时与面料规格读数",
+    },
+    {
+      id: "cta",
+      label: "私享沙龙预约尾屏与页脚 (CTA & Footer)",
+      summary:
+        "纯白与曜石黑极简收尾横幅 + 物理弹簧磁吸预约按钮 + 旗舰沙龙地址与版权页脚",
+    },
+  ],
+  gallery: [
+    {
+      id: "hero",
+      label: "白盒美术馆展览首屏 (Hero)",
+      summary:
+        "美术馆墙面灰白（#F7F7F5）+ 建筑感展陈导览排版（Intl.Segmenter 逐词揭示）+ 群青（#1D4ED8）展期标识 + 柔和轨道光 WebGL 氛围层",
+    },
+    {
+      id: "halls",
+      label: "三展厅策展导览与语音导览灯箱 (3-Hall Guide & Audio Lightbox)",
+      summary:
+        "一号展厅（空间与光）/ 二号展厅（单色秩序）/ 三号展厅（静默装置）实时切换，每件作品采用真实物理 14px 白色画框卡纸装裱，点击作品打开带语音导览播放进度与策展解说的灯箱弹窗",
+    },
+    {
+      id: "curatorial",
+      label: "策展人手记与展陈档案 (Curatorial)",
+      summary:
+        "GSAP ScrollTrigger scrub 驱动策展宣言逐句点亮，并附展厅开放时间、策展团队与学术讲座日程",
+    },
+    {
+      id: "cta",
+      label: "美术馆观展预约尾屏与页脚 (CTA & Footer)",
+      summary:
+        "克制的白盒购票与导览预约横幅 + 磁吸主按钮 + 美术馆馆址与版权页脚",
+    },
+  ],
 };
 
 const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
@@ -200,6 +252,8 @@ const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
   editorial: "器物志 典藏杂志出版站（Editorial / Archival）",
   architecture: "筑境空间 瑞士网格建筑事务所站（Architecture / Spatial）",
   cinematic: "暗房影业 35mm 宽银幕电影站（Cinematic / 2.39:1）",
+  fashion: "素序高定 极简奢华时装站（Fashion / Haute Couture）",
+  gallery: "白盒美术馆 当代艺术策展站（Gallery / White Cube）",
 };
 
 const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
@@ -209,6 +263,8 @@ const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
   editorial: "Object Journal Archival Editorial (EditorialTemplate)",
   architecture: "Atelier Zhujing Architectural Studio (ArchitectureTemplate)",
   cinematic: "Darkroom Pictures 35mm Cinema Showcase (CinematicTemplate)",
+  fashion: "Suxu Atelier Haute Couture Lookbook (FashionTemplate)",
+  gallery: "White Cube Contemporary Art Museum (GalleryTemplate)",
 };
 
 const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
@@ -223,6 +279,10 @@ const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
     "空间光影三时段切换实时改变日照氛围与读数；三层建筑平面图（B1 / 1F / 2F）切换器实时更新 SVG 建筑图纸与标高/面积指标。",
   cinematic:
     "页面顶部与底部呈现 2.39:1 电影遮幅与克制 35mm 颗粒层；三幕分镜放映卷切换实时更新宽银幕分镜构图与时间码；主创字幕表支持按部门筛选。",
+  fashion:
+    "三季高定 Lookbook（2026 春夏 / 2026 秋冬 / 高定胶囊）切换器实时更新造型画幅、编号与面料数据，点击造型可打开高定细节灯箱（支持 ESC 与遮罩关闭）；工坊工艺维度支持交互切换。",
+  gallery:
+    "三展厅（一号 / 二号 / 三号展厅）策展导览切换器实时更新带 14px 物理白色画框卡纸装裱的馆藏作品；点击任意作品打开带可播放/暂停语音导览进度条与文字解说的灯箱弹窗（支持 ESC 与遮罩关闭）。",
 };
 
 function isSectionEnabled(
@@ -331,6 +391,26 @@ function getAestheticGuidelines(
         "- **视觉特征与严禁事项**：全局呈现 2.39:1 变形宽银幕上下遮幅与极其克制的 35mm 胶片颗粒叠加层；严禁廉价科技蓝光、常规 SaaS 卡片布局或多余装饰线条。",
         "- **交互灵魂**：导演手记滚动显影、三幕（潜影 / 显影 / 定影）交互式宽银幕分镜放映卷与可按部门筛选的影展级片尾字幕表。",
       ].join("\n");
+
+    case "fashion":
+      return [
+        "- **模板定位**：素序高定 当代高级定制时装屋官网（对标 The Row / Celine / Lemaire / Balenciaga Couture）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**纯白画廊底（`#FFFFFF`）+ 曜石黑字与高反差细线（`#0A0A0A`）+ 浅灰留白辅助层（`#F5F5F4`）**构成极度克制的奢华画廊气场；品牌强调色（高定绯红 `#991B1B` 或用户定制色 `" +
+          accentColor +
+          "`）仅克制地用于季号印记、Look 编号高亮与主 CTA 悬停态。",
+        "- **严禁事项**：严禁使用大圆角阴影卡片、廉价渐变背景、电商促销角标或花哨图标；坚持刀锋般锐利的 0px 倒角、大尺度画幅留白与时装杂志级字距控制。",
+        "- **交互灵魂**：三季高定 Lookbook 交互切换器（2026 春夏素丝 / 2026 秋冬曜黑 / 高定胶囊绯红）+ 点击任意造型打开高定面料与剪裁灯箱 + 工坊工艺档案交互切换。",
+      ].join("\n");
+
+    case "gallery":
+      return [
+        "- **模板定位**：白盒美术馆 当代艺术策展与数字馆藏导览站（对标 Tate Modern / MoMA / Fondation Beyeler / White Cube）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**美术馆墙面灰白（`#F7F7F5`）+ 展签炭黑（`#111111`）+ 真实物理 14px 白色画框卡纸装裱（`#FFFFFF` 宽边 + 极细投影）**营造白盒空间质感；品牌强调色（国际群青 `#1D4ED8` 或用户定制色 `" +
+          accentColor +
+          "`）仅用于展厅编号、语音导览播放进度条与预约入口。",
+        "- **严禁事项**：严禁使用霓虹渐变、娱乐化动效或破坏墙面呼吸感的拥挤网格；所有作品必须保留物理画框卡纸与标准博物馆展签（艺术家、年份、媒材、尺寸）。",
+        "- **交互灵魂**：三展厅（一号 / 二号 / 三号展厅）策展导览切换 + 点击任意装裱作品打开带语音导览播放控制与策展解说的灯箱弹窗 + 策展人手记滚动显影。",
+      ].join("\n");
   }
 }
 
@@ -353,8 +433,8 @@ export function buildTemplateDomesticPrompt(
     ? `- **原生 WebGL GLSL 着色器背景（已开启）**：在 Hero 背景内联原生 WebGL1 \`<canvas>\` 片段着色器（不依赖 Three.js/OGL 大包），实现与品牌色 \`${config.accentColor}\` 呼应的 60fps 丝滑光影流场；自动限制 \`dpr <= 1.5\`，使用 \`IntersectionObserver\` 在离屏时暂停渲染，并在 \`prefers-reduced-motion: reduce\` 或不支持 WebGL 时平滑降级为优雅 CSS 径向渐变。`
     : `- **轻量静态光影背景（WebGL 已关闭）**：不初始化 WebGL 上下文，改用高性能多层 CSS 径向光晕与细微建筑噪点/网格纹理，保证极速首屏与低功耗。`;
   const fontRule =
-    templateId === "editorial"
-      ? `标题与随笔使用国内优雅衬线字体栈 \`"Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif\`，正文元数据辅以无衬线栈 \`"PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。`
+    templateId === "editorial" || templateId === "fashion"
+      ? `标题与重点叙事使用国内优雅衬线字体栈 \`"Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif\`，正文与技术元数据辅以无衬线栈 \`"PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。`
       : `使用国内高颜值无闪烁系统字体栈：\`"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。`;
 
   return `# 任务指令：生成 Awwwards 级动效整站（单文件零构建 HTML，适配豆包 / WorkBuddy / DeepSeek / Kimi 预览沙盒）
@@ -436,7 +516,9 @@ ${aesthetic}
 2. **Safe React Lifecycle**: Wrap every GSAP timeline & ScrollTrigger inside \`useGSAP({ scope: containerRef, dependencies: [...] })\` from \`@gsap/react\` so unmount cleanly reverts \`pin-spacer\` and inline styles without hydration or DOM conflicts.
 3. **Lenis + GSAP Sync**: Sync \`lenis.on("scroll", ScrollTrigger.update)\` with \`gsap.ticker.add((time) => lenis.raf(time * 1000))\` and \`gsap.ticker.lagSmoothing(0)\`. Respect \`prefers-reduced-motion: reduce\`.
 4. **CJK Typography Engine**: Use domestic CJK-first system stack (\`PingFang SC\`, \`HarmonyOS Sans SC\`, \`MiSans\`, \`Noto Sans SC\`${
-    templateId === "editorial" ? ", plus `Songti SC` / `Noto Serif SC` for editorial serifs" : ""
+    templateId === "editorial" || templateId === "fashion"
+      ? ", plus `Songti SC` / `Noto Serif SC` for editorial/couture display serifs"
+      : ""
   }). Wait for \`document.fonts.ready\`, then split Chinese copy via \`new Intl.Segmenter("zh-CN", { granularity: "word" })\` before applying masked line/word reveals.
 5. **WebGL Resource Guard**: ${
     config.enableWebGL

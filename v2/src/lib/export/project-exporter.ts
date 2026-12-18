@@ -160,6 +160,18 @@ const INDEX_CSS_THEME: Record<
     fontFamily:
       '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
   },
+  fashion: {
+    bg: "#FFFFFF",
+    fg: "#0A0A0A",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  gallery: {
+    bg: "#F7F7F5",
+    fg: "#111111",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
 };
 
 function buildIndexCss(templateId: TemplateId, config: TemplateConfig): string {
@@ -1279,8 +1291,8 @@ export default function App() {
 `;
   }
 
-  // cinematic
-  return `import { useEffect, useRef, useState } from "react";
+  if (templateId === "cinematic") {
+    return `import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -1455,6 +1467,493 @@ export default function App() {
   );
 }
 `;
+  }
+
+  if (templateId === "fashion") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const SEASONS = [
+  {
+    id: "ss26",
+    label: "2026 春夏 · 素丝",
+    brief: "以未漂染重磅桑蚕丝与极简建筑肩线为核心，在纯白画廊光线下呈现失重般的雕塑垂坠感。",
+    looks: [
+      { no: "SS26 · LOOK 01", name: "斜裁象牙白桑蚕丝长袍", fabric: "40 姆米双宫真丝 · 68 工时" },
+      { no: "SS26 · LOOK 07", name: "雕塑感立领精纺羊毛大衣", fabric: "Super 180s 澳毛 · 92 工时" },
+      { no: "SS26 · LOOK 14", name: "单褶几何阔腿礼服套装", fabric: "真丝羊毛混纺 · 74 工时" },
+    ],
+  },
+  {
+    id: "aw26",
+    label: "2026 秋冬 · 曜黑",
+    brief: "通过哑光羊绒、漆面真丝与暗绯红内衬构筑高反差冬日高定廓形。",
+    looks: [
+      { no: "AW26 · LOOK 02", name: "双面羊绒茧形斗篷大衣", fabric: "100% 阿拉善白羊绒 · 110 工时" },
+      { no: "AW26 · LOOK 09", name: "高领针织与塔夫绸雕塑半裙", fabric: "精纺美利奴 + 里昂塔夫绸 · 64 工时" },
+      { no: "AW26 · LOOK 18", name: "曜石黑缎面驳领吸烟装", fabric: "重磅公爵缎 · 86 工时" },
+    ],
+  },
+  {
+    id: "capsule",
+    label: "高定胶囊 · 绯红",
+    brief: "限量 15 件独立编号藏品，向东方朱砂与巴黎高定立体剪裁传统致意。",
+    looks: [
+      { no: "CAPSULE · NO. 01", name: "朱砂绯红手推褶晚礼服", fabric: "植物染真丝欧根纱 · 180 工时" },
+      { no: "CAPSULE · NO. 02", name: "纯白极简披风与绯红腰封", fabric: "双层重磅公爵缎 · 135 工时" },
+      { no: "CAPSULE · NO. 03", name: "墨黑丝绒暗纹钉珠长裙", fabric: "真丝丝绒 · 4200 颗微珠 · 240 工时" },
+    ],
+  },
+];
+
+const ATELIER_CRAFTS = [
+  { num: "CRAFT 01", title: "无省道建筑立体剪裁", desc: "首席版师于 1:1 定制白胚人台直接大头针塑形，平均历经 38 次试坯。" },
+  { num: "CRAFT 02", title: "重磅桑蚕丝手推微褶", desc: "40 姆米真丝手工定型 240 道建筑折痕，兼具锋利度与柔韧垂感。" },
+  { num: "CRAFT 03", title: "暗纹绯红丝线手工钉珠", desc: "法式钩针于领缘与暗褶处点缀哑光黑曜石微珠，每件独立编号签章。" },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [seasonIdx, setSeasonIdx] = useState(0);
+  const [craftIdx, setCraftIdx] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 108,
+        opacity: 0,
+        duration: 0.9 / speed,
+        stagger: 0.042 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const season = SEASONS[seasonIdx];
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A]">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-white/90 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-bold tracking-[0.2em]">
+          <span className="inline-block h-2 w-2" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <nav className="hidden gap-7 font-mono text-xs tracking-widest text-neutral-500 md:flex">
+          {enabled("collection") && <a href="#collection">01 LOOKBOOK</a>}
+          {enabled("atelier") && <a href="#atelier">02 ATELIER</a>}
+          {enabled("cta") && <a href="#cta">03 SALON</a>}
+        </nav>
+      </header>
+
+      {enabled("hero") && (
+        <section className="mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-6 pb-16 pt-28 md:px-12">
+          <div className="flex flex-wrap justify-between gap-2 border-b border-black/10 pb-4 font-mono text-xs tracking-[0.18em] text-neutral-500">
+            <span>HAUTE COUTURE · SHANGHAI / PARIS</span>
+            <span style={{ color: CONFIG.accentColor }}>PURE GALLERY EDITION</span>
+          </div>
+          <h1 className="my-12 max-w-4xl font-serif text-4xl font-medium leading-tight md:text-7xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-black/10 pt-6">
+            <p className="max-w-xl text-sm leading-loose text-neutral-600 md:text-base">{CONFIG.heroSubtitle}</p>
+            <a
+              href="#collection"
+              className="bg-[#0A0A0A] px-8 py-4 text-xs font-semibold tracking-[0.2em] text-white transition hover:opacity-90"
+            >
+              {CONFIG.ctaText} ↗
+            </a>
+          </div>
+        </section>
+      )}
+
+      {enabled("collection") && (
+        <section id="collection" className="border-t border-black/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="mb-2 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+                  01 / 3-SEASON LOOKBOOK
+                </p>
+                <h2 className="font-serif text-3xl font-medium md:text-5xl">三季高级定制造型档案</h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {SEASONS.map((s, i) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSeasonIdx(i)}
+                    className={\`border px-4 py-2 text-xs tracking-widest transition \${
+                      seasonIdx === i
+                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
+                        : "border-black/15 text-neutral-500"
+                    }\`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p
+              className="mb-8 border-l-2 bg-[#F7F6F4] px-5 py-4 text-sm leading-relaxed text-neutral-700"
+              style={{ borderColor: CONFIG.accentColor }}
+            >
+              {season.brief}
+            </p>
+            <div className="grid gap-6 md:grid-cols-3">
+              {season.looks.map((look) => (
+                <article key={look.no} className="border border-black/10 bg-white">
+                  <div className="flex aspect-[3/4] items-end bg-[#F7F6F4] p-6">
+                    <span className="font-mono text-xs tracking-[0.18em]" style={{ color: CONFIG.accentColor }}>
+                      {look.no}
+                    </span>
+                  </div>
+                  <div className="p-5">
+                    <h3 className="font-serif text-lg font-medium">{look.name}</h3>
+                    <p className="mt-1 text-xs text-neutral-500">{look.fabric}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("atelier") && (
+        <section id="atelier" className="border-t border-black/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <p className="mb-2 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+              02 / ATELIER SAVOIR-FAIRE
+            </p>
+            <h2 className="mb-8 font-serif text-3xl font-medium md:text-5xl">高定工坊手艺与立体剪裁</h2>
+            <div className="grid border border-black/10 md:grid-cols-3">
+              {ATELIER_CRAFTS.map((c, i) => (
+                <button
+                  key={c.num}
+                  type="button"
+                  onClick={() => setCraftIdx(i)}
+                  className={\`border-b border-black/10 p-8 text-left transition md:border-b-0 md:border-r last:border-0 \${
+                    craftIdx === i ? "bg-[#0A0A0A] text-white" : "bg-white text-[#0A0A0A]"
+                  }\`}
+                >
+                  <div className="font-mono text-xs tracking-widest opacity-70">{c.num}</div>
+                  <div className="mt-3 font-serif text-xl">{c.title}</div>
+                  <p className="mt-3 text-sm leading-relaxed opacity-80">{c.desc}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-black/10 px-6 py-24 md:px-12">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 bg-[#0A0A0A] p-12 text-white">
+            <h2 className="font-serif text-2xl font-medium md:text-4xl">一对一高定量体与私享沙龙预约</h2>
+            <button
+              type="button"
+              className="px-8 py-4 text-xs font-semibold tracking-[0.2em] text-white"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+          </div>
+          <footer className="mx-auto mt-12 flex max-w-6xl justify-between border-t border-black/10 pt-6 font-mono text-xs text-neutral-500">
+            <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+            <span>Exported from Motion Studio V2</span>
+          </footer>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  // gallery
+  return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const HALLS = [
+  {
+    id: "hall-1",
+    label: "一号展厅 · 空间与光",
+    note: "聚焦自然光与建筑几何关系，三件作品依靠天窗漫射呈现层次。",
+    works: [
+      { artist: "林序之 · 2024", title: "《午后天窗 No. 04》", spec: "布面矿物颜料 · 180 × 135 cm", guide: "以十三层稀薄矿物颜料还原北向天窗投射于石灰墙上的灰白梯度。" },
+      { artist: "周岚 · 2025", title: "《折射与余白》", spec: "光学玻璃、铝板 · 140 × 105 cm", guide: "夹层光学玻璃随观者步移折射极细微冷暖偏移，令空白成为画面。" },
+      { artist: "陈默白 · 2023", title: "《灰墙上的第三种白》", spec: "石膏、亚麻布 · 160 × 120 cm", guide: "不同目数天然石膏粉呈现由哑光至微光的连续过渡。" },
+    ],
+  },
+  {
+    id: "hall-2",
+    label: "二号展厅 · 单色秩序",
+    note: "以群青与炭黑单色系为主轴，探讨色域在白盒空间中的视觉重力。",
+    works: [
+      { artist: "沈砚 · 2025", title: "《群青深度 #11》", spec: "青金石色粉、木板 · 150 × 112 cm", guide: "无光泽树脂保留青金石颗粒吸光特性，在白墙中央构筑深邃引力场。" },
+      { artist: "顾清河 · 2024", title: "《平行线秩序 VII》", spec: "铅笔、棉纸 · 120 × 90 cm", guide: "480 条等距手工石墨线在理性网格中保留手腕呼吸微颤。" },
+      { artist: "陆知年 · 2026", title: "《墨块与呼吸》", spec: "松烟墨、宣纸裱板 · 170 × 128 cm", guide: "以几何色块重塑松烟墨韵，连接东方水墨与极简主义。" },
+    ],
+  },
+  {
+    id: "hall-3",
+    label: "三号展厅 · 静默装置",
+    note: "三件跨媒介空间装置档案，结合声场、洞石与镜像水面。",
+    works: [
+      { artist: "白盒声音小组 · 2026", title: "《440Hz 的寂静悬锤》", spec: "黄铜、钢索 · 空间装置", guide: "六米黄铜悬锤每分钟释放一次低频共振，提示空间的物理存在。" },
+      { artist: "许闻声 · 2025", title: "《石材剖面与光隙》", spec: "罗马洞石、LED · 220 × 80 cm", guide: "两块未抛光洞石间保留 18mm 光隙，宛如建筑切开的一瞬。" },
+      { artist: "宋微尘 · 2026", title: "《无题（镜像地平线）》", spec: "不锈钢、水盘 · 300 × 150 cm", guide: "浅水盘与展厅地面齐平，完整倒映上方白色穹顶。" },
+    ],
+  },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [hallIdx, setHallIdx] = useState(0);
+  const [selectedWork, setSelectedWork] = useState<(typeof HALLS)[number]["works"][number] | null>(null);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 108,
+        opacity: 0,
+        duration: 0.9 / speed,
+        stagger: 0.042 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const hall = HALLS[hallIdx];
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#F7F7F5] text-[#111111]">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-[#F7F7F5]/90 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-bold tracking-[0.14em]">
+          <span className="inline-block h-2.5 w-2.5" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <nav className="hidden gap-7 font-mono text-xs text-neutral-500 md:flex">
+          {enabled("halls") && <a href="#halls">01 HALLS</a>}
+          {enabled("curatorial") && <a href="#curatorial">02 CURATORIAL</a>}
+          {enabled("cta") && <a href="#cta">03 VISIT</a>}
+        </nav>
+      </header>
+
+      {enabled("hero") && (
+        <section className="mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-6 pb-16 pt-28 md:px-12">
+          <div className="flex flex-wrap justify-between gap-2 border-b border-black/10 pb-4 font-mono text-xs tracking-[0.16em] text-neutral-500">
+            <span>WHITE CUBE CONTEMPORARY ART MUSEUM</span>
+            <span style={{ color: CONFIG.accentColor }}>2026.05.01 — 2026.10.18</span>
+          </div>
+          <h1 className="my-12 max-w-4xl text-4xl font-semibold leading-tight tracking-tight md:text-7xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-black/10 pt-6">
+            <p className="max-w-xl text-sm leading-loose text-neutral-600 md:text-base">{CONFIG.heroSubtitle}</p>
+            <a
+              href="#halls"
+              className="bg-[#111111] px-8 py-4 text-xs font-semibold tracking-[0.14em] text-white"
+            >
+              {CONFIG.ctaText} ↗
+            </a>
+          </div>
+        </section>
+      )}
+
+      {enabled("halls") && (
+        <section id="halls" className="border-t border-black/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="mb-2 font-mono text-xs tracking-[0.18em]" style={{ color: CONFIG.accentColor }}>
+                  01 / 3-HALL CURATORIAL GUIDE
+                </p>
+                <h2 className="text-3xl font-semibold md:text-5xl">三展厅策展导览与语音灯箱</h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {HALLS.map((h, i) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => setHallIdx(i)}
+                    className={\`border px-4 py-2 text-xs transition \${
+                      hallIdx === i ? "text-white" : "border-black/15 bg-white text-neutral-600"
+                    }\`}
+                    style={hallIdx === i ? { backgroundColor: CONFIG.accentColor, borderColor: CONFIG.accentColor } : undefined}
+                  >
+                    {h.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="mb-10 max-w-2xl text-sm leading-relaxed text-neutral-600">{hall.note}</p>
+            <div className="grid gap-8 md:grid-cols-3">
+              {hall.works.map((w) => (
+                <article
+                  key={w.title}
+                  onClick={() => setSelectedWork(w)}
+                  className="cursor-pointer space-y-4"
+                >
+                  <div className="border border-black/10 bg-white p-[14px] shadow-md transition hover:-translate-y-1">
+                    <div className="flex aspect-[4/3] items-end bg-[#ECECE7] p-5">
+                      <span className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>
+                        ♪ 语音导览
+                      </span>
+                    </div>
+                  </div>
+                  <div className="border-l-2 border-black/15 pl-3.5">
+                    <div className="text-xs text-neutral-500">{w.artist}</div>
+                    <h3 className="text-base font-semibold">{w.title}</h3>
+                    <p className="font-mono text-[11px] text-neutral-500">{w.spec}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("curatorial") && (
+        <section id="curatorial" className="border-t border-black/10 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <p className="mb-4 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+              02 / CURATORIAL ESSAY
+            </p>
+            <p className="max-w-3xl text-2xl font-medium leading-relaxed md:text-4xl">
+              当白墙退后至纯粹的尺度与光线，作品便不再是被解释的对象，而成为观者感知时间、呼吸与寂静的容器。
+            </p>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-black/10 px-6 py-24 md:px-12">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 border border-black/10 bg-white p-10">
+            <h2 className="text-2xl font-semibold md:text-4xl">预约分时段入馆与策展人导览</h2>
+            <button
+              type="button"
+              className="px-8 py-4 text-xs font-semibold tracking-widest text-white"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+          </div>
+          <footer className="mx-auto mt-12 flex max-w-6xl justify-between border-t border-black/10 pt-6 font-mono text-xs text-neutral-500">
+            <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+            <span>Exported from Motion Studio V2</span>
+          </footer>
+        </section>
+      )}
+
+      {selectedWork && (
+        <div
+          onClick={() => setSelectedWork(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl border border-black/15 bg-white p-8"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>
+                  AUDIO GUIDE LIGHTBOX
+                </div>
+                <h3 className="mt-1 text-2xl font-semibold">{selectedWork.title}</h3>
+                <p className="mt-1 font-mono text-xs text-neutral-500">
+                  {selectedWork.artist} · {selectedWork.spec}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedWork(null)}
+                className="border border-black/15 px-3 py-1 font-mono text-xs"
+              >
+                ESC
+              </button>
+            </div>
+            <p className="mt-6 text-sm leading-loose text-neutral-700">{selectedWork.guide}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+`;
 }
 
 const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
@@ -1464,6 +1963,8 @@ const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
   editorial: "器物志 典藏杂志出版站 (Editorial)",
   architecture: "筑境空间 瑞士网格建筑事务所站 (Architecture)",
   cinematic: "暗房影业 35mm 宽银幕电影站 (Cinematic)",
+  fashion: "素序高定 极简奢华时装站 (Fashion)",
+  gallery: "白盒美术馆 当代艺术策展站 (Gallery)",
 };
 
 function buildReadme(templateId: TemplateId, config: TemplateConfig): string {

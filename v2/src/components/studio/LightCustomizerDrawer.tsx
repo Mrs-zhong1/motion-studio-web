@@ -88,6 +88,20 @@ const ACCENT_PRESETS: Record<TemplateId, { label: string; hex: string }[]> = {
     { label: "霓虹青绿", hex: "#2DD4BF" },
     { label: "复古胶片橙", hex: "#F97316" },
   ],
+  fashion: [
+    { label: "高定绯红", hex: "#991B1B" },
+    { label: "曜石炭黑", hex: "#1C1917" },
+    { label: "香槟鎏金", hex: "#B4976C" },
+    { label: "松林深绿", hex: "#14532D" },
+    { label: "皇家钴蓝", hex: "#1E3A8A" },
+  ],
+  gallery: [
+    { label: "群青克莱因", hex: "#1D4ED8" },
+    { label: "朱砂印红", hex: "#C2410C" },
+    { label: "策展古铜", hex: "#854D0E" },
+    { label: "展墙石板", hex: "#475569" },
+    { label: "画廊徽墨", hex: "#111827" },
+  ],
 };
 
 export function LightCustomizerDrawer({

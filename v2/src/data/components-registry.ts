@@ -664,6 +664,421 @@ export function FloatingNavDock() {
     domesticPromptHint:
       "在单文件 HTML 中使用底部磨砂玻璃圆角胶囊容器（backdrop-filter: blur(20px)），监听鼠标 X 坐标并按高斯/线性距离曲线实时缩放每个图标的宽高，辅以平滑过渡与顶部悬浮中文 Tooltip。",
   },
+  {
+    id: "silk-wave-shader",
+    name: "SilkWaveShader",
+    nameZh: "液态丝绸波纹着色器",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    description:
+      "基于 OGL WebGL1 兼容片元着色器的高定液态丝绸褶皱背景，采用有限差分法线计算缎面高光与菲涅尔泛光，支持光标触碰涟漪与 CSS 降级。",
+    tags: ["OGL", "GLSL", "液态丝绸", "高定背景", "WebGL1"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "colorBase",
+        label: "丝绸底影色",
+        type: "color",
+        defaultValue: "#111118",
+        description: "控制丝绸褶皱深处的暗部基调",
+      },
+      {
+        key: "colorSilk",
+        label: "缎面高光色",
+        type: "color",
+        defaultValue: "#E2C7B5",
+        description: "控制丝绸波峰的香槟/柔光色泽",
+      },
+      {
+        key: "speed",
+        label: "飘动速率",
+        type: "number",
+        defaultValue: 1,
+        min: 0.2,
+        max: 2.5,
+        step: 0.1,
+        unit: "x",
+      },
+      {
+        key: "foldScale",
+        label: "褶皱密度",
+        type: "number",
+        defaultValue: 3.2,
+        min: 1.2,
+        max: 6.5,
+        step: 0.2,
+      },
+      {
+        key: "mouseReact",
+        label: "光标涟漪交互",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      colorBase: "#111118",
+      colorSilk: "#E2C7B5",
+      speed: 1,
+      foldScale: 3.2,
+      mouseReact: true,
+    },
+    sourceCode: `import { SilkWaveShader } from "@/components/registry";
+
+export function LuxuryHeroSilk() {
+  return (
+    <div className="relative h-[520px] w-full overflow-hidden rounded-3xl">
+      <SilkWaveShader
+        colorBase="#111118"
+        colorSilk="#E2C7B5"
+        speed={1}
+        foldScale={3.2}
+        mouseReact={true}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用原生 WebGL1 全屏三角形片元着色器，通过多层域扭曲正弦函数构造丝绸高度场，并用有限差分（无需 fwidth/dFdx）求解法线、双光源高光与菲涅尔缎面光泽；低性能或禁用 WebGL 时降级为双层暖调径向渐变。",
+  },
+  {
+    id: "chromatic-blob-shader",
+    name: "ChromaticBlobShader",
+    nameZh: "虹彩弥散光斑着色器",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    description:
+      "Apple / Stripe 级柔光虹彩弥散流体光斑着色器，结合有机融球势场与径向 RGB 色散采样，呈现通透的珠光玻璃氛围背景。",
+    tags: ["OGL", "GLSL", "虹彩光斑", "RGB 色散", "流体背景"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "colorPrimary",
+        label: "主虹彩色",
+        type: "color",
+        defaultValue: "#6366F1",
+      },
+      {
+        key: "colorSecondary",
+        label: "副洋红色",
+        type: "color",
+        defaultValue: "#EC4899",
+      },
+      {
+        key: "colorAccent",
+        label: "高光强调色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "speed",
+        label: "流动速率",
+        type: "number",
+        defaultValue: 1,
+        min: 0.2,
+        max: 2.5,
+        step: 0.1,
+        unit: "x",
+      },
+      {
+        key: "dispersion",
+        label: "色散强度",
+        type: "number",
+        defaultValue: 0.55,
+        min: 0.1,
+        max: 1.2,
+        step: 0.05,
+      },
+    ],
+    defaultProps: {
+      colorPrimary: "#6366F1",
+      colorSecondary: "#EC4899",
+      colorAccent: "#38BDF8",
+      speed: 1,
+      dispersion: 0.55,
+    },
+    sourceCode: `import { ChromaticBlobShader } from "@/components/registry";
+
+export function IridescentBackdrop() {
+  return (
+    <div className="relative h-[500px] w-full overflow-hidden rounded-3xl">
+      <ChromaticBlobShader
+        colorPrimary="#6366F1"
+        colorSecondary="#EC4899"
+        colorAccent="#38BDF8"
+        speed={1}
+        dispersion={0.55}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 WebGL1 片元着色器计算 4 个漂浮融球（Metaball）势场，结合光标平滑引力与径向 R/G/B 通道微偏移实现色散光晕，并叠加微弱屏幕抖动噪点消除暗部色带；降级方案使用三层高模糊度 radial-gradient 光斑。",
+  },
+  {
+    id: "scramble-decode-text",
+    name: "ScrambleDecodeText",
+    nameZh: "矩阵加密解码标题",
+    category: "typography",
+    categoryLabel: "中文排版与滚动",
+    description:
+      "面向中文与英数混排的赛博矩阵解码文字动效，基于 Intl.Segmenter 精准切分字素，逐字锁定真实文案并支持悬停/点击实时重播。",
+    tags: ["Intl.Segmenter", "中文解码", "赛博字体", "微交互"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "text",
+        label: "解码文案",
+        type: "string",
+        defaultValue: "矩阵解码 · QUANTUM MOTION 2026",
+      },
+      {
+        key: "speed",
+        label: "解码速率",
+        type: "number",
+        defaultValue: 1,
+        min: 0.3,
+        max: 2.5,
+        step: 0.1,
+        unit: "x",
+      },
+      {
+        key: "accentColor",
+        label: "前沿高光色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "triggerOnHover",
+        label: "悬停重播",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      text: "矩阵解码 · QUANTUM MOTION 2026",
+      speed: 1,
+      accentColor: "#38BDF8",
+      triggerOnHover: true,
+    },
+    sourceCode: `import { ScrambleDecodeText } from "@/components/registry";
+
+export function CyberHeadline() {
+  return (
+    <ScrambleDecodeText
+      text="矩阵解码 · QUANTUM MOTION 2026"
+      speed={1}
+      accentColor="#38BDF8"
+      triggerOnHover={true}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 Intl.Segmenter('zh-CN', { granularity: 'grapheme' }) 切分中英混排字符串，通过 requestAnimationFrame 随缓动进度逐字锁定目标字符，未锁定前沿字符按中文/拉丁字符集分别随机跳变并高亮显示，组件销毁时清理 RAF。",
+  },
+  {
+    id: "circular-text-orbit",
+    name: "CircularTextOrbit",
+    nameZh: "环形文字旋转印章",
+    category: "typography",
+    categoryLabel: "中文排版与滚动",
+    description:
+      "Awwwards 标志性环形 SVG 旋转印章徽章，针对中英混排自动均衡周长字距，悬停时基于角速度惯性丝滑反转或加速。",
+    tags: ["SVG", "环形文字", "印章徽章", "悬停惯性"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "text",
+        label: "环形文案",
+        type: "string",
+        defaultValue: "动效实验室 · MOTION STUDIO · AWWWARDS CRAFT · ",
+      },
+      {
+        key: "radius",
+        label: "轨道半径",
+        type: "number",
+        defaultValue: 96,
+        min: 64,
+        max: 140,
+        step: 4,
+        unit: "px",
+      },
+      {
+        key: "speed",
+        label: "旋转速率",
+        type: "number",
+        defaultValue: 1,
+        min: 0.2,
+        max: 3,
+        step: 0.1,
+        unit: "x",
+      },
+      {
+        key: "reverseOnHover",
+        label: "悬停反转方向",
+        type: "boolean",
+        defaultValue: true,
+      },
+      {
+        key: "accentColor",
+        label: "印章强调色",
+        type: "color",
+        defaultValue: "#F59E0B",
+      },
+    ],
+    defaultProps: {
+      text: "动效实验室 · MOTION STUDIO · AWWWARDS CRAFT · ",
+      radius: 96,
+      speed: 1,
+      reverseOnHover: true,
+      accentColor: "#F59E0B",
+    },
+    sourceCode: `import { CircularTextOrbit } from "@/components/registry";
+
+export function StudioStampBadge() {
+  return (
+    <CircularTextOrbit
+      text="动效实验室 · MOTION STUDIO · AWWWARDS CRAFT · "
+      radius={96}
+      speed={1}
+      reverseOnHover={true}
+      accentColor="#F59E0B"
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 SVG <path> 圆环配合 <textPath textLength> 让中英混排文字均匀环绕 360°，通过 requestAnimationFrame 持续更新旋转角度并在 mouseenter/mouseleave 时平滑插值角速度实现无跳变反转或加速。",
+  },
+  {
+    id: "card-stack-deck",
+    name: "CardStackDeck",
+    nameZh: "立体拖拽卡片牌堆",
+    category: "interaction",
+    categoryLabel: "物理交互与容器",
+    description:
+      "基于 Motion 弹簧物理与拖拽手势的 3D 层叠作品卡片堆，支持自由拖拽甩牌或点击切换 4 组精选视觉案例，实时呈现倾角与景深缩放。",
+    tags: ["Motion", "拖拽手势", "卡片层叠", "弹簧物理"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "cardOffset",
+        label: "层叠垂直间距",
+        type: "number",
+        defaultValue: 14,
+        min: 6,
+        max: 28,
+        step: 2,
+        unit: "px",
+      },
+      {
+        key: "scaleStep",
+        label: "景深缩放步进",
+        type: "number",
+        defaultValue: 0.06,
+        min: 0.02,
+        max: 0.12,
+        step: 0.01,
+      },
+      {
+        key: "rotationFactor",
+        label: "拖拽倾角幅度",
+        type: "number",
+        defaultValue: 16,
+        min: 4,
+        max: 30,
+        step: 2,
+        unit: "°",
+      },
+    ],
+    defaultProps: {
+      cardOffset: 14,
+      scaleStep: 0.06,
+      rotationFactor: 16,
+    },
+    sourceCode: `import { CardStackDeck } from "@/components/registry";
+
+export function InteractiveCaseDeck() {
+  return (
+    <CardStackDeck
+      cardOffset={14}
+      scaleStep={0.06}
+      rotationFactor={16}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用绝对定位卡片堆叠（按索引递减 scale 与递增 translateY），监听顶层卡片的 pointerdown/pointermove/pointerup 计算水平偏移与旋转倾角，超过阈值即触发飞出过渡并将首卡轮转至牌堆底部。",
+  },
+  {
+    id: "curtain-reveal-image",
+    name: "CurtainRevealImage",
+    nameZh: "电影级幕布揭幕画幅",
+    category: "interaction",
+    categoryLabel: "物理交互与容器",
+    description:
+      "电影级 clip-path 幕布揭幕与内部摄影画面反向缩放（Counter-Scale）组合动效，内置自底、自左、中轴展开与百叶窗 4 种导演级过场。",
+    tags: ["Motion", "Clip-Path", "幕布揭幕", "反向缩放"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "direction",
+        label: "揭幕方向",
+        type: "select",
+        defaultValue: "bottom",
+        options: [
+          { label: "自底揭幕 (bottom)", value: "bottom" },
+          { label: "自左推幕 (left)", value: "left" },
+          { label: "中轴展开 (center)", value: "center" },
+          { label: "百叶揭幕 (blinds)", value: "blinds" },
+        ],
+      },
+      {
+        key: "duration",
+        label: "过场时长",
+        type: "number",
+        defaultValue: 1.1,
+        min: 0.4,
+        max: 2.4,
+        step: 0.1,
+        unit: "s",
+      },
+      {
+        key: "curtainColor",
+        label: "前导幕布色",
+        type: "color",
+        defaultValue: "#E2C7B5",
+      },
+      {
+        key: "zoomScale",
+        label: "画面反向初始缩放",
+        type: "number",
+        defaultValue: 1.22,
+        min: 1.04,
+        max: 1.45,
+        step: 0.02,
+        unit: "x",
+      },
+    ],
+    defaultProps: {
+      direction: "bottom",
+      duration: 1.1,
+      curtainColor: "#E2C7B5",
+      zoomScale: 1.22,
+    },
+    sourceCode: `import { CurtainRevealImage } from "@/components/registry";
+
+export function EditorialReveal() {
+  return (
+    <CurtainRevealImage
+      direction="bottom"
+      duration={1.1}
+      curtainColor="#E2C7B5"
+      zoomScale={1.22}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 CSS clip-path: inset(...) 配合 cubic-bezier(0.76, 0, 0.24, 1) 实现画幅裁切揭幕，同时叠加一层纯色前导幕布（或 6 列交错 scaleY 百叶窗）并对内部 <img> 施加从 1.22 到 1.0 的反向缩放过渡。",
+  },
 ];
 
 export function getMotionComponentById(

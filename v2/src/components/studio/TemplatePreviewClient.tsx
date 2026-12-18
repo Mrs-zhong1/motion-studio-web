@@ -45,6 +45,16 @@ import {
   DEFAULT_CINEMATIC_CONFIG,
   CINEMATIC_SECTIONS,
 } from "@/templates/cinematic";
+import {
+  FashionTemplate,
+  DEFAULT_FASHION_CONFIG,
+  FASHION_SECTIONS,
+} from "@/templates/fashion";
+import {
+  GalleryTemplate,
+  DEFAULT_GALLERY_CONFIG,
+  GALLERY_SECTIONS,
+} from "@/templates/gallery";
 import { LightCustomizerDrawer } from "./LightCustomizerDrawer";
 import { cn } from "@/lib/utils";
 
@@ -124,6 +134,26 @@ const TEMPLATE_LIST: TemplateRegistryEntry[] = [
     defaultConfig: DEFAULT_CINEMATIC_CONFIG,
     sections: CINEMATIC_SECTIONS,
   },
+  {
+    slug: "fashion",
+    shortName: "高定时装",
+    title: "高定时装旗舰 · 素序高定",
+    brand: "ATELIER VERA",
+    styleTag: "纯白画廊 · 瑞士高定",
+    dotColor: "#991B1B",
+    defaultConfig: DEFAULT_FASHION_CONFIG,
+    sections: FASHION_SECTIONS,
+  },
+  {
+    slug: "gallery",
+    shortName: "当代艺术展",
+    title: "当代艺术展旗舰 · 白盒美术馆",
+    brand: "KUNSTHALLE",
+    styleTag: "白盒策展 · 语音灯箱",
+    dotColor: "#1D4ED8",
+    defaultConfig: DEFAULT_GALLERY_CONFIG,
+    sections: GALLERY_SECTIONS,
+  },
 ];
 
 const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> =
@@ -190,6 +220,10 @@ export function TemplatePreviewClient({ slug }: TemplatePreviewClientProps) {
         return <ArchitectureTemplate config={config} />;
       case "cinematic":
         return <CinematicTemplate config={config} />;
+      case "fashion":
+        return <FashionTemplate config={config} />;
+      case "gallery":
+        return <GalleryTemplate config={config} />;
     }
   };
 
@@ -209,7 +243,7 @@ export function TemplatePreviewClient({ slug }: TemplatePreviewClientProps) {
 
         <span className="h-4 w-px bg-white/12 shrink-0" aria-hidden="true" />
 
-        {/* Compact 6-Template Popover Switcher */}
+        {/* Compact 8-Template Popover Switcher */}
         <div ref={switcherRef} className="relative shrink-0">
           <button
             type="button"
@@ -230,7 +264,7 @@ export function TemplatePreviewClient({ slug }: TemplatePreviewClientProps) {
             />
             <span>{entry.shortName}</span>
             <span className="hidden md:inline text-[10px] font-mono text-slate-400">
-              · 6 套
+              · 8 套
             </span>
             <ChevronDown
               className={cn(
@@ -244,19 +278,19 @@ export function TemplatePreviewClient({ slug }: TemplatePreviewClientProps) {
             {switcherOpen && (
               <motion.div
                 role="listbox"
-                aria-label="选择 6 大旗舰模板"
+                aria-label="选择 8 大旗舰模板"
                 data-lenis-prevent
                 initial={{ opacity: 0, y: 8, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 6, scale: 0.97 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute right-[-78px] sm:right-0 top-[calc(100%+10px)] z-50 w-[min(308px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-white/15 bg-[#0B0D14]/96 p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-2xl"
+                className="absolute right-[-96px] sm:right-0 top-[calc(100%+10px)] z-50 w-[min(308px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-white/15 bg-[#0B0D14]/96 p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-2xl"
               >
                 <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                  <span>6 大行业旗舰模板</span>
+                  <span>8 大行业旗舰模板</span>
                   <span>SWITCH</span>
                 </div>
-                <div className="mt-0.5 flex flex-col gap-0.5 max-h-[70vh] overflow-y-auto">
+                <div className="mt-0.5 flex flex-col gap-0.5 max-h-[min(65vh,460px)] overflow-y-auto overscroll-contain">
                   {TEMPLATE_LIST.map((item) => {
                     const active = item.slug === slug;
                     return (

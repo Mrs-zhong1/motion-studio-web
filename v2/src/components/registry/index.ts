@@ -10,6 +10,12 @@ import { MagneticButton } from "./MagneticButton";
 import { SpotlightTiltCard } from "./SpotlightTiltCard";
 import { HorizontalPinGallery } from "./HorizontalPinGallery";
 import { InteractiveDock } from "./InteractiveDock";
+import { SilkWaveShader } from "./SilkWaveShader";
+import { ChromaticBlobShader } from "./ChromaticBlobShader";
+import { ScrambleDecodeText } from "./ScrambleDecodeText";
+import { CircularTextOrbit } from "./CircularTextOrbit";
+import { CardStackDeck } from "./CardStackDeck";
+import { CurtainRevealImage } from "./CurtainRevealImage";
 
 export { AuroraFluidShader } from "./AuroraFluidShader";
 export type { AuroraFluidShaderProps } from "./AuroraFluidShader";
@@ -44,6 +50,27 @@ export type {
 export { InteractiveDock } from "./InteractiveDock";
 export type { InteractiveDockProps } from "./InteractiveDock";
 
+export { SilkWaveShader } from "./SilkWaveShader";
+export type { SilkWaveShaderProps } from "./SilkWaveShader";
+
+export { ChromaticBlobShader } from "./ChromaticBlobShader";
+export type { ChromaticBlobShaderProps } from "./ChromaticBlobShader";
+
+export { ScrambleDecodeText } from "./ScrambleDecodeText";
+export type { ScrambleDecodeTextProps } from "./ScrambleDecodeText";
+
+export { CircularTextOrbit } from "./CircularTextOrbit";
+export type { CircularTextOrbitProps } from "./CircularTextOrbit";
+
+export { CardStackDeck } from "./CardStackDeck";
+export type { CardStackDeckProps } from "./CardStackDeck";
+
+export { CurtainRevealImage } from "./CurtainRevealImage";
+export type {
+  CurtainRevealDirection,
+  CurtainRevealImageProps,
+} from "./CurtainRevealImage";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "aurora-fluid-shader": AuroraFluidShader,
@@ -56,4 +83,10 @@ export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "spotlight-tilt-card": SpotlightTiltCard,
   "horizontal-pin-gallery": HorizontalPinGallery,
   "interactive-dock": InteractiveDock,
+  "silk-wave-shader": SilkWaveShader,
+  "chromatic-blob-shader": ChromaticBlobShader,
+  "scramble-decode-text": ScrambleDecodeText,
+  "circular-text-orbit": CircularTextOrbit,
+  "card-stack-deck": CardStackDeck,
+  "curtain-reveal-image": CurtainRevealImage,
 };

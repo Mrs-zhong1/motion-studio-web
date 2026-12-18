@@ -68,8 +68,8 @@ export default function HomePage() {
           />
 
           <p className="mx-auto mt-6 max-w-2xl text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed">
-            专为中文排版与国内落地打造。精选 10 大 WebGL / GSAP / 物理交互积木与
-            6 大行业旗舰模板——无需配置 Node 环境，站内改文案换色即可下载双击即跑独立 HTML，或一键复制国内 AI 直出 Prompt。
+            专为中文排版与国内落地打造。精选 16 大动效 / Shader 积木与
+            8 大行业旗舰模板——无需配置 Node 环境，站内改文案换色即可下载双击即跑独立 HTML，或一键复制国内 AI 直出 Prompt。
           </p>
 
           {/* Dual Magnetic CTAs */}
@@ -80,7 +80,7 @@ export default function HomePage() {
               className="group inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-sm font-semibold text-[#08090C] shadow-[0_14px_40px_rgba(255,255,255,0.2)] transition-all hover:scale-[1.02] hover:bg-sky-50"
             >
               <Sparkles className="h-4 w-4 text-sky-600" />
-              <span>探索 10 大动效积木</span>
+              <span>探索 16 大动效 / Shader 积木</span>
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
 
@@ -90,7 +90,7 @@ export default function HomePage() {
               className="group inline-flex items-center gap-2 rounded-2xl border border-white/18 bg-[#0B0D14]/70 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-xl transition-all hover:border-sky-400/50 hover:bg-sky-400/15"
             >
               <Layers className="h-4 w-4 text-sky-300" />
-              <span>浏览 6 大旗舰模板</span>
+              <span>浏览 8 大旗舰模板</span>
               <ArrowUpRight className="h-4 w-4 opacity-80 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
@@ -174,7 +174,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Flagship Templates Showcase — All 6 Museum-Grade Templates (ZERO extra WebGL canvases!) */}
+      {/* 3. Flagship Templates Showcase — All 8 Museum-Grade Templates (ZERO extra WebGL canvases!) */}
       <section
         id="templates"
         className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 border-t border-white/[0.06]"
@@ -182,18 +182,18 @@ export default function HomePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-10">
           <div>
             <span className="font-mono text-xs uppercase tracking-widest text-sky-400">
-              FLAGSHIP TEMPLATES · 06
+              FLAGSHIP TEMPLATES · 08
             </span>
             <h2 className="mt-2 text-2xl sm:text-4xl font-semibold tracking-tight text-white">
-              6 大行业旗舰模板，沉浸体验
+              8 大行业旗舰模板，沉浸体验
             </h2>
           </div>
           <p className="max-w-md text-sm text-slate-400">
-            覆盖创意机构、现代 SaaS、3D 硬件、文化杂志、建筑空间与电影首映。进入任意模板即可使用「轻编辑与导出」实时改文案换色并一键导出。
+            覆盖创意机构、现代 SaaS、3D 硬件、文化杂志、建筑空间、电影首映、高定时装与当代艺术展。进入任意模板即可使用「轻编辑与导出」实时改文案换色并一键导出。
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {/* Card 1: Creative Agency Flagship */}
           <Link
             href="/templates/agency"
@@ -376,7 +376,7 @@ export default function HomePage() {
                   <div className="absolute inset-8 rounded-full border border-white/20 bg-[#0A0A0D]" />
                   <div className="h-3.5 w-3.5 rounded-full bg-orange-400 shadow-[0_0_14px_rgba(249,115,22,0.95)]" />
                 </div>
-                <div className="ml-4 hidden sm:flex flex-col gap-1.5 font-mono text-[10px] text-zinc-400">
+                <div className="ml-4 hidden sm:flex lg:hidden flex-col gap-1.5 font-mono text-[10px] text-zinc-400">
                   <div className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
                     <span className="text-zinc-200">CNC 钛金属机身</span>
@@ -590,18 +590,126 @@ export default function HomePage() {
               </div>
             </div>
           </Link>
+
+          {/* Card 7: Luxury Fashion & Couture Flagship */}
+          <Link
+            href="/templates/fashion"
+            data-cursor-label="沉浸预览"
+            className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-red-700/50 hover:-translate-y-1"
+          >
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#FFFFFF]">
+              <img
+                src="/assets/templates/fashion-01.png"
+                alt="素序高定 / ATELIER VERA 高定时装旗舰模板预览"
+                className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/88 via-[#1C1917]/25 to-transparent" />
+              <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1C1917] shadow-sm">
+                  高定时装旗舰
+                </span>
+                <span className="rounded-full border border-white/20 bg-black/55 px-2 py-0.5 font-mono text-[10px] text-white backdrop-blur-md">
+                  07 · FASHION
+                </span>
+              </div>
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-red-200/95 uppercase">
+                    ATELIER VERA
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    素序高定 · 时装屋
+                  </h3>
+                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#1C1917] transition-transform duration-300 group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                极简纯白画廊式高定美学，内置 SS26 / AW26 三季画册切换、单品面料档案抽屉与沙龙试装预约。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  三季画册切换
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  单品档案抽屉
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  织物滚动视差
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          {/* Card 8: Contemporary Art Gallery Flagship */}
+          <Link
+            href="/templates/gallery"
+            data-cursor-label="沉浸预览"
+            className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] transition-all duration-500 hover:border-blue-500/50 hover:-translate-y-1"
+          >
+            <div className="relative h-[240px] w-full overflow-hidden bg-[#F8F8F6]">
+              <img
+                src="/assets/templates/gallery-01.png"
+                alt="白盒美术馆 / KUNSTHALLE 当代艺术展旗舰模板预览"
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/88 via-[#0F172A]/25 to-transparent" />
+              <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[#F8F8F6]/95 px-2.5 py-1 text-[11px] font-semibold text-[#111827] shadow-sm">
+                  当代艺术展旗舰
+                </span>
+                <span className="rounded-full border border-white/20 bg-black/55 px-2 py-0.5 font-mono text-[10px] text-white backdrop-blur-md">
+                  08 · GALLERY
+                </span>
+              </div>
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] tracking-widest text-blue-300/95 uppercase">
+                    KUNSTHALLE
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-semibold text-white truncate">
+                    白盒美术馆 · 特展
+                  </h3>
+                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F8F8F6] text-[#111827] transition-transform duration-300 group-hover:rotate-12">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed">
+                瑞士策展网格白盒空间，内置实体白边装裱、三厅交互切换、语音导览波形灯箱与分时预约。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  三厅语音灯箱
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  实体装裱展签
+                </span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
+                  分时门票预约
+                </span>
+              </div>
+            </div>
+          </Link>
         </div>
       </section>
 
-      {/* 4. Component Lab Teaser Grid (All 10 Components — Lightweight cards, NO WebGL canvases mounted here!) */}
+      {/* 4. Component Lab Teaser Grid (All 16 Components — Lightweight cards, NO WebGL canvases mounted here!) */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 border-t border-white/[0.06]">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10">
           <div>
             <span className="font-mono text-xs uppercase tracking-widest text-sky-400">
-              MOTION COMPONENT LAB
+              MOTION COMPONENT LAB · 16
             </span>
             <h2 className="mt-2 text-2xl sm:text-4xl font-semibold tracking-tight text-white">
-              10 大动效积木一览
+              16 大动效 / Shader 积木一览
             </h2>
           </div>
           <Link
@@ -613,7 +721,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {MOTION_COMPONENTS.map((comp, idx) => {
             const CatIcon = CATEGORY_ICON_MAP[comp.category];
             return (
@@ -732,6 +840,18 @@ export default function HomePage() {
               className="hover:text-white transition-colors"
             >
               电影首映
+            </Link>
+            <Link
+              href="/templates/fashion"
+              className="hover:text-white transition-colors"
+            >
+              高定时装
+            </Link>
+            <Link
+              href="/templates/gallery"
+              className="hover:text-white transition-colors"
+            >
+              当代艺术展
             </Link>
           </div>
         </div>

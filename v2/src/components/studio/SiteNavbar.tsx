@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const NAV_LINKS = [
   { href: "/", label: "首页", matchPrefix: "/" },
   { href: "/components", label: "动效积木实验室", matchPrefix: "/components" },
-  { href: "/#templates", label: "6 大旗舰模板", matchPrefix: "/templates" },
+  { href: "/#templates", label: "8 大旗舰模板", matchPrefix: "/templates" },
 ] as const;
 
 export function SiteNavbar() {
@@ -113,7 +113,7 @@ export function SiteNavbar() {
             >
               <Sparkles className="h-3.5 w-3.5 text-sky-300" />
               <span>
-                {pathname === "/components" ? "浏览 6 大旗舰模板" : "立即调试积木"}
+                {pathname === "/components" ? "浏览 8 大旗舰模板" : "立即调试积木"}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
             </Link>

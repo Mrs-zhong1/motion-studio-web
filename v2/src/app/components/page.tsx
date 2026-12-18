@@ -169,7 +169,9 @@ function MotionComponentLabInner() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 text-[11px] font-medium text-sky-300">
               <Sparkles className="h-3 w-3" />
-              <span>ReactBits 级交互调试台 · 10 大精选中文动效积木</span>
+              <span>
+                ReactBits 级交互调试台 · {MOTION_COMPONENTS.length} 大精选中文动效积木
+              </span>
             </div>
             <h1 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               动效积木实验室

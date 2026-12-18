@@ -236,6 +236,49 @@ function buildInlineWebGLScript(
         col += uAccent * flare * 0.32 * flicker;
         gl_FragColor = vec4(col, 1.0);
       }`,
+    fashion: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.24;
+        vec2 m = (uMouse - 0.5) * 0.32;
+        float fold1 = sin(p.x * 2.1 + p.y * 0.65 + t + m.x * 2.0);
+        float fold2 = cos(p.y * 1.8 - p.x * 0.45 - t * 0.7 + m.y * 2.0);
+        float silk = smoothstep(-0.7, 0.9, fold1 * 0.55 + fold2 * 0.45);
+        vec3 pureWhite = vec3(1.0, 1.0, 1.0);
+        vec3 pearl = vec3(0.961, 0.957, 0.953);
+        vec3 col = mix(pureWhite, pearl, silk * 0.68);
+        float veil = exp(-2.8 * length(p - vec2(0.55 + m.x, 0.18 + m.y)));
+        col = mix(col, uAccent, clamp(veil * 0.085, 0.0, 0.11));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    gallery: `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.18;
+        vec2 lightPos = vec2((uMouse.x - 0.5) * 0.55, 0.62 + sin(t) * 0.05);
+        float beam = exp(-1.9 * length((p - lightPos) * vec2(0.75, 1.15)));
+        float wash = smoothstep(-0.4, 0.9, p.y * 0.6 + 0.4);
+        vec3 wall = vec3(0.969, 0.969, 0.961);
+        vec3 plaster = vec3(0.935, 0.935, 0.925);
+        vec3 col = mix(plaster, wall, clamp(wash * 0.75 + beam * 0.35, 0.0, 1.0));
+        float tint = exp(-3.1 * length(p - vec2(-0.55 + (uMouse.x - 0.5) * 0.25, 0.32)));
+        col = mix(col, uAccent, clamp(tint * 0.09, 0.0, 0.12));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
   };
   const fragShader = shaderMap[mode];
 
@@ -3908,9 +3951,1208 @@ function buildCinematicStandaloneHtml(config: TemplateConfig): string {
 </html>`;
 }
 
+function buildFashionStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "素序高定 / SUXU ATELIER");
+  const title = escapeHtml(
+    config.heroTitle || "以刀锋剪裁与纯白留白，重塑当代高定廓形"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "创立于上海与巴黎的独立高级定制时装屋。在极简建筑比例与重磅桑蚕丝之间，探索克制而极具张力的身体雕塑语言。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约私享高定沙龙");
+  const accent = sanitizeColor(config.accentColor, "#991B1B");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showCollection = isEnabled(config.enabledSections, "collection");
+  const showAtelier = isEnabled(config.enabledSections, "atelier");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 高级定制时装档案</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F7F6F4;
+      --ink: #0A0A0A;
+      --muted: #6B6B6B;
+      --line: rgba(10, 10, 10, 0.12);
+      --accent: ${accent};
+      --font-serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px clamp(20px, 4vw, 56px);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-family: var(--font-serif); font-size: 16px; font-weight: 700;
+      letter-spacing: 0.2em; display: inline-flex; align-items: center; gap: 10px;
+    }
+    .brand-mark { width: 8px; height: 8px; background: var(--accent); display: inline-block; }
+    .nav { display: flex; gap: 28px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--muted); }
+    .nav a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    /* Hero */
+    .hero {
+      position: relative; min-height: 100svh; display: flex; align-items: stretch;
+      padding: 112px 0 64px; overflow: hidden;
+    }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 48%), #FFFFFF;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+    }
+    .issue-bar {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--muted);
+      border-bottom: 1px solid var(--line); padding-bottom: 14px;
+    }
+    .issue-tag { color: var(--accent); }
+    .display-title {
+      margin: 0; font-family: var(--font-serif); font-weight: 500;
+      font-size: clamp(38px, 6.4vw, 88px); line-height: 1.12; letter-spacing: -0.02em; max-width: 15ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot {
+      display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end;
+      border-top: 1px solid var(--line); padding-top: 28px;
+    }
+    @media (max-width: 767px) { .hero-foot { grid-template-columns: 1fr; } }
+    .hero-sub { margin: 0; max-width: 52ch; font-size: 15px; line-height: 1.9; color: #3A3A3A; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 15px 32px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
+      font-size: 12px; letter-spacing: 0.2em; font-weight: 600; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(76px, 10vw, 132px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.22em; color: var(--accent); margin-bottom: 14px; }
+    .section-title { margin: 0; font-family: var(--font-serif); font-size: clamp(28px, 4vw, 48px); font-weight: 500; }
+
+    /* 3-Season Lookbook */
+    .collection-head {
+      display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
+      margin-bottom: 36px;
+    }
+    .season-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .season-tab {
+      padding: 10px 20px; border: 1px solid var(--line); background: #FFFFFF; color: var(--muted);
+      font-size: 12px; letter-spacing: 0.14em; cursor: pointer; transition: all 0.2s ease;
+    }
+    .season-tab.is-active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+    .season-brief {
+      margin: 0 0 32px; padding: 18px 24px; border-left: 2px solid var(--accent); background: var(--surface);
+      font-size: 14px; line-height: 1.8; color: #3A3A3A;
+    }
+    .look-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    @media (max-width: 900px) { .look-grid { grid-template-columns: 1fr; } }
+    .look-card { cursor: pointer; border: 1px solid var(--line); background: #FFFFFF; transition: border-color 0.25s ease; }
+    .look-card:hover { border-color: var(--ink); }
+    .look-plate { aspect-ratio: 3 / 4; overflow: hidden; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .look-plate svg { width: 100%; height: 100%; display: block; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    .look-card:hover .look-plate svg { transform: scale(1.035); }
+    .look-meta { padding: 20px 22px; }
+    .look-no { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--accent); }
+    .look-name { margin: 8px 0 6px; font-family: var(--font-serif); font-size: 20px; font-weight: 500; }
+    .look-fabric { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+    /* Atelier */
+    .atelier-grid { display: grid; grid-template-columns: 320px 1fr; border: 1px solid var(--line); margin-top: 32px; }
+    @media (max-width: 860px) { .atelier-grid { grid-template-columns: 1fr; } }
+    .atelier-tabs { display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+    @media (max-width: 860px) { .atelier-tabs { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .atelier-tab {
+      text-align: left; padding: 24px; border: 0; border-bottom: 1px solid var(--line);
+      background: #FFFFFF; cursor: pointer; font-family: inherit; color: var(--ink);
+    }
+    .atelier-tab:last-child { border-bottom: 0; }
+    .atelier-tab.is-active { background: var(--ink); color: #FFFFFF; }
+    .atelier-tab-idx { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--accent); }
+    .atelier-tab.is-active .atelier-tab-idx { color: #FCA5A5; }
+    .atelier-tab-name { margin-top: 8px; font-family: var(--font-serif); font-size: 20px; }
+    .atelier-stage { padding: 36px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; background: var(--surface); }
+    .atelier-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; border-top: 1px solid var(--line); padding-top: 20px; }
+    @media (max-width: 600px) { .atelier-metrics { grid-template-columns: 1fr; } }
+    .metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 600; }
+    .metric-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* CTA */
+    .cta-box {
+      border: 1px solid var(--ink); padding: clamp(40px, 6vw, 76px);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 28px;
+      background: var(--ink); color: #FFFFFF;
+    }
+    .cta-box .btn-magnetic { background: #FFFFFF; color: var(--ink); border-color: #FFFFFF; }
+    .cta-box .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+
+    /* Lookbook Lightbox */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(10, 10, 10, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      width: min(860px, 100%); background: #FFFFFF; border: 1px solid var(--ink);
+      display: grid; grid-template-columns: 1fr 1fr; max-height: 90vh; overflow-y: auto;
+    }
+    @media (max-width: 720px) { .modal-card { grid-template-columns: 1fr; } }
+    .modal-visual { background: var(--surface); border-right: 1px solid var(--line); }
+    @media (max-width: 720px) { .modal-visual { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .modal-visual svg { width: 100%; height: 100%; display: block; }
+    .modal-body { padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+    .modal-close {
+      align-self: flex-end; border: 1px solid var(--line); background: transparent;
+      padding: 6px 14px; font-family: var(--font-mono); font-size: 11px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-mark"></span>${brand}</a>
+    <nav class="nav">
+      ${showCollection ? `<a href="#collection">01 LOOKBOOK</a>` : ""}
+      ${showAtelier ? `<a href="#atelier">02 ATELIER</a>` : ""}
+      ${showCta ? `<a href="#cta">03 SALON</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="issue-bar">
+          <span>HAUTE COUTURE · SHANGHAI / PARIS</span>
+          <span class="issue-tag">ARCHIVE NO. 26 · PURE GALLERY EDITION</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showCollection ? "collection" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCollection
+        ? `<section class="section" id="collection">
+      <div class="container">
+        <div class="collection-head">
+          <div>
+            <div class="kicker">01 / 3-SEASON COUTURE LOOKBOOK</div>
+            <h2 class="section-title">三季高级定制造型档案</h2>
+          </div>
+          <div class="season-tabs" id="season-tabs">
+            <button type="button" class="season-tab is-active" data-season="0">2026 春夏 · 素丝</button>
+            <button type="button" class="season-tab" data-season="1">2026 秋冬 · 曜黑</button>
+            <button type="button" class="season-tab" data-season="2">高定胶囊 · 绯红</button>
+          </div>
+        </div>
+        <p class="season-brief" id="season-brief"></p>
+        <div class="look-grid" id="look-grid"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showAtelier
+        ? `<section class="section" id="atelier">
+      <div class="container">
+        <div class="kicker">02 / ATELIER SAVOIR-FAIRE</div>
+        <h2 class="section-title">高定工坊手艺与立体剪裁</h2>
+        <div class="atelier-grid">
+          <div class="atelier-tabs" id="atelier-tabs">
+            <button type="button" class="atelier-tab is-active" data-craft="0">
+              <div class="atelier-tab-idx">CRAFT 01</div>
+              <div class="atelier-tab-name">无省道建筑立体剪裁</div>
+            </button>
+            <button type="button" class="atelier-tab" data-craft="1">
+              <div class="atelier-tab-idx">CRAFT 02</div>
+              <div class="atelier-tab-name">重磅桑蚕丝手推微褶</div>
+            </button>
+            <button type="button" class="atelier-tab" data-craft="2">
+              <div class="atelier-tab-idx">CRAFT 03</div>
+              <div class="atelier-tab-name">暗纹绯红丝线手工钉珠</div>
+            </button>
+          </div>
+          <div class="atelier-stage">
+            <div>
+              <div class="kicker" id="craft-kicker" style="margin-bottom:10px;"></div>
+              <h3 id="craft-title" style="margin:0 0 14px;font-family:var(--font-serif);font-size:26px;font-weight:500;"></h3>
+              <p id="craft-desc" style="margin:0;color:#3A3A3A;line-height:1.9;font-size:14px;"></p>
+            </div>
+            <div class="atelier-metrics" id="craft-metrics"></div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <div class="kicker" style="color:#FCA5A5;">03 / PRIVATE SALON APPOINTMENT</div>
+            <h2 style="margin:0;font-family:var(--font-serif);font-size:clamp(26px,3.6vw,42px);font-weight:500;">一对一高定量体与面料甄选</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="fashion-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · FASHION STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <div class="modal-backdrop" id="look-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-visual" id="modal-visual"></div>
+      <div class="modal-body">
+        <button type="button" class="modal-close" id="modal-close">CLOSE · ESC</button>
+        <div>
+          <div class="look-no" id="modal-no"></div>
+          <h3 id="modal-title" style="margin:10px 0 14px;font-family:var(--font-serif);font-size:28px;font-weight:500;"></h3>
+          <p id="modal-desc" style="margin:0 0 18px;font-size:14px;line-height:1.85;color:#3A3A3A;"></p>
+          <div id="modal-specs" style="font-family:var(--font-mono);font-size:11px;line-height:2;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("fashion", accent, speed) : ""}
+
+      var seasons = [
+        {
+          brief: "SS26「素丝」系列以未漂染重磅桑蚕丝与极简建筑肩线为核心，在纯白画廊光线下呈现近乎失重的雕塑垂坠感。",
+          looks: [
+            {
+              no: "SS26 · LOOK 01",
+              name: "斜裁象牙白桑蚕丝长袍",
+              fabric: "40 姆米双宫真丝 · 68 工时手工卷边",
+              desc: "整幅真丝未经横向拼接，仅凭 45° 斜裁张力贴合肩颈曲线，行走间呈现水波般克制光泽。",
+              specs: "ORIGIN: HANGZHOU SILK LOOM / ATELIER HOURS: 68H / EDITION: 08 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#F8F7F5"/><path d="M165 92 L255 92 L288 492 L132 492 Z" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="1.2"/><line x1="210" y1="92" x2="210" y2="492" stroke="#0A0A0A" stroke-opacity="0.22"/><line x1="165" y1="160" x2="275" y2="340" stroke="${accent}" stroke-width="1.4"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#6B6B6B">LOOK 01 / BIAS SILK</text></svg>'
+            },
+            {
+              no: "SS26 · LOOK 07",
+              name: "雕塑感立领精纺羊毛大衣",
+              fabric: "Super 180s 澳毛 · 隐形牛角暗扣",
+              desc: "以建筑悬挑概念重塑肩部结构，内衬采用手工锁边素绸，保持锋利轮廓与轻盈体感。",
+              specs: "ORIGIN: BIELLA WOOL MILL / ATELIER HOURS: 92H / EDITION: 05 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#F4F3F0"/><polygon points="140,108 280,108 310,486 110,486" fill="#0A0A0A"/><rect x="198" y="108" width="24" height="378" fill="#FFFFFF" fill-opacity="0.1"/><line x1="140" y1="196" x2="280" y2="196" stroke="${accent}" stroke-width="2"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#6B6B6B">LOOK 07 / ARCHITECTURAL COAT</text></svg>'
+            },
+            {
+              no: "SS26 · LOOK 14",
+              name: "单褶几何阔腿礼服套装",
+              fabric: "真丝羊毛混纺 · 手工马尾衬",
+              desc: "修长单褶自腰际垂直延伸至地面，极度克制的正负空间比例勾勒利落步态。",
+              specs: "ORIGIN: PARIS ATELIER / ATELIER HOURS: 74H / EDITION: 10 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#FAF9F7"/><rect x="150" y="104" width="120" height="165" fill="none" stroke="#0A0A0A" stroke-width="1.4"/><rect x="136" y="274" width="66" height="218" fill="#0A0A0A"/><rect x="218" y="274" width="66" height="218" fill="#0A0A0A"/><circle cx="210" cy="186" r="24" fill="${accent}" fill-opacity="0.85"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#6B6B6B">LOOK 14 / MONOLITH SUIT</text></svg>'
+            }
+          ]
+        },
+        {
+          brief: "AW26「曜黑」系列向墨黑光影致敬，通过哑光羊绒、漆面真丝与暗绯红内衬构筑高反差冬日廓形。",
+          looks: [
+            {
+              no: "AW26 · LOOK 02",
+              name: "双面羊绒茧形斗篷大衣",
+              fabric: "100% 内蒙古阿拉善白羊绒 · 全手工暗缝",
+              desc: "零明线工艺将两层羊绒无缝贴合，下摆暗藏绯红真丝滚边，仅在转身瞬间隐约闪现。",
+              specs: "ORIGIN: ALXA CASHMERE / ATELIER HOURS: 110H / EDITION: 06 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#111111"/><path d="M120 120 Q210 76 300 120 L330 480 L90 480 Z" fill="#050505" stroke="rgba(255,255,255,0.28)"/><line x1="210" y1="100" x2="210" y2="480" stroke="${accent}" stroke-width="2"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">LOOK 02 / OBSIDIAN CAPE</text></svg>'
+            },
+            {
+              no: "AW26 · LOOK 09",
+              name: "高领结构针织与塔夫绸半裙",
+              fabric: "精纺美利奴 + 法国挺括塔夫绸",
+              desc: "上半身极致贴合的针织肌理与下半身雕塑感几何裙摆形成戏剧化体积对比。",
+              specs: "ORIGIN: LYON TAFFETA / ATELIER HOURS: 64H / EDITION: 12 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#18181B"/><rect x="165" y="100" width="90" height="150" fill="#09090B" stroke="rgba(255,255,255,0.3)"/><polygon points="165,255 255,255 322,486 98,486" fill="#27272A" stroke="rgba(255,255,255,0.35)"/><line x1="98" y1="486" x2="322" y2="486" stroke="${accent}" stroke-width="3"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">LOOK 09 / TAFFETA VOLUME</text></svg>'
+            },
+            {
+              no: "AW26 · LOOK 18",
+              name: "曜石黑缎面驳领吸烟装",
+              fabric: "重磅真丝公爵缎 · 手工纳驳头",
+              desc: "以精密男装工艺重新定义女性晚装礼服，锋利枪驳领在微光下折射克制银芒。",
+              specs: "ORIGIN: SHANGHAI ATELIER / ATELIER HOURS: 86H / EDITION: 08 PCS",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#0E0E10"/><polygon points="145,108 210,235 275,108 290,486 130,486" fill="#1F1F23" stroke="rgba(255,255,255,0.28)"/><polygon points="175,108 210,235 245,108" fill="#FFFFFF"/><circle cx="210" cy="276" r="6" fill="${accent}"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">LOOK 18 / LE SMOKING</text></svg>'
+            }
+          ]
+        },
+        {
+          brief: "COUTURE CAPSULE「绯红」限量高定胶囊系列，全系列仅制作 15 件独立编号藏品，向东方朱砂与巴黎高定传统致意。",
+          looks: [
+            {
+              no: "CAPSULE · NO. 01",
+              name: "朱砂绯红手推褶晚礼服",
+              fabric: "定制植物染真丝欧根纱 · 180 工时",
+              desc: "超过 240 道手工细褶在人台逐一固定定型，呈现宛如折纸雕塑般的立体光影。",
+              specs: "EDITION: 03 PCS WORLDWIDE / ATELIER HOURS: 180H / NUMBERED",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#FFFFFF"/><polygon points="155,96 265,96 314,492 106,492" fill="${accent}"/><g stroke="rgba(255,255,255,0.32)" stroke-width="1"><line x1="175" y1="96" x2="145" y2="492"/><line x1="210" y1="96" x2="210" y2="492"/><line x1="245" y1="96" x2="275" y2="492"/></g><text x="28" y="42" font-family="monospace" font-size="11" fill="#0A0A0A">CAPSULE 01 / CRIMSON PLEAT</text></svg>'
+            },
+            {
+              no: "CAPSULE · NO. 02",
+              name: "纯白极简披风与绯红腰封",
+              fabric: "双层重磅公爵缎 · 丝绒手工镶边",
+              desc: "大面积无装饰纯白披风仅以一道建筑感绯红腰封收束，视觉重心高度纯粹。",
+              specs: "EDITION: 05 PCS WORLDWIDE / ATELIER HOURS: 135H / NUMBERED",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#F5F5F4"/><path d="M130 104 L290 104 L320 490 L100 490 Z" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="1.2"/><rect x="136" y="236" width="148" height="34" fill="${accent}"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#0A0A0A">CAPSULE 02 / GALLERY CAPE</text></svg>'
+            },
+            {
+              no: "CAPSULE · NO. 03",
+              name: "墨黑丝绒暗纹钉珠长裙",
+              fabric: "真丝基底丝绒 · 4200 颗手工微珠",
+              desc: "手工缝制哑光黑曜石微珠与绯红玻璃管珠，在步履移动时勾勒低语般的星轨光泽。",
+              specs: "EDITION: 02 PCS WORLDWIDE / ATELIER HOURS: 240H / NUMBERED",
+              svg: '<svg viewBox="0 0 420 560"><rect width="420" height="560" fill="#0A0A0A"/><path d="M168 98 L252 98 L272 492 L148 492 Z" fill="#171717" stroke="rgba(255,255,255,0.28)"/><circle cx="210" cy="180" r="3" fill="${accent}"/><circle cx="195" cy="240" r="2.5" fill="#FFFFFF"/><circle cx="226" cy="295" r="3" fill="${accent}"/><circle cx="204" cy="356" r="2.5" fill="#FFFFFF"/><text x="28" y="42" font-family="monospace" font-size="11" fill="#A3A3A3">CAPSULE 03 / NOCTURNE BEAD</text></svg>'
+            }
+          ]
+        }
+      ];
+
+      var activeSeason = 0;
+      var modal = document.getElementById("look-modal");
+
+      function openLookModal(look) {
+        if (!modal || !look) return;
+        document.getElementById("modal-visual").innerHTML = look.svg;
+        document.getElementById("modal-no").textContent = look.no;
+        document.getElementById("modal-title").textContent = look.name;
+        document.getElementById("modal-desc").textContent = look.desc;
+        document.getElementById("modal-specs").textContent = look.specs;
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeLookModal() {
+        if (!modal) return;
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      var closeBtn = document.getElementById("modal-close");
+      if (closeBtn) closeBtn.addEventListener("click", closeLookModal);
+      if (modal) {
+        modal.addEventListener("click", function (e) { if (e.target === modal) closeLookModal(); });
+      }
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLookModal(); });
+
+      function renderSeason(idx) {
+        activeSeason = idx;
+        var s = seasons[idx] || seasons[0];
+        var brief = document.getElementById("season-brief");
+        var grid = document.getElementById("look-grid");
+        if (brief) brief.textContent = s.brief;
+        if (!grid) return;
+        grid.innerHTML = s.looks.map(function (look, i) {
+          return '<article class="look-card" data-look="' + i + '">' +
+            '<div class="look-plate">' + look.svg + '</div>' +
+            '<div class="look-meta">' +
+              '<div class="look-no">' + look.no + '</div>' +
+              '<h3 class="look-name">' + look.name + '</h3>' +
+              '<p class="look-fabric">' + look.fabric + '</p>' +
+            '</div></article>';
+        }).join("");
+        grid.querySelectorAll(".look-card").forEach(function (card) {
+          card.addEventListener("click", function () {
+            var li = Number(card.getAttribute("data-look") || 0);
+            openLookModal(seasons[activeSeason].looks[li]);
+          });
+        });
+      }
+      renderSeason(0);
+
+      document.querySelectorAll("#season-tabs .season-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll("#season-tabs .season-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderSeason(Number(tab.getAttribute("data-season") || 0));
+        });
+      });
+
+      var crafts = [
+        {
+          kicker: "MOULAGE · 3D DRAPING",
+          title: "直接于白胚人台完成的无省道立体剪裁",
+          desc: "摒弃平面纸样套版，首席版师在 1:1 定制白胚人台上直接以大头针塑形，反复推敲领口、肩斜与背部余量的重力平衡。",
+          metrics: [["38 次", "平均人台试坯次数"], ["±0.5 mm", "手工锁边精度"], ["100%", "天然纤维胚布"]]
+        },
+        {
+          kicker: "PLISSÉ · HAND-PLEATING",
+          title: "重磅桑蚕丝高温蒸汽手推微褶工艺",
+          desc: "精选 40 姆米以上重磅真丝，经由工坊定制折纸模具与低温蒸汽定型，令织物拥有既锋利又柔韧的建筑折痕。",
+          metrics: [["240 道", "单件礼服褶皱数"], ["180 h", "单件手工定型工时"], ["40 mm", "桑蚕丝克重规格"]]
+        },
+        {
+          kicker: "BRODERIE · COUTURE EMBROIDERY",
+          title: "克制留白中的暗纹手工钉珠与丝线刺绣",
+          desc: "拒绝浮夸满绣，仅在领缘、袖口与暗褶转折处以法式钩针点缀哑光黑曜石微珠与绯红真丝线。",
+          metrics: [["4,200 颗", "手工微珠精选"], ["12 位", "资深刺绣工艺师"], ["编号签章", "每件独立档案"]]
+        }
+      ];
+
+      function renderCraft(idx) {
+        var c = crafts[idx] || crafts[0];
+        var k = document.getElementById("craft-kicker");
+        var t = document.getElementById("craft-title");
+        var d = document.getElementById("craft-desc");
+        var m = document.getElementById("craft-metrics");
+        if (k) k.textContent = c.kicker;
+        if (t) t.textContent = c.title;
+        if (d) d.textContent = c.desc;
+        if (m) {
+          m.innerHTML = c.metrics.map(function (row) {
+            return '<div><div class="metric-val">' + row[0] + '</div><div class="metric-lbl">' + row[1] + '</div></div>';
+          }).join("");
+        }
+      }
+      renderCraft(0);
+
+      document.querySelectorAll("#atelier-tabs .atelier-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll("#atelier-tabs .atelier-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderCraft(Number(tab.getAttribute("data-craft") || 0));
+        });
+      });
+
+      var ctaBtn = document.getElementById("fashion-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () { ctaBtn.textContent = "已登记高定私享沙龙预约 ✓"; });
+      }
+
+      document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          var rect = btn.getBoundingClientRect();
+          var dx = (e.clientX - (rect.left + rect.width / 2)) * 0.18;
+          var dy = (e.clientY - (rect.top + rect.height / 2)) * 0.18;
+          btn.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+        });
+        btn.addEventListener("pointerleave", function () {
+          btn.style.transform = "translate3d(0,0,0)";
+        });
+      });
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.9 / SPEED, stagger: 0.042 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildGalleryStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "白盒美术馆 / WHITE CUBE MUSEUM");
+  const title = escapeHtml(
+    config.heroTitle || "在静默白盒之中，聆听光影与单色的空间回响"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "2026 年度特展《光的边界：当代极简艺术与空间知觉》。三大主题展厅呈现 9 件馆藏代表作，支持在线语音导览与策展档案检索。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约特展观展门票");
+  const accent = sanitizeColor(config.accentColor, "#1D4ED8");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showHalls = isEnabled(config.enabledSections, "halls");
+  const showCuratorial = isEnabled(config.enabledSections, "curatorial");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 当代艺术策展导览</title>
+  <style>
+    :root {
+      --wall: #F7F7F5;
+      --wall-deep: #EFEFEA;
+      --mat: #FFFFFF;
+      --ink: #111111;
+      --muted: #666660;
+      --line: rgba(17, 17, 17, 0.11);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--wall); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px clamp(20px, 4vw, 56px);
+      background: rgba(247, 247, 245, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; display: inline-flex; align-items: center; gap: 10px; }
+    .brand-sq { width: 10px; height: 10px; background: var(--accent); display: inline-block; }
+    .nav { display: flex; gap: 28px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--muted); }
+    .nav a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    /* Hero */
+    .hero {
+      position: relative; min-height: 100svh; display: flex; align-items: stretch;
+      padding: 112px 0 64px; overflow: hidden;
+    }
+    #ambient-webgl, .hero-fallback { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero-fallback {
+      background: radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 46%), #F7F7F5;
+      z-index: 0;
+    }
+    #ambient-webgl { z-index: 1; }
+    .hero-inner {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+    }
+    .exhibition-bar {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--muted);
+      border-bottom: 1px solid var(--line); padding-bottom: 14px;
+    }
+    .exhibition-dates { color: var(--accent); font-weight: 600; }
+    .display-title {
+      margin: 0; font-size: clamp(36px, 5.8vw, 80px); font-weight: 600;
+      line-height: 1.12; letter-spacing: -0.025em; max-width: 16ch;
+    }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .hero-foot {
+      display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end;
+      border-top: 1px solid var(--line); padding-top: 28px;
+    }
+    @media (max-width: 767px) { .hero-foot { grid-template-columns: 1fr; } }
+    .hero-sub { margin: 0; max-width: 54ch; font-size: 15px; line-height: 1.85; color: #3F3F3B; }
+    .btn-magnetic {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 30px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
+      font-size: 13px; letter-spacing: 0.12em; font-weight: 600; cursor: pointer; will-change: transform;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-magnetic:hover { background: var(--accent); border-color: var(--accent); }
+
+    .section { padding: clamp(76px, 10vw, 132px) 0; border-top: 1px solid var(--line); }
+    .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 14px; }
+    .section-title { margin: 0; font-size: clamp(26px, 3.8vw, 46px); font-weight: 600; letter-spacing: -0.02em; }
+
+    /* 3-Hall Curatorial Guide with Physical 14px White Frame Matting */
+    .halls-head {
+      display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
+      margin-bottom: 32px;
+    }
+    .hall-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hall-tab {
+      padding: 10px 18px; border: 1px solid var(--line); background: var(--mat);
+      color: var(--muted); font-size: 12px; letter-spacing: 0.08em; cursor: pointer;
+    }
+    .hall-tab.is-active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .hall-note {
+      margin: 0 0 36px; max-width: 70ch; font-size: 14px; line-height: 1.85; color: var(--muted);
+    }
+    .artwork-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+    @media (max-width: 960px) { .artwork-grid { grid-template-columns: 1fr; } }
+    .artwork-card { cursor: pointer; display: flex; flex-direction: column; gap: 18px; }
+    .artwork-frame {
+      padding: 14px;
+      background: var(--mat);
+      border: 1px solid rgba(17, 17, 17, 0.1);
+      box-shadow: 0 12px 32px rgba(17, 17, 17, 0.07), inset 0 0 0 1px rgba(17, 17, 17, 0.04);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+    }
+    .artwork-card:hover .artwork-frame {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 42px rgba(17, 17, 17, 0.11), inset 0 0 0 1px rgba(17, 17, 17, 0.06);
+    }
+    .artwork-canvas { aspect-ratio: 4 / 3; overflow: hidden; background: #EAEAE6; }
+    .artwork-canvas svg { width: 100%; height: 100%; display: block; }
+    .wall-label {
+      border-left: 2px solid var(--line); padding-left: 14px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .artwork-card:hover .wall-label { border-left-color: var(--accent); }
+    .wl-artist { font-size: 12px; color: var(--muted); }
+    .wl-title { font-size: 17px; font-weight: 600; }
+    .wl-spec { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .wl-audio {
+      margin-top: 6px; display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--accent);
+    }
+
+    /* Curatorial Statement */
+    .curatorial-text {
+      margin: 0; font-size: clamp(24px, 3.5vw, 42px); line-height: 1.55; max-width: 30ch; font-weight: 500;
+    }
+    .scrub-seg { opacity: 0.22; transition: opacity 0.2s linear; }
+    .visitor-grid {
+      margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+      background: var(--line); border: 1px solid var(--line);
+    }
+    @media (max-width: 760px) { .visitor-grid { grid-template-columns: 1fr; } }
+    .visitor-cell { background: var(--wall); padding: 24px; }
+    .visitor-lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--muted); }
+    .visitor-val { margin-top: 8px; font-size: 15px; line-height: 1.7; }
+
+    /* CTA */
+    .cta-panel {
+      background: var(--mat); border: 1px solid var(--line);
+      padding: clamp(36px, 5vw, 68px);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;
+    }
+    .footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+
+    /* Audio-Guide Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 60; background: rgba(17, 17, 17, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .lightbox.is-open { display: flex; }
+    .lightbox-panel {
+      width: min(940px, 100%); background: var(--wall); border: 1px solid var(--line);
+      display: grid; grid-template-columns: 1.1fr 0.9fr; max-height: 92vh; overflow-y: auto;
+    }
+    @media (max-width: 780px) { .lightbox-panel { grid-template-columns: 1fr; } }
+    .lightbox-art { padding: 32px; display: flex; align-items: center; justify-content: center; background: var(--wall-deep); }
+    .lightbox-art .artwork-frame { width: 100%; }
+    .lightbox-info { padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; background: var(--mat); }
+    .lb-close {
+      align-self: flex-end; border: 1px solid var(--line); background: transparent;
+      padding: 6px 14px; font-family: var(--font-mono); font-size: 11px; cursor: pointer;
+    }
+    .audio-box {
+      border: 1px solid var(--line); background: var(--wall); padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .audio-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .audio-btn {
+      padding: 8px 16px; border: 1px solid var(--accent); background: var(--accent); color: #FFFFFF;
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; cursor: pointer;
+    }
+    .audio-bar { width: 100%; height: 4px; background: rgba(17, 17, 17, 0.12); overflow: hidden; }
+    .audio-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s linear; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#hero" class="brand"><span class="brand-sq"></span>${brand}</a>
+    <nav class="nav">
+      ${showHalls ? `<a href="#halls">01 HALLS</a>` : ""}
+      ${showCuratorial ? `<a href="#curatorial">02 CURATORIAL</a>` : ""}
+      ${showCta ? `<a href="#cta">03 VISIT</a>` : ""}
+    </nav>
+  </header>
+
+  <main>
+    ${
+      showHero
+        ? `<section class="hero" id="hero">
+      ${webglCanvas}
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="exhibition-bar">
+          <span>CURRENT EXHIBITION · WHITE CUBE PERMANENT &amp; SPECIAL HALLS</span>
+          <span class="exhibition-dates">2026.05.01 — 2026.10.18</span>
+        </div>
+        <h1 class="display-title js-cjk-reveal">${title}</h1>
+        <div class="hero-foot">
+          <p class="hero-sub">${subtitle}</p>
+          <a href="#${showHalls ? "halls" : "cta"}" class="btn-magnetic js-magnetic">${cta} ↗</a>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showHalls
+        ? `<section class="section" id="halls">
+      <div class="container">
+        <div class="halls-head">
+          <div>
+            <div class="kicker">01 / 3-HALL CURATORIAL GUIDE</div>
+            <h2 class="section-title">三展厅策展导览与语音灯箱</h2>
+          </div>
+          <div class="hall-tabs" id="hall-tabs">
+            <button type="button" class="hall-tab is-active" data-hall="0">一号展厅 · 空间与光</button>
+            <button type="button" class="hall-tab" data-hall="1">二号展厅 · 单色秩序</button>
+            <button type="button" class="hall-tab" data-hall="2">三号展厅 · 静默装置</button>
+          </div>
+        </div>
+        <p class="hall-note" id="hall-note"></p>
+        <div class="artwork-grid" id="artwork-grid"></div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCuratorial
+        ? `<section class="section" id="curatorial">
+      <div class="container">
+        <div class="kicker">02 / CURATORIAL ESSAY</div>
+        <p class="curatorial-text js-scrub-text">
+          当白墙退后至纯粹的尺度与光线，作品便不再是被解释的对象，而成为观者感知时间、呼吸与寂静的容器。
+        </p>
+        <div class="visitor-grid">
+          <div class="visitor-cell">
+            <div class="visitor-lbl">OPENING HOURS</div>
+            <div class="visitor-val">周二至周日 10:00 — 18:00<br/>周一闭馆（法定节假日除外）</div>
+          </div>
+          <div class="visitor-cell">
+            <div class="visitor-lbl">CURATORIAL TEAM</div>
+            <div class="visitor-val">总策展人：沈清晏<br/>空间光影顾问：白盒建筑研究组</div>
+          </div>
+          <div class="visitor-cell">
+            <div class="visitor-lbl">AUDIO GUIDE</div>
+            <div class="visitor-val">全馆支持双语语音导览<br/>点击上方任意装裱作品即可试听</div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="section" id="cta">
+      <div class="container">
+        <div class="cta-panel">
+          <div>
+            <div class="kicker">03 / PLAN YOUR VISIT</div>
+            <h2 style="margin:0;font-size:clamp(24px,3.4vw,40px);">预约分时段入馆与策展人导览</h2>
+          </div>
+          <button type="button" class="btn-magnetic js-magnetic" id="gallery-cta-btn">${cta} ↗</button>
+        </div>
+        <footer class="footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>MOTION STUDIO V2 · GALLERY STANDALONE</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <div class="lightbox" id="art-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lightbox-panel">
+      <div class="lightbox-art">
+        <div class="artwork-frame"><div class="artwork-canvas" id="lb-canvas"></div></div>
+      </div>
+      <div class="lightbox-info">
+        <button type="button" class="lb-close" id="lb-close">CLOSE · ESC</button>
+        <div>
+          <div class="kicker" id="lb-hall" style="margin-bottom:8px;"></div>
+          <h3 id="lb-title" style="margin:0 0 6px;font-size:24px;"></h3>
+          <div id="lb-meta" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:18px;"></div>
+          <div class="audio-box">
+            <div class="audio-controls">
+              <button type="button" class="audio-btn" id="audio-toggle">▶ 播放语音导览</button>
+              <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);" id="audio-time">00:00 / 01:30</span>
+            </div>
+            <div class="audio-bar"><div class="audio-fill" id="audio-fill"></div></div>
+          </div>
+          <p id="lb-transcript" style="margin:18px 0 0;font-size:14px;line-height:1.9;color:#3F3F3B;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("gallery", accent, speed) : ""}
+
+      var halls = [
+        {
+          label: "HALL 01 · SPACE & LIGHT",
+          note: "一号展厅聚焦自然光与建筑几何的关系，三件大尺度作品均在无直射人工光条件下依靠天窗漫射呈现层次。",
+          works: [
+            {
+              artist: "林序之 · 2024",
+              title: "《午后天窗 No. 04》",
+              spec: "布面矿物颜料 · 180 × 135 cm",
+              duration: 90,
+              transcript: "艺术家在长达六个月的观察中，记录美术馆北向天窗于每日下午两点投射在石灰墙上的灰白梯度，以十三层稀薄矿物颜料还原光的厚度。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#EFEFE9"/><polygon points="120,0 440,0 520,450 200,450" fill="#FFFFFF" fill-opacity="0.72"/><line x1="200" y1="450" x2="120" y2="0" stroke="#111111" stroke-opacity="0.18"/><rect x="330" y="130" width="90" height="190" fill="${accent}" fill-opacity="0.16"/></svg>'
+            },
+            {
+              artist: "周岚 · 2025",
+              title: "《折射与余白》",
+              spec: "光学玻璃、铝板 · 140 × 105 cm",
+              duration: 75,
+              transcript: "当观者在作品前左右缓步移动时，夹层光学玻璃将展厅墙面的环境光折射出极细微的冷暖偏移，使空白本身成为画面。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#E9ECEF"/><rect x="110" y="75" width="380" height="300" fill="#F8FAFC" stroke="#111111" stroke-opacity="0.22"/><line x1="110" y1="225" x2="490" y2="225" stroke="${accent}" stroke-width="2"/><circle cx="300" cy="225" r="78" fill="none" stroke="#111111" stroke-opacity="0.28"/></svg>'
+            },
+            {
+              artist: "陈默白 · 2023",
+              title: "《灰墙上的第三种白》",
+              spec: "石膏、亚麻布 · 160 × 120 cm",
+              duration: 105,
+              transcript: "通过不同目数的天然石膏粉与冷榨亚麻仁油调和，作品表面呈现由哑光至微光的连续过渡，邀请观者近距离凝视肌理。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F4F3EF"/><rect x="64" y="64" width="220" height="322" fill="#ECEAE3"/><rect x="316" y="64" width="220" height="322" fill="#FFFFFF"/><line x1="300" y1="64" x2="300" y2="386" stroke="#111111" stroke-opacity="0.2"/></svg>'
+            }
+          ]
+        },
+        {
+          label: "HALL 02 · MONOCHROME ORDER",
+          note: "二号展厅以群青与炭黑单色系为主轴，探讨纯粹色域在当代白盒空间中的心理重力与边界秩序。",
+          works: [
+            {
+              artist: "沈砚 · 2025",
+              title: "《群青深度 #11》",
+              spec: "天然青金石色粉、木板 · 150 × 112 cm",
+              duration: 95,
+              transcript: "受国际克莱因蓝启发，艺术家采用无光泽树脂黏合剂保留青金石颗粒的原始吸光特性，在白墙中央形成深邃的视觉引力场。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F5F5F2"/><rect x="82" y="62" width="436" height="326" fill="${accent}"/><rect x="112" y="92" width="376" height="266" fill="none" stroke="rgba(255,255,255,0.22)"/></svg>'
+            },
+            {
+              artist: "顾清河 · 2024",
+              title: "《平行线秩序 VII》",
+              spec: "铅笔、丙烯、棉纸 · 120 × 90 cm",
+              duration: 80,
+              transcript: "全幅由 480 条等距手工石墨线构成，在绝对理性网格中保留手腕呼吸带来的微弱颤动。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#FAFAF8"/><g stroke="#111111" stroke-opacity="0.35" stroke-width="1.2"><line x1="90" y1="90" x2="510" y2="90"/><line x1="90" y1="135" x2="510" y2="135"/><line x1="90" y1="180" x2="510" y2="180"/><line x1="90" y1="225" x2="510" y2="225"/><line x1="90" y1="270" x2="510" y2="270"/><line x1="90" y1="315" x2="510" y2="315"/><line x1="90" y1="360" x2="510" y2="360"/></g><line x1="90" y1="225" x2="510" y2="225" stroke="${accent}" stroke-width="2.5"/></svg>'
+            },
+            {
+              artist: "陆知年 · 2026",
+              title: "《墨块与呼吸》",
+              spec: "松烟墨、宣纸裱板 · 170 × 128 cm",
+              duration: 88,
+              transcript: "将传统松烟墨以极简几何色块方式重塑，墨缘自然渗化出纤细灰晕，连接东方水墨与西方极简主义。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F2F1EC"/><rect x="140" y="88" width="320" height="274" fill="#141414"/><rect x="260" y="160" width="80" height="130" fill="#F2F1EC" fill-opacity="0.08"/></svg>'
+            }
+          ]
+        },
+        {
+          label: "HALL 03 · SILENT INSTALLATIONS",
+          note: "三号展厅呈现三件跨媒介空间装置档案，结合声场、石材与悬置结构，构成展览的静默终章。",
+          works: [
+            {
+              artist: "白盒声音小组 · 2026",
+              title: "《440Hz 的寂静悬锤》",
+              spec: "黄铜、钢索、低频共振器 · 空间装置",
+              duration: 110,
+              transcript: "一根长达六米的黄铜悬锤静止悬于展厅正中，每六十秒释放一次几不可闻的低频共振，提示空间的物理存在。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#EFEFE9"/><line x1="300" y1="0" x2="300" y2="285" stroke="#111111" stroke-width="1.5"/><circle cx="300" cy="308" r="24" fill="${accent}"/><ellipse cx="300" cy="396" rx="120" ry="14" fill="none" stroke="#111111" stroke-opacity="0.22"/></svg>'
+            },
+            {
+              artist: "许闻声 · 2025",
+              title: "《石材剖面与光隙》",
+              spec: "洞石、隐藏式 LED · 220 × 80 × 60 cm",
+              duration: 85,
+              transcript: "两块未抛光罗马洞石之间仅保留 18 毫米垂直缝隙，内部隐藏柔和冷白光源，宛如建筑被切开的一道瞬间。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#E8E7E1"/><rect x="120" y="64" width="166" height="322" fill="#D5D3CA"/><rect x="314" y="64" width="166" height="322" fill="#D5D3CA"/><rect x="292" y="64" width="16" height="322" fill="#FFFFFF"/></svg>'
+            },
+            {
+              artist: "宋微尘 · 2026",
+              title: "《无题（镜像地平线）》",
+              spec: "镜面不锈钢、水盘 · 300 × 150 cm",
+              duration: 100,
+              transcript: "静止的浅水盘与展厅地面齐平，完整倒映上方白色穹顶，使观者在步入瞬间产生天地翻转的空间错觉。",
+              svg: '<svg viewBox="0 0 600 450"><rect width="600" height="450" fill="#F7F7F5"/><rect x="0" y="232" width="600" height="218" fill="#E4E6EB"/><line x1="0" y1="232" x2="600" y2="232" stroke="${accent}" stroke-width="1.8"/><circle cx="300" cy="150" r="42" fill="#FFFFFF" stroke="#111111" stroke-opacity="0.16"/><circle cx="300" cy="314" r="42" fill="#FFFFFF" fill-opacity="0.4" stroke="#111111" stroke-opacity="0.1"/></svg>'
+            }
+          ]
+        }
+      ];
+
+      var activeHall = 0;
+      var lightbox = document.getElementById("art-lightbox");
+      var audioTimer = null;
+      var audioPlaying = false;
+      var audioElapsed = 0;
+      var audioDuration = 90;
+
+      function fmtTime(sec) {
+        var m = Math.floor(sec / 60);
+        var s = Math.floor(sec % 60);
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      function syncAudioUi() {
+        var btn = document.getElementById("audio-toggle");
+        var tm = document.getElementById("audio-time");
+        var fill = document.getElementById("audio-fill");
+        if (btn) btn.textContent = audioPlaying ? "❚❚ 暂停语音导览" : "▶ 播放语音导览";
+        if (tm) tm.textContent = fmtTime(audioElapsed) + " / " + fmtTime(audioDuration);
+        if (fill) fill.style.width = Math.min(100, (audioElapsed / Math.max(audioDuration, 1)) * 100).toFixed(1) + "%";
+      }
+
+      function stopAudio() {
+        audioPlaying = false;
+        if (audioTimer) { clearInterval(audioTimer); audioTimer = null; }
+        syncAudioUi();
+      }
+
+      var audioBtn = document.getElementById("audio-toggle");
+      if (audioBtn) {
+        audioBtn.addEventListener("click", function () {
+          if (audioPlaying) {
+            stopAudio();
+          } else {
+            if (audioElapsed >= audioDuration) audioElapsed = 0;
+            audioPlaying = true;
+            syncAudioUi();
+            audioTimer = setInterval(function () {
+              audioElapsed += 1;
+              if (audioElapsed >= audioDuration) {
+                audioElapsed = audioDuration;
+                stopAudio();
+              } else {
+                syncAudioUi();
+              }
+            }, 1000);
+          }
+        });
+      }
+
+      function openLightbox(work, hallLabel) {
+        if (!lightbox || !work) return;
+        stopAudio();
+        audioElapsed = 0;
+        audioDuration = work.duration || 90;
+        document.getElementById("lb-canvas").innerHTML = work.svg;
+        document.getElementById("lb-hall").textContent = hallLabel;
+        document.getElementById("lb-title").textContent = work.title;
+        document.getElementById("lb-meta").textContent = work.artist + " · " + work.spec;
+        document.getElementById("lb-transcript").textContent = work.transcript;
+        syncAudioUi();
+        lightbox.classList.add("is-open");
+        lightbox.setAttribute("aria-hidden", "false");
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        stopAudio();
+        lightbox.classList.remove("is-open");
+        lightbox.setAttribute("aria-hidden", "true");
+      }
+
+      var lbClose = document.getElementById("lb-close");
+      if (lbClose) lbClose.addEventListener("click", closeLightbox);
+      if (lightbox) {
+        lightbox.addEventListener("click", function (e) { if (e.target === lightbox) closeLightbox(); });
+      }
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLightbox(); });
+
+      function renderHall(idx) {
+        activeHall = idx;
+        var h = halls[idx] || halls[0];
+        var note = document.getElementById("hall-note");
+        var grid = document.getElementById("artwork-grid");
+        if (note) note.textContent = h.note;
+        if (!grid) return;
+        grid.innerHTML = h.works.map(function (w, i) {
+          return '<article class="artwork-card" data-work="' + i + '">' +
+            '<div class="artwork-frame"><div class="artwork-canvas">' + w.svg + '</div></div>' +
+            '<div class="wall-label">' +
+              '<span class="wl-artist">' + w.artist + '</span>' +
+              '<span class="wl-title">' + w.title + '</span>' +
+              '<span class="wl-spec">' + w.spec + '</span>' +
+              '<span class="wl-audio">♪ 点击打开语音导览 (' + fmtTime(w.duration) + ')</span>' +
+            '</div></article>';
+        }).join("");
+        grid.querySelectorAll(".artwork-card").forEach(function (card) {
+          card.addEventListener("click", function () {
+            var wi = Number(card.getAttribute("data-work") || 0);
+            openLightbox(halls[activeHall].works[wi], halls[activeHall].label);
+          });
+        });
+      }
+      renderHall(0);
+
+      document.querySelectorAll("#hall-tabs .hall-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll("#hall-tabs .hall-tab").forEach(function (t) { t.classList.remove("is-active"); });
+          tab.classList.add("is-active");
+          renderHall(Number(tab.getAttribute("data-hall") || 0));
+        });
+      });
+
+      var galBtn = document.getElementById("gallery-cta-btn");
+      if (galBtn) {
+        galBtn.addEventListener("click", function () { galBtn.textContent = "已锁定白盒美术馆观展预约 ✓"; });
+      }
+
+      document.querySelectorAll(".js-magnetic").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          var rect = btn.getBoundingClientRect();
+          var dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
+          var dy = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
+          btn.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+        });
+        btn.addEventListener("pointerleave", function () {
+          btn.style.transform = "translate3d(0,0,0)";
+        });
+      });
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.9 / SPEED, stagger: 0.042 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+          document.querySelectorAll(".js-scrub-text").forEach(function (el) {
+            var parts = segmentChinese((el.textContent || "").trim());
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="scrub-seg">' + p.replace(/</g, "&lt;") + '</span>';
+            }).join("");
+            var segs = el.querySelectorAll(".scrub-seg");
+            if (hasGsap && hasST && !reduced) {
+              window.gsap.to(segs, {
+                opacity: 1, stagger: 0.04, ease: "none",
+                scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 42%", scrub: true }
+              });
+            } else {
+              segs.forEach(function (s) { s.style.opacity = "1"; });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
- * for any of the 6 flagship templates, reflecting every TemplateConfig customization
+ * for any of the 8 flagship templates, reflecting every TemplateConfig customization
  * (brandName, heroTitle, heroSubtitle, accentColor, motionSpeed, enableWebGL,
  * enabledSections, ctaText).
  */
@@ -3931,5 +5173,9 @@ export function generateStandaloneTemplateHtml(
       return buildArchitectureStandaloneHtml(config);
     case "cinematic":
       return buildCinematicStandaloneHtml(config);
+    case "fashion":
+      return buildFashionStandaloneHtml(config);
+    case "gallery":
+      return buildGalleryStandaloneHtml(config);
   }
 }

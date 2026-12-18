@@ -11,6 +11,8 @@ const VALID_SLUGS: TemplateId[] = [
   "editorial",
   "architecture",
   "cinematic",
+  "fashion",
+  "gallery",
 ];
 
 const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
@@ -43,6 +45,16 @@ const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
     title: "电影首映旗舰 · 暗房影业 — Motion Studio 动效工坊",
     description:
       "2.39:1 宽银幕电影首映与品牌影像模板，内置 24fps 35mm 胶片颗粒 WebGL 着色器、三幕分镜放映机与影展桂冠演职员表。",
+  },
+  fashion: {
+    title: "高定时装旗舰 · 素序高定 — Motion Studio 动效工坊",
+    description:
+      "极简纯白画廊式高定时装屋整站模板，内置 SS26 / AW26 / RESORT 三季画册动态切换、单品面料档案抽屉、工坊织物视差与私人沙龙试装预约。",
+  },
+  gallery: {
+    title: "当代艺术展旗舰 · 白盒美术馆 — Motion Studio 动效工坊",
+    description:
+      "瑞士策展网格白盒美术馆整站模板，内置实体白边装裱展品、三厅交互切换、语音导览波形灯箱、策展前言动线及分时预约系统。",
   },
 };
 

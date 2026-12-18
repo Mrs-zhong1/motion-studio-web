@@ -74,7 +74,9 @@ export type TemplateId =
   | "product-3d"
   | "editorial"
   | "architecture"
-  | "cinematic";
+  | "cinematic"
+  | "fashion"
+  | "gallery";
 
 export interface TemplateSectionSpec {
   /** Stable section key matching TemplateConfig.enabledSections */
