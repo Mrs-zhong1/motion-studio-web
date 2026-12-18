@@ -1,0 +1,362 @@
+import type {
+  MotionComponentMeta,
+  TemplateConfig,
+  TemplateId,
+} from "../motion/types";
+
+interface SectionDescriptor {
+  id: string;
+  label: string;
+  summary: string;
+}
+
+const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
+  agency: [
+    {
+      id: "hero",
+      label: "全屏视觉首屏 (Hero)",
+      summary:
+        "开场帷幕揭示 + 巨幅中英混排大标题（Intl.Segmenter 按词遮罩升起）+ 暖光 WebGL 流动基底 + 底部元数据与磁吸滚动提示",
+    },
+    {
+      id: "manifesto",
+      label: "品牌滚动宣言 (Manifesto)",
+      summary:
+        "深墨黑（#0B0B0D）高反差篇章，GSAP ScrollTrigger scrub 驱动逐字点亮工作室美学宣言",
+    },
+    {
+      id: "gallery",
+      label: "横向大片案例画廊 (Horizontal Gallery)",
+      summary:
+        "桌面端（>=768px）GSAP pin 横向胶片滚动 + 卡片悬停自定义磁性语义光标（「查看项目」）+ 点击弹出案例详情浮层；移动端（<768px）自动切换为纵向堆叠零横向溢出",
+    },
+    {
+      id: "services",
+      label: "瑞士网格服务手风琴 (Services Accordion)",
+      summary:
+        "4 项核心能力（品牌数字旗舰 / WebGL 空间体验 / 交互设计系统 / 动效电影指导）平滑展开收起交互",
+    },
+    {
+      id: "cta",
+      label: "巨型磁吸联络尾屏与页脚 (CTA & Footer)",
+      summary:
+        "全幅深色收尾宣言 + 物理弹簧磁吸主按钮 + 极简版权页脚",
+    },
+  ],
+  saas: [
+    {
+      id: "hero",
+      label: "建筑感微光首屏与 3D 控制台 (Hero)",
+      summary:
+        "建筑透视微光网格 + WebGL 氛围光束 + Intl.Segmenter 中文大标题 + 磁吸 CTA + 随滚动从 3D 透视平滑展平的实时产品预览台",
+    },
+    {
+      id: "workflow",
+      label: "三态交互工作流控制台 (Interactive Workflow)",
+      summary:
+        "左侧三步切换标签（01 信号采集 / 02 智能编排 / 03 极速交付）+ 右侧真实可点击、可筛选、可切换任务状态的实时代码仪表盘（严禁使用假静态截图）",
+    },
+    {
+      id: "bento",
+      label: "非对称 6 格微光 Bento 矩阵 (Bento Grid)",
+      summary:
+        "鼠标追踪 1px 径向微光边框 + 轻微 3D 透视倾斜，每格内置微型实时数据/指令可视化（延迟折线、流水线、⌘K 面板、安全盾、CJK 排版指标等）",
+    },
+    {
+      id: "pricing",
+      label: "月付/年付弹簧切换定价区 (Pricing)",
+      summary:
+        "探索版 / 专业版 / 企业旗舰版三栏架构，支持月付/年付平滑切换并实时更新价格",
+    },
+    {
+      id: "cta",
+      label: "高对比度收尾 CTA 与页脚 (CTA & Footer)",
+      summary:
+        "极简高对比度行动召唤横幅 + 磁吸主按钮 + 产品信息页脚",
+    },
+  ],
+};
+
+function isSectionEnabled(
+  enabledSections: Record<string, boolean>,
+  id: string
+): boolean {
+  return enabledSections[id] !== false;
+}
+
+function formatMotionSpeedLabel(speed: number): string {
+  const safe = Number.isFinite(speed) ? Math.max(0.25, Math.min(3, speed)) : 1;
+  if (safe <= 0.75) return `${safe.toFixed(2)}x（电影慢节奏，舒缓沉稳）`;
+  if (safe >= 1.35) return `${safe.toFixed(2)}x（清脆疾速，高响应感）`;
+  return `${safe.toFixed(2)}x（标准 Awwwards 丝滑节奏）`;
+}
+
+function formatSectionsList(
+  templateId: TemplateId,
+  enabledSections: Record<string, boolean>
+): { enabledLines: string; disabledLines: string } {
+  const specs = TEMPLATE_SECTIONS[templateId];
+  const enabled: string[] = [];
+  const disabled: string[] = [];
+
+  specs.forEach((sec, idx) => {
+    if (isSectionEnabled(enabledSections, sec.id)) {
+      enabled.push(
+        `${idx + 1}. **[开启] ${sec.label}**（\`${sec.id}\`）：${sec.summary}`
+      );
+    } else {
+      disabled.push(`- [已关闭，请勿生成] ${sec.label}（\`${sec.id}\`）`);
+    }
+  });
+
+  return {
+    enabledLines:
+      enabled.length > 0
+        ? enabled.join("\n")
+        : "1. 至少保留 Hero 首屏与 CTA 尾屏区块。",
+    disabledLines:
+      disabled.length > 0 ? disabled.join("\n") : "（无关闭区块，全部生成）",
+  };
+}
+
+function getAestheticGuidelines(
+  templateId: TemplateId,
+  accentColor: string
+): string {
+  if (templateId === "agency") {
+    return [
+      "- **模板定位**：创意数字机构 / 独立设计工作室大片站（对标 Cuberto / Locomotive / Noomo）。",
+      "- **色彩系统（反 AI 廉价味铁律）**：以**暖白画廊宣纸底（`#F4F2ED`）+ 浓墨黑字（`#111113`）**为主调，与**深曜石黑（`#0B0B0D`）+ 暖灰白字（`#F4F2ED`）**形成戏剧化章节明暗切换；品牌强调色严格使用 `" +
+        accentColor +
+        "`。",
+      "- **严禁事项**：严禁出现廉价的「黑底 + 荧光紫/荧光绿渐变 + 发光霓虹描边卡片 + 廉价 Emoji 图标」模板味。",
+      "- **交互灵魂**：桌面端实现极细圆点自定义磁性语义光标（悬停画廊作品自动变形为带「查看项目」文字的圆环），移动端触摸设备自动隐藏；大留白、强网格、电影感宽画幅。",
+    ].join("\n");
+  }
+
+  return [
+    "- **模板定位**：现代 AI / SaaS 生产力工具官网（对标 Linear / Raycast / Vercel）。",
+    "- **色彩系统（反 AI 廉价味铁律）**：以**建筑感冷灰曜石黑（`#090A0F`）+ 1px 金属发丝线（`rgba(255,255,255,0.08)`）+ 冰银文字层级（`#F1F5F9` / `#94A3B8`）**为主调；品牌强调色严格克制地使用 `" +
+      accentColor +
+      "` 点缀高光与活跃状态。",
+    "- **严禁事项**：严禁使用厚重发光彩虹渐变或死板的假静态占位图；产品展示区必须是真正可点击、可筛选、有状态反馈的实时前端代码工作台。",
+    "- **交互灵魂**：1px 鼠标追踪径向微光边框、3D 透视展平控制台、清脆物理阻尼微交互与精确的数据排版。",
+  ].join("\n");
+}
+
+/**
+ * Generates a structured Chinese Prompt engineered specifically for mainland China
+ * AI tools (豆包 Doubao, 腾讯 WorkBuddy, DeepSeek, Kimi) so they immediately output
+ * a single self-contained zero-build `.html` file that runs in preview sandboxes.
+ */
+export function buildTemplateDomesticPrompt(
+  templateId: TemplateId,
+  config: TemplateConfig
+): string {
+  const templateTitle =
+    templateId === "agency"
+      ? "创意机构大片站（Agency / Editorial）"
+      : "现代 AI SaaS 产品站（SaaS / Architectural）";
+  const { enabledLines, disabledLines } = formatSectionsList(
+    templateId,
+    config.enabledSections
+  );
+  const aesthetic = getAestheticGuidelines(templateId, config.accentColor);
+  const webglRule = config.enableWebGL
+    ? `- **原生 WebGL GLSL 着色器背景（已开启）**：在 Hero 背景内联原生 WebGL1 \`<canvas>\` 片段着色器（不依赖 Three.js/OGL 大包），实现与品牌色 \`${config.accentColor}\` 呼应的 60fps 丝滑光影流场；自动限制 \`dpr <= 1.5\`，使用 \`IntersectionObserver\` 在离屏时暂停渲染，并在 \`prefers-reduced-motion: reduce\` 或不支持 WebGL 时平滑降级为优雅 CSS 径向渐变。`
+    : `- **轻量静态光影背景（WebGL 已关闭）**：不初始化 WebGL 上下文，改用高性能多层 CSS 径向光晕与细微建筑噪点/网格纹理，保证极速首屏与低功耗。`;
+
+  return `# 任务指令：生成 Awwwards 级动效整站（单文件零构建 HTML，适配豆包 / WorkBuddy / DeepSeek / Kimi 预览沙盒）
+
+请你扮演顶级创意前端工程师与美术指导，为我一次性编写一个**可直接运行、惊艳流畅的单个完整 \`.html\` 文件**。
+
+## 一、强制输出契约（必须严格遵守）
+1. **必须输出单个自包含 \`.html\` 文件**：所有 HTML、CSS（\`<style>\`）与 JavaScript（\`<script>\`）全部内联在同一文件中，**严禁**输出 React / Next.js / Vite / npm / 多文件目录结构，确保粘贴进 **豆包、腾讯 WorkBuddy、DeepSeek、Kimi** 预览沙盒或双击本地浏览器即可直接运行，零构建步骤、零报错。
+2. **国内免翻墙高速 CDN 与优雅降级**：
+   - 动效库优先使用国内高速镜像（\`cdn.staticfile.net\` 或 \`npm.elemecdn.com\`），并配置 \`onerror\` 自动回退到 \`cdn.jsdelivr.net\`：
+     - GSAP 3：\`https://cdn.staticfile.net/gsap/3.12.5/gsap.min.js\`
+     - ScrollTrigger：\`https://cdn.staticfile.net/gsap/3.12.5/ScrollTrigger.min.js\`
+     - Lenis 平滑滚动：\`https://cdn.staticfile.net/lenis/1.1.14/lenis.min.js\`（或 \`https://npm.elemecdn.com/lenis@1.1.14/dist/lenis.min.js\`）
+   - 若离线或 CDN 不可达，页面内容必须默认完整可见，交互通过原生 JS 优雅降级，绝不白屏。
+3. **中文字体与原生中文分词动效**：
+   - 使用国内高颜值无闪烁系统字体栈：\`"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。
+   - 等待 \`document.fonts.ready\` 后，使用浏览器原生 \`Intl.Segmenter('zh-CN', { granularity: 'word' })\` 对主标题进行真正的中文按词切分，包裹 \`overflow: hidden\` 遮罩层实现优雅的逐词升起动效。
+4. **响应式与零横向溢出**：
+   - 完整适配桌面端（1440px）与移动端（390px），根节点设置 \`overflow-x: clip\`，严禁出现任何横向滚动条。
+
+## 二、品牌与定制参数（请原样嵌入页面）
+- **模板风格**：${templateTitle}
+- **品牌名称（brandName）**：${config.brandName}
+- **主标题（heroTitle）**：${config.heroTitle}
+- **副标题（heroSubtitle）**：${config.heroSubtitle}
+- **品牌强调色（accentColor）**：\`${config.accentColor}\`
+- **全局动效倍率（motionSpeed）**：${formatMotionSpeedLabel(config.motionSpeed)}（所有 GSAP 时长均按 \`基础时长 / ${config.motionSpeed}\` 换算）
+- **WebGL 着色器开关（enableWebGL）**：${config.enableWebGL ? "开启" : "关闭"}
+- **主行动按钮文案（ctaText）**：${config.ctaText}
+
+## 三、视觉美学指导（去 AI 模板味）
+${aesthetic}
+${webglRule}
+
+## 四、页面区块结构（按以下开关精确生成）
+### 需要生成的区块：
+${enabledLines}
+
+### 不需要生成的区块：
+${disabledLines}
+
+## 五、动效与交互细节清单
+- **平滑滚动**：初始化 Lenis 并通过 \`gsap.ticker\` 同步 ScrollTrigger（检测到 \`prefers-reduced-motion: reduce\` 时自动关闭）。
+- **物理磁吸按钮**：主 CTA 按钮（文案：「${config.ctaText}」）具备鼠标接近时的平滑磁吸跟随与松手弹性回弹效果。
+- **真实可交互内容**：${
+    templateId === "agency"
+      ? "横向画廊卡片点击后必须可打开案例详情弹窗（支持 ESC 和点击遮罩关闭）；服务列表手风琴必须支持平滑展开/折叠。"
+      : "工作流三态 Tab 切换、右侧任务筛选与状态切换、Bento 卡片 1px 径向微光边框追踪、定价月付/年付切换全部必须用真实原生 JS 实现可点击交互。"
+  }
+
+请直接输出完整、无需任何省略（不要写 \`// 此处省略...\`）的单文件 HTML 代码。`;
+}
+
+/**
+ * Generates a structured React + TypeScript + Tailwind + GSAP developer prompt
+ * for IDE workflows (Cursor / Windsurf / Trae / Claude Code).
+ */
+export function buildTemplateDeveloperPrompt(
+  templateId: TemplateId,
+  config: TemplateConfig
+): string {
+  const templateTitle =
+    templateId === "agency"
+      ? "Creative Agency Flagship (AgencyTemplate)"
+      : "Modern AI SaaS Flagship (SaasTemplate)";
+  const { enabledLines, disabledLines } = formatSectionsList(
+    templateId,
+    config.enabledSections
+  );
+  const aesthetic = getAestheticGuidelines(templateId, config.accentColor);
+
+  return `# Developer Prompt: Build ${templateTitle} (React 19 + TypeScript + Tailwind CSS v4 + GSAP)
+
+Build a production-grade Awwwards-caliber interactive landing page using **React 19 + TypeScript + Tailwind CSS v4 + GSAP 3 (\`@gsap/react\`) + Lenis + Motion (\`motion/react\`)**.
+
+## 1. Active TemplateConfig
+\`\`\`json
+${JSON.stringify(config, null, 2)}
+\`\`\`
+
+## 2. Art Direction & Anti-AI-Slop Rules
+${aesthetic}
+
+## 3. Motion & Rendering Architecture (Strict Engineering Guardrails)
+1. **Strict Transform Ownership**: GSAP (\`ScrollTrigger\`) owns scroll-driven choreography ONLY; \`motion/react\` owns component micro-interactions (spring tabs, modals, accordions, magnetic buttons). **NEVER animate \`transform\` on the same DOM node with both GSAP and Motion.**
+2. **Safe React Lifecycle**: Wrap every GSAP timeline & ScrollTrigger inside \`useGSAP({ scope: containerRef, dependencies: [...] })\` from \`@gsap/react\` so unmount cleanly reverts \`pin-spacer\` and inline styles without hydration or DOM conflicts.
+3. **Lenis + GSAP Sync**: Sync \`lenis.on("scroll", ScrollTrigger.update)\` with \`gsap.ticker.add((time) => lenis.raf(time * 1000))\` and \`gsap.ticker.lagSmoothing(0)\`. Respect \`prefers-reduced-motion: reduce\`.
+4. **CJK Typography Engine**: Use domestic CJK-first system stack (\`PingFang SC\`, \`HarmonyOS Sans SC\`, \`MiSans\`, \`Noto Sans SC\`). Wait for \`document.fonts.ready\`, then split Chinese copy via \`new Intl.Segmenter("zh-CN", { granularity: "word" })\` before applying masked line/word reveals.
+5. **WebGL Resource Guard**: ${
+    config.enableWebGL
+      ? "Wrap any OGL/WebGL canvas in an `IntersectionObserver` viewport guard that pauses the `requestAnimationFrame` loop offscreen, caps `dpr <= 1.5` on mobile, and degrades cleanly to a CSS gradient on reduced motion."
+      : "`enableWebGL` is `false`: omit WebGL canvases and render refined CSS architectural lighting/grids."
+  }
+6. **Responsive Integrity**: Zero horizontal overflow on both \`1440x900\` desktop and \`390x844\` mobile (\`overflow-x: clip\`, \`gsap.matchMedia()\` for desktop-only horizontal pinning).
+
+## 4. Sections to Implement
+### Enabled Sections
+${enabledLines}
+
+### Disabled Sections (Omit)
+${disabledLines}
+
+## 5. Deliverables
+- Modular typed components with clean props accepting \`Partial<TemplateConfig>\`.
+- Zero TypeScript errors under \`strict: true\`.
+- Complete, runnable implementation with no placeholder comments.`;
+}
+
+function formatParamValue(
+  value: unknown,
+  unit?: string
+): string {
+  if (typeof value === "boolean") {
+    return value ? "开启 (`true`)" : "关闭 (`false`)";
+  }
+  if (typeof value === "number") {
+    return unit ? `\`${value}${unit}\`` : `\`${value}\``;
+  }
+  return `\`${String(value)}\``;
+}
+
+/**
+ * Generates a single-file HTML Prompt tailored for domestic AI tools
+ * (豆包 / WorkBuddy / DeepSeek / Kimi) to reproduce any individual Motion Studio
+ * component with the user's exact tuned parameter values.
+ */
+export function buildComponentDomesticPrompt(
+  meta: MotionComponentMeta,
+  params: Record<string, unknown>
+): string {
+  const mergedParams: Record<string, unknown> = {
+    ...meta.defaultProps,
+    ...params,
+  };
+
+  const paramRows =
+    meta.params.length > 0
+      ? meta.params
+          .map((spec) => {
+            const val =
+              mergedParams[spec.key] !== undefined
+                ? mergedParams[spec.key]
+                : spec.defaultValue;
+            const desc = spec.description ? ` — ${spec.description}` : "";
+            return `- **${spec.label}**（\`${spec.key}\`）：${formatParamValue(
+              val,
+              spec.unit
+            )}${desc}`;
+          })
+          .join("\n")
+      : "- 使用默认视觉与动效参数。";
+
+  const extraKeys = Object.keys(params).filter(
+    (k) => !meta.params.some((spec) => spec.key === k)
+  );
+  const extraRows =
+    extraKeys.length > 0
+      ? "\n" +
+        extraKeys
+          .map((k) => `- **自定义参数**（\`${k}\`）：${formatParamValue(params[k])}`)
+          .join("\n")
+      : "";
+
+  const webglGuidance = meta.usesWebGL
+    ? [
+        "- **WebGL / Shader 实现要求**：使用原生 WebGL1（或国内 CDN 轻量脚本）内联 GLSL 顶点/片段着色器，确保 60fps 流畅渲染；",
+        "- **性能与兼容护栏**：自动限制 \`dpr <= 1.5\`，页面不可见或离屏时暂停 \`requestAnimationFrame\`；检测到 \`prefers-reduced-motion: reduce\` 或不支持 WebGL 时平滑降级为 CSS 渐变。",
+      ].join("\n")
+    : "- **动效引擎要求**：使用国内高速镜像 CDN 加载 GSAP 3（\`https://cdn.staticfile.net/gsap/3.12.5/gsap.min.js\` 与 \`ScrollTrigger.min.js\`，附 \`onerror\` 回退 \`cdn.jsdelivr.net\`），辅以原生 CSS/JS 物理弹簧过渡；如涉及中文文本拆字，必须使用原生 \`Intl.Segmenter('zh-CN', { granularity: 'word' })\`。";
+
+  const hintBlock = meta.domesticPromptHint
+    ? `\n## 四、组件专属实现提示\n${meta.domesticPromptHint}\n`
+    : "";
+
+  return `# 单组件复现指令：${meta.nameZh}（${meta.name}）— 豆包 / WorkBuddy 单文件 HTML 直出
+
+请你帮我用**单个完整自包含的 \`.html\` 文件**（内联 CSS 与 JavaScript，零 npm / 零构建步骤）精准复现以下 Awwwards 级动效组件，并附带一个全屏居中展示舞台与简洁的参数实时微调浮层，确保粘贴进 **豆包、腾讯 WorkBuddy、DeepSeek、Kimi** 预览沙盒即可直接交互体验。
+
+## 一、组件信息
+- **中文名称**：${meta.nameZh}
+- **英文标识**：\`${meta.name}\`（\`${meta.id}\`）
+- **所属分类**：${meta.categoryLabel}（\`${meta.category}\`）
+- **效果说明**：${meta.description}
+- **特征标签**：${meta.tags.join(" / ")}
+
+## 二、用户已调优参数（请作为默认初始值精确嵌入）
+${paramRows}${extraRows}
+
+## 三、国内沙盒运行与工程规范
+1. **单文件零构建**：全部代码写在一个 \`.html\` 文件中，严禁拆分文件或使用 React/TypeScript/JSX 语法。
+2. **中文字体栈**：使用 \`"PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif\`，不依赖海外字体 CDN。
+3. ${webglGuidance}
+4. **反 AI 廉价审美**：克制精致的光影、1px 细腻描边、丝滑阻尼曲线，适配桌面端与 390px 移动端，零横向溢出。
+${hintBlock}
+请直接输出完整、无省略的单文件 HTML 代码。`;
+}
