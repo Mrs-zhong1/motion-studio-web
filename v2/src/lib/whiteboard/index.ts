@@ -1,15 +1,24 @@
 export {
+  DEFAULT_NODE_TRANSFORM,
   DEFAULT_WHITEBOARD_PLUGINS,
+  normalizeCustomMedia,
+  normalizeNodeTransform,
+  normalizeNodeTransforms,
   normalizePluginBindings,
   normalizeTemplateConfig,
 } from "./types";
 export type {
+  CustomMediaConfig,
+  CustomMediaEffect,
   EditableSlotKind,
+  NodeTransform,
   NormalizedTemplateConfig,
   PendingLabPluginPayload,
   SelectedSlotInfo,
   SelectedSlotRect,
+  WhiteboardDraftExtras,
   WhiteboardMode,
+  WhiteboardSnapshot,
   WhiteboardToast,
 } from "./types";
 export {

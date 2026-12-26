@@ -11,6 +11,9 @@ export type {
   ButtonPluginRendererProps,
 } from "./PluginSlotRenderers";
 
+export { CustomMediaStage } from "./CustomMediaStage";
+export type { CustomMediaStageProps } from "./CustomMediaStage";
+
 export { EditableSlot } from "./EditableSlot";
 export type { EditableSlotProps } from "./EditableSlot";
 

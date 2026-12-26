@@ -387,7 +387,7 @@ function formatMotionSpeedLabel(speed: number): string {
   const safe = Number.isFinite(speed) ? Math.max(0.25, Math.min(3, speed)) : 1;
   if (safe <= 0.75) return `${safe.toFixed(2)}x（电影慢节奏，舒缓沉稳）`;
   if (safe >= 1.35) return `${safe.toFixed(2)}x（清脆疾速，高响应感）`;
-  return `${safe.toFixed(2)}x（标准 Awwwards 丝滑节奏）`;
+  return `${safe.toFixed(2)}x（标准丝滑节奏）`;
 }
 
 function formatSectionsList(
@@ -592,14 +592,115 @@ function formatWhiteboardPluginsSection(
   return "\n" + lines.join("\n") + "\n";
 }
 
+export interface WhiteboardNodeTransformExport {
+  x: number;
+  y: number;
+  scale: number;
+  fontSize?: number;
+  color?: string;
+  opacity?: number;
+  zIndex?: number;
+  hidden?: boolean;
+}
+
+export interface WhiteboardCustomMediaExport {
+  dataUrl: string;
+  fileName?: string;
+  effect: string;
+  dimOpacity: number;
+  filmGrain: boolean;
+  focalY: number;
+}
+
+export interface WhiteboardExportExtras {
+  nodeTransforms?: Record<string, WhiteboardNodeTransformExport>;
+  customMedia?: WhiteboardCustomMediaExport | null;
+}
+
+const CUSTOM_MEDIA_EFFECT_LABELS: Record<string, string> = {
+  "ken-burns": "电影推拉漫游（ken-burns 缓慢缩放平移）",
+  "parallax-dof": "鼠标视差景深（parallax-dof 跟随微移）",
+  "soft-blur": "柔和氛围虚化（soft-blur 呼吸光影）",
+  "liquid-ripple": "液态微澜律动（liquid-ripple）",
+  static: "静态全幅高清铺底（static）",
+};
+
+function formatWhiteboardExtrasSection(
+  extras?: WhiteboardExportExtras
+): string {
+  if (!extras) return "";
+
+  const lines: string[] = [];
+  const media = extras.customMedia;
+  if (media && typeof media.dataUrl === "string" && media.dataUrl.trim()) {
+    const effectLabel =
+      CUSTOM_MEDIA_EFFECT_LABELS[media.effect] ??
+      `自定义动效（${media.effect || "ken-burns"}）`;
+    const dimPct = Math.round(
+      Math.min(0.95, Math.max(0, Number.isFinite(media.dimOpacity) ? media.dimOpacity : 0.35)) * 100
+    );
+    const focalY = Math.round(
+      Math.min(100, Math.max(0, Number.isFinite(media.focalY) ? media.focalY : 50))
+    );
+    const mediaLabel = media.fileName ? `「${media.fileName}」` : "用户上传的全屏背景图";
+    lines.push(
+      `- **自定义全屏背景图**：已配置 ${mediaLabel} 作为首屏全幅铺底背景（\`object-fit: cover\`，纵向焦点 \`object-position: 50% ${focalY}%\`），背景动效为 **${effectLabel}**，暗化压暗遮罩透明度 \`${dimPct}%\`，胶片颗粒质感：${media.filmGrain ? "开启" : "关闭"}（在生成代码中请预留全屏背景图层容器与对应 CSS 动画，便于直接替换图片资源）。`
+    );
+  }
+
+  const transforms = extras.nodeTransforms;
+  if (transforms && typeof transforms === "object") {
+    const adjustedLines: string[] = [];
+    for (const [slotId, t] of Object.entries(transforms)) {
+      if (!t || typeof t !== "object") continue;
+      const parts: string[] = [];
+      const x = Number.isFinite(t.x) ? Math.round(t.x) : 0;
+      const y = Number.isFinite(t.y) ? Math.round(t.y) : 0;
+      const scale = Number.isFinite(t.scale) ? Number(t.scale.toFixed(2)) : 1;
+      if (x !== 0 || y !== 0) parts.push(`位移 \`translate(${x}px, ${y}px)\``);
+      if (scale !== 1) parts.push(`缩放 \`scale(${scale})\``);
+      if (typeof t.fontSize === "number" && Number.isFinite(t.fontSize)) {
+        parts.push(`字号 \`${Math.round(t.fontSize)}px\``);
+      }
+      if (typeof t.color === "string" && t.color.trim()) {
+        parts.push(`文字颜色 \`${t.color.trim()}\``);
+      }
+      if (
+        typeof t.opacity === "number" &&
+        Number.isFinite(t.opacity) &&
+        t.opacity !== 1
+      ) {
+        parts.push(`不透明度 \`${Number(t.opacity.toFixed(2))}\``);
+      }
+      if (typeof t.zIndex === "number" && Number.isFinite(t.zIndex)) {
+        parts.push(`层级 \`z-index: ${Math.round(t.zIndex)}\``);
+      }
+      if (t.hidden) {
+        parts.push("状态：`隐藏 (display: none)`");
+      }
+      if (parts.length > 0) {
+        adjustedLines.push(`  - 插槽 \`[data-wb-slot="${slotId}"]\`：${parts.join("，")}`);
+      }
+    }
+    if (adjustedLines.length > 0) {
+      lines.push("- **画布自由拖拽与样式微调（请按以下偏移与样式精确还原）**：");
+      lines.push(...adjustedLines);
+    }
+  }
+
+  if (lines.length === 0) return "";
+  return `\n### 自定义背景与自由排版微调\n${lines.join("\n")}\n`;
+}
+
 /**
- * Generates a structured Chinese Prompt engineered specifically for mainland China
- * AI tools (豆包 Doubao, 腾讯 WorkBuddy, DeepSeek, Kimi) so they immediately output
- * a single self-contained zero-build `.html` file that runs in preview sandboxes.
+ * Generates a structured Chinese single-file interactive webpage AI prompt
+ * that outputs a single self-contained zero-build `.html` file runnable
+ * directly in any browser or web preview sandbox.
  */
 export function buildTemplateDomesticPrompt(
   templateId: TemplateId,
-  config: TemplateConfig
+  config: TemplateConfig,
+  whiteboardExtras?: WhiteboardExportExtras
 ): string {
   const templateTitle = TEMPLATE_TITLES_ZH[templateId];
   const { enabledLines, disabledLines } = formatSectionsList(
@@ -618,16 +719,17 @@ export function buildTemplateDomesticPrompt(
     config.plugins,
     "## 三、"
   );
+  const extrasBlock = formatWhiteboardExtrasSection(whiteboardExtras);
   const aestheticHeading = config.plugins ? "## 四、" : "## 三、";
   const sectionsHeading = config.plugins ? "## 五、" : "## 四、";
   const checklistHeading = config.plugins ? "## 六、" : "## 五、";
 
-  return `# 任务指令：生成 Awwwards 级动效整站（单文件零构建 HTML，适配豆包 / WorkBuddy / DeepSeek / Kimi 预览沙盒）
+  return `# 单文件交互网页 AI 提示词：生成电影级动效整站（独立可运行 HTML）
 
 请你扮演顶级创意前端工程师与美术指导，为我一次性编写一个**可直接运行、惊艳流畅的单个完整 \`.html\` 文件**。
 
 ## 一、强制输出契约（必须严格遵守）
-1. **必须输出单个自包含 \`.html\` 文件**：所有 HTML、CSS（\`<style>\`）与 JavaScript（\`<script>\`）全部内联在同一文件中，**严禁**输出 React / Next.js / Vite / npm / 多文件目录结构，确保粘贴进 **豆包、腾讯 WorkBuddy、DeepSeek、Kimi** 预览沙盒或双击本地浏览器即可直接运行，零构建步骤、零报错。
+1. **必须输出单个自包含 \`.html\` 文件**：所有 HTML、CSS（\`<style>\`）与 JavaScript（\`<script>\`）全部内联在同一文件中，**严禁**输出 React / Next.js / Vite / npm / 多文件目录结构，确保粘贴进任意网页预览沙盒或双击本地浏览器即可直接运行，零构建步骤、零报错。
 2. **国内免翻墙高速 CDN 与优雅降级**：
    - 动效库优先使用国内高速镜像（\`cdn.staticfile.net\` 或 \`npm.elemecdn.com\`），并配置 \`onerror\` 自动回退到 \`cdn.jsdelivr.net\`：
      - GSAP 3：\`https://cdn.staticfile.net/gsap/3.12.5/gsap.min.js\`
@@ -649,7 +751,7 @@ export function buildTemplateDomesticPrompt(
 - **全局动效倍率（motionSpeed）**：${formatMotionSpeedLabel(config.motionSpeed)}（所有 GSAP 时长均按 \`基础时长 / ${config.motionSpeed}\` 换算）
 - **WebGL 着色器开关（enableWebGL）**：${config.enableWebGL ? "开启" : "关闭"}
 - **主行动按钮文案（ctaText）**：${config.ctaText}
-${pluginsBlock}
+${extrasBlock}${pluginsBlock}
 ${aestheticHeading}视觉美学指导（去 AI 模板味）
 ${aesthetic}
 ${webglRule}
@@ -671,7 +773,7 @@ ${checklistHeading}动效与交互细节清单
 
 /**
  * Generates a structured React + TypeScript + Tailwind + GSAP developer prompt
- * for IDE workflows (Cursor / Windsurf / Trae / Claude Code).
+ * for standard frontend engineering workflows (标准前端工程包).
  */
 export function buildTemplateDeveloperPrompt(
   templateId: TemplateId,
@@ -694,7 +796,7 @@ export function buildTemplateDeveloperPrompt(
 
   return `# Developer Prompt: Build ${templateTitle} (React 19 + TypeScript + Tailwind CSS v4 + GSAP)
 
-Build a production-grade Awwwards-caliber interactive landing page using **React 19 + TypeScript + Tailwind CSS v4 + GSAP 3 (\`@gsap/react\`) + Lenis + Motion (\`motion/react\`)**.
+Build a production-grade interactive landing page using **React 19 + TypeScript + Tailwind CSS v4 + GSAP 3 (\`@gsap/react\`) + Lenis + Motion (\`motion/react\`)**.
 
 ## 1. Active TemplateConfig
 \`\`\`json
@@ -747,9 +849,8 @@ function formatParamValue(
 }
 
 /**
- * Generates a single-file HTML Prompt tailored for domestic AI tools
- * (豆包 / WorkBuddy / DeepSeek / Kimi) to reproduce any individual Motion Studio
- * component with the user's exact tuned parameter values.
+ * Generates a universal single-file HTML AI prompt to reproduce any individual
+ * Motion Studio component with the user's exact tuned parameter values.
  */
 export function buildComponentDomesticPrompt(
   meta: MotionComponentMeta,
@@ -799,9 +900,9 @@ export function buildComponentDomesticPrompt(
     ? `\n## 四、组件专属实现提示\n${meta.domesticPromptHint}\n`
     : "";
 
-  return `# 单组件复现指令：${meta.nameZh}（${meta.name}）— 豆包 / WorkBuddy 单文件 HTML 直出
+  return `# 通用 AI 网页复刻指令：${meta.nameZh}（${meta.name}）— 独立可运行 HTML
 
-请你帮我用**单个完整自包含的 \`.html\` 文件**（内联 CSS 与 JavaScript，零 npm / 零构建步骤）精准复现以下 Awwwards 级动效组件，并附带一个全屏居中展示舞台与简洁的参数实时微调浮层，确保粘贴进 **豆包、腾讯 WorkBuddy、DeepSeek、Kimi** 预览沙盒即可直接交互体验。
+请你帮我用**单个完整自包含的 \`.html\` 文件**（内联 CSS 与 JavaScript，零 npm / 零构建步骤）精准复现以下交互动效组件，并附带一个全屏居中展示舞台与简洁的参数实时微调浮层，确保粘贴进任意网页预览沙盒或本地浏览器即可直接交互体验。
 
 ## 一、组件信息
 - **中文名称**：${meta.nameZh}
@@ -813,7 +914,7 @@ export function buildComponentDomesticPrompt(
 ## 二、用户已调优参数（请作为默认初始值精确嵌入）
 ${paramRows}${extraRows}
 
-## 三、国内沙盒运行与工程规范
+## 三、单文件沙盒运行与工程规范
 1. **单文件零构建**：全部代码写在一个 \`.html\` 文件中，严禁拆分文件或使用 React/TypeScript/JSX 语法。
 2. **中文字体栈**：使用 \`"PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif\`，不依赖海外字体 CDN。
 3. ${webglGuidance}

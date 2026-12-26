@@ -896,7 +896,7 @@ export function CyberHeadline() {
     categoryLabel: "中文排版与滚动",
     slotTarget: "widget",
     description:
-      "Awwwards 标志性环形 SVG 旋转印章徽章，针对中英混排自动均衡周长字距，悬停时基于角速度惯性丝滑反转或加速。",
+      "标志性环形 SVG 旋转印章徽章，针对中英混排自动均衡周长字距，悬停时基于角速度惯性丝滑反转或加速。",
     tags: ["SVG", "环形文字", "印章徽章", "悬停惯性"],
     usesWebGL: false,
     params: [
@@ -904,7 +904,7 @@ export function CyberHeadline() {
         key: "text",
         label: "环形文案",
         type: "string",
-        defaultValue: "动效实验室 · MOTION STUDIO · AWWWARDS CRAFT · ",
+        defaultValue: "动效实验室 · MOTION STUDIO · INTERACTIVE CRAFT · ",
       },
       {
         key: "radius",
@@ -940,7 +940,7 @@ export function CyberHeadline() {
       },
     ],
     defaultProps: {
-      text: "动效实验室 · MOTION STUDIO · AWWWARDS CRAFT · ",
+      text: "动效实验室 · MOTION STUDIO · INTERACTIVE CRAFT · ",
       radius: 96,
       speed: 1,
       reverseOnHover: true,
@@ -951,7 +951,7 @@ export function CyberHeadline() {
 export function StudioStampBadge() {
   return (
     <CircularTextOrbit
-      text="动效实验室 · MOTION STUDIO · AWWWARDS CRAFT · "
+      text="动效实验室 · MOTION STUDIO · INTERACTIVE CRAFT · "
       radius={96}
       speed={1}
       reverseOnHover={true}

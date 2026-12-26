@@ -37,10 +37,16 @@ type CategoryFilter = "all" | MotionCategory;
 
 const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
   { id: "spatial-3d", label: "境域 3D 空间" },
-  { id: "infinite-portfolio", label: "2.5D 无限作品集" },
+  { id: "infinite-portfolio", label: "无限拖拽作品集" },
   { id: "interactive-pitch", label: "3D 地球互动 BP" },
   { id: "agency", label: "光影工坊" },
   { id: "saas", label: "星枢 OS" },
+  { id: "product-3d", label: "声律实验室" },
+  { id: "editorial", label: "器物志" },
+  { id: "architecture", label: "筑境空间" },
+  { id: "cinematic", label: "暗房影业" },
+  { id: "fashion", label: "素序高定" },
+  { id: "gallery", label: "白盒美术馆" },
 ];
 
 const CATEGORIES: {
@@ -169,8 +175,8 @@ function MotionComponentLabInner() {
       setCopiedTab(mode);
       showToast(
         mode === "domestic"
-          ? "已复制，直接粘贴进豆包 / WorkBuddy 预览！"
-          : "已复制 React / Tailwind (TSX) 代码！"
+          ? "已复制 AI 提示词！"
+          : "已复制 React 源码！"
       );
       window.setTimeout(() => setCopiedTab(null), 2200);
     } else {
@@ -192,15 +198,15 @@ function MotionComponentLabInner() {
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 text-[11px] font-medium text-sky-300">
               <Sparkles className="h-3 w-3" />
               <span>
-                Motion Studio V3 调试台 · {MOTION_COMPONENTS.length} 大可插拔中文动效 / 3D 插件
+                Motion Studio · {MOTION_COMPONENTS.length} 个可交互动效组件
               </span>
             </div>
             <h1 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-              动效积木实验室
+              动效组件库
             </h1>
           </div>
           <p className="max-w-md text-xs sm:text-sm text-slate-400 leading-relaxed">
-            实时调参后，一键注入任意模板的零遮罩活体白板，或复制「豆包 / WorkBuddy 单文件 HTML 直出 Prompt」与 TSX 源码。同屏仅渲染当前激活画布。
+            实时调节参数并预览动效，一键应用到模板白板，或复制 AI 提示词与 React 源码。
           </p>
         </div>
 
@@ -426,7 +432,7 @@ function MotionComponentLabInner() {
               </div>
             </div>
 
-            {/* Domestic Dual-Mode Output Tabs */}
+            {/* Dual-Mode Output Tabs */}
             <section className="rounded-2xl border border-white/[0.08] bg-[#0D1018]/90 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3 sm:px-5">
                 <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1">
@@ -441,7 +447,7 @@ function MotionComponentLabInner() {
                     )}
                   >
                     <Sparkles className="h-3.5 w-3.5 text-sky-300" />
-                    <span>豆包 / WorkBuddy 直出 Prompt（单文件 HTML）</span>
+                    <span>AI 提示词</span>
                   </button>
                   <button
                     type="button"
@@ -454,7 +460,7 @@ function MotionComponentLabInner() {
                     )}
                   >
                     <Code2 className="h-3.5 w-3.5 text-slate-300" />
-                    <span>React / Tailwind 源码（TSX）</span>
+                    <span>React 源码</span>
                   </button>
                 </div>
 
@@ -478,8 +484,8 @@ function MotionComponentLabInner() {
                       <Copy className="h-3.5 w-3.5" />
                       <span>
                         {outputTab === "domestic"
-                          ? "一键复制 Prompt"
-                          : "复制 TSX 代码"}
+                          ? "复制提示词"
+                          : "复制源码"}
                       </span>
                     </>
                   )}
@@ -489,7 +495,7 @@ function MotionComponentLabInner() {
               <div className="relative bg-[#07080D]">
                 {outputTab === "domestic" && (
                   <div className="border-b border-white/[0.06] bg-sky-400/[0.05] px-4 py-2 text-[11px] text-sky-200/90 sm:px-5">
-                    提示：当前提示词已实时注入你右侧调节的所有滑块、颜色与开关参数。复制到豆包、WorkBuddy 或 DeepSeek 即可直接预览单文件 HTML 成品。
+                    提示：当前提示词已实时注入右侧调节的所有滑块、颜色与开关参数，可直接用于生成独立单文件网页。
                   </div>
                 )}
                 <pre

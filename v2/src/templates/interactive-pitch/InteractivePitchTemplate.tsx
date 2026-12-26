@@ -3,98 +3,119 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Activity,
+  ArrowDownRight,
   ArrowUpRight,
   Calendar,
-  CheckCircle2,
-  FileSpreadsheet,
-  Globe2,
-  Layers,
-  Lock,
-  ShieldCheck,
-  Sliders,
-  Sparkles,
-  TrendingUp,
+  Check,
+  Copy,
+  Mail,
 } from "lucide-react";
-import { CjkSplitText, tactileSound } from "@/lib/motion";
+import { tactileSound } from "@/lib/motion";
 import type { TemplateConfig } from "@/lib/motion";
 import {
   normalizePluginBindings,
   normalizeTemplateConfig,
   useOptionalWhiteboard,
-  type EditableSlotKind,
 } from "@/lib/whiteboard";
 import {
-  COMPONENT_RENDERERS,
-  CinematicPreloader,
-  InteractiveGlobe3D,
-  KineticSplitHeadline,
-  MagneticButton,
-  ScrambleDecodeText,
-  ScrollHighlightStory,
-} from "@/components/registry";
+  ButtonPluginRenderer,
+  CustomMediaStage,
+  EditableSlot,
+  HeadlinePluginRenderer,
+  StagePluginRenderer,
+} from "@/components/whiteboard";
+import { CinematicPreloader } from "@/components/registry";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_PITCH_CONFIG,
   FUND_ALLOCATION,
+  HERO_METRICS,
   PITCH_MILESTONES,
   ROADMAP_ITEMS,
+  THESIS_CHART_SERIES,
   hexToRgbString,
 } from "./config";
 
 export interface InteractivePitchTemplateProps {
   config?: Partial<TemplateConfig>;
-  /** When true, avoids fixed positioning quirks inside embedded preview containers */
+  /** When true, avoids viewport height quirks inside embedded preview containers */
   embedded?: boolean;
 }
 
-interface QuarterProjection {
-  quarter: string;
-  shortLabel: string;
-  baseArr: number;
-  expansionArr: number;
-  totalArr: number;
-  isBreakEven: boolean;
-}
-
-interface SimulatorPreset {
-  id: string;
+interface SimulatorScenario {
+  id: "conservative" | "base" | "optimistic";
   label: string;
   growthRate: number;
-  acvK: number;
+  acvWan: number;
   ndr: number;
 }
 
-const SIMULATOR_PRESETS: SimulatorPreset[] = [
-  { id: "conservative", label: "保守情景", growthRate: 18, acvK: 100, ndr: 124 },
-  { id: "base", label: "基准预期 (Base)", growthRate: 32, acvK: 140, ndr: 146 },
-  { id: "bull", label: "爆发增长 (Bull)", growthRate: 46, acvK: 200, ndr: 158 },
+interface QuarterModelRow {
+  quarter: string;
+  shortLabel: string;
+  retainedArr: number; // 万元
+  newAndExpansionArr: number; // 万元
+  totalArr: number; // 万元
+  grossMarginPct: number;
+  quarterlyCashflow: number; // 万元
+  isBreakEven: boolean;
+}
+
+const SIMULATOR_SCENARIOS: SimulatorScenario[] = [
+  { id: "conservative", label: "保守", growthRate: 16, acvWan: 22, ndr: 126 },
+  { id: "base", label: "基准", growthRate: 24, acvWan: 28, ndr: 146 },
+  { id: "optimistic", label: "乐观", growthRate: 34, acvWan: 38, ndr: 158 },
 ];
 
-const QUARTER_LABELS: Array<{ full: string; short: string; monthLabel: string }> = [
-  { full: "Q1'26", short: "Q1", monthLabel: "2026年03月" },
-  { full: "Q2'26", short: "Q2", monthLabel: "2026年06月" },
-  { full: "Q3'26", short: "Q3", monthLabel: "2026年09月" },
-  { full: "Q4'26", short: "Q4", monthLabel: "2026年12月" },
-  { full: "Q1'27", short: "Q5", monthLabel: "2027年03月" },
-  { full: "Q2'27", short: "Q6", monthLabel: "2027年06月" },
-  { full: "Q3'27", short: "Q7", monthLabel: "2027年09月" },
-  { full: "Q4'27", short: "Q8", monthLabel: "2027年12月" },
+const MODEL_QUARTERS = [
+  { full: "26Q1", short: "26Q1" },
+  { full: "26Q2", short: "26Q2" },
+  { full: "26Q3", short: "26Q3" },
+  { full: "26Q4", short: "26Q4" },
+  { full: "27Q1", short: "27Q1" },
+  { full: "27Q2", short: "27Q2" },
+  { full: "27Q3", short: "27Q3" },
+  { full: "27Q4", short: "27Q4" },
 ];
 
-const HERO_KPIS = [
-  { label: "当前年度 ARR", value: "$42.8M", delta: "+340% YoY" },
-  { label: "企业净留存 NDR", value: "146%", delta: "Top 1% SaaS" },
-  { label: "跨洲中位延迟", value: "18.4ms", delta: "6 大核心枢纽" },
-  { label: "本轮目标规模", value: "$60.0M", delta: "Series B" },
-];
+const BREAK_EVEN_ARR_WAN = 6800; // ¥6,800 万 ARR 对应单季经营现金流转正线
+
+function formatWan(valueWan: number): string {
+  if (Math.abs(valueWan) >= 10000) {
+    return `¥${(valueWan / 10000).toFixed(2)} 亿`;
+  }
+  return `¥${Math.round(valueWan).toLocaleString("zh-CN")} 万`;
+}
+
+function formatSignedWan(valueWan: number): string {
+  const prefix = valueWan >= 0 ? "+" : "-";
+  return `${prefix}¥${Math.round(Math.abs(valueWan)).toLocaleString("zh-CN")} 万`;
+}
+
+/** Build a smooth Catmull-Rom / cubic Bezier SVG path through data points */
+function buildSmoothPath(points: Array<{ x: number; y: number }>): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
 
 export function InteractivePitchTemplate({
   config,
   embedded = false,
 }: InteractivePitchTemplateProps) {
   const wb = useOptionalWhiteboard();
-  const isEditMode = wb?.mode === "edit";
 
   const merged = useMemo(() => {
     const incoming = config ?? wb?.config;
@@ -122,39 +143,42 @@ export function InteractivePitchTemplate({
 
   const safeSpeed = Math.max(0.4, Math.min(merged.motionSpeed || 1, 2.5));
   const showHero = merged.enabledSections.hero !== false;
-  const showGlobe = merged.enabledSections.globe !== false;
-  const showMetrics = merged.enabledSections.metrics !== false;
+  const showThesis =
+    merged.enabledSections.thesis !== false &&
+    merged.enabledSections.globe !== false;
+  const showModel =
+    merged.enabledSections.model !== false &&
+    merged.enabledSections.metrics !== false;
   const showRoadmap = merged.enabledSections.roadmap !== false;
   const showCta = merged.enabledSections.cta !== false;
 
-  // Scrollytelling active milestone state
-  const [activeMilestone, setActiveMilestone] = useState(0);
+  // Thesis scrollytelling state
+  const [activeMilestoneIndex, setActiveMilestoneIndex] = useState(0);
   const milestoneRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Interactive ARR / ROI Simulator state
-  const [growthRate, setGrowthRate] = useState(32);
-  const [acvK, setAcvK] = useState(140);
+  // Interactive Growth & Break-even Simulator state
+  const [growthRate, setGrowthRate] = useState(24);
+  const [acvWan, setAcvWan] = useState(28);
   const [ndr, setNdr] = useState(146);
+  const [hoveredQuarterIdx, setHoveredQuarterIdx] = useState<number | null>(null);
 
-  // Investor CTA interactive feedback state
-  const [activeActionNotice, setActiveActionNotice] = useState<
-    null | "dataroom" | "roadshow"
-  >(null);
+  // Executive CTA interaction state
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [copiedContact, setCopiedContact] = useState(false);
 
-  // Sync tactile sound setting when provided
   useEffect(() => {
     if (merged.plugins.soundEnabled) {
       tactileSound.setEnabled(true);
     }
   }, [merged.plugins.soundEnabled]);
 
-  // Observe milestone cards as user scrolls through the scrollytelling band
+  // Observe thesis highlights on scroll
   useEffect(() => {
-    if (!showGlobe || typeof window === "undefined") return;
+    if (!showThesis || typeof window === "undefined") return;
     if (typeof IntersectionObserver === "undefined") return;
 
     const nodes = milestoneRefs.current.filter(
-      (node): node is HTMLButtonElement => node !== null
+      (n): n is HTMLButtonElement => n !== null
     );
     if (nodes.length === 0) return;
 
@@ -163,1334 +187,1532 @@ export function InteractivePitchTemplate({
         let bestIdx = -1;
         let bestRatio = 0;
         for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
-            const idxAttr = entry.target.getAttribute("data-milestone-index");
-            const parsed = idxAttr ? Number(idxAttr) : -1;
-            if (!Number.isNaN(parsed) && parsed >= 0) {
-              bestIdx = parsed;
+          if (entry.isIntersecting && entry.intersectionRatio > bestRatio) {
+            const raw = entry.target.getAttribute("data-thesis-index");
+            const idx = raw ? Number.parseInt(raw, 10) : -1;
+            if (!Number.isNaN(idx) && idx >= 0) {
               bestRatio = entry.intersectionRatio;
+              bestIdx = idx;
             }
           }
         }
         if (bestIdx >= 0) {
-          setActiveMilestone(bestIdx);
+          setActiveMilestoneIndex(bestIdx);
         }
       },
       {
-        rootMargin: "-25% 0px -42% 0px",
-        threshold: [0.2, 0.45, 0.7],
+        rootMargin: "-26% 0px -42% 0px",
+        threshold: [0.25, 0.5, 0.8],
       }
     );
 
-    for (const node of nodes) {
-      observer.observe(node);
-    }
-
+    nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [showGlobe]);
+  }, [showThesis]);
 
-  // Live financial model calculation for the 8-quarter projection chart
-  const projection = useMemo(() => {
-    const quarterlyGrowthFactor = 1 + growthRate / 100 / 2.25;
-    const acvMultiplier = acvK / 140;
-    const quarterlyNdrLift = Math.pow(ndr / 100, 0.25) - 1;
+  // Compute 8-quarter financial projections in real time
+  const modelProjections = useMemo<QuarterModelRow[]>(() => {
+    const rows: QuarterModelRow[] = [];
+    let currentArr = 3520; // Starting ARR in 万元 (26Q1 baseline)
+    const quarterlyRetentionFactor = Math.pow(ndr / 100, 0.25);
+    const acvFactor = acvWan / 28;
 
-    const quarterlyBurnM = 11.4; // Operating + cluster expansion quarterly run-rate ($M)
-    const grossMarginRate = 0.74;
+    for (let i = 0; i < MODEL_QUARTERS.length; i++) {
+      const retainedBase = i === 0 ? currentArr * 0.82 : currentArr * 0.94;
+      const expansionFromCohort =
+        i === 0
+          ? currentArr * 0.18
+          : currentArr * Math.max(0.02, quarterlyRetentionFactor - 0.94);
+      const newLogoArr =
+        i === 0
+          ? 0
+          : currentArr * (growthRate / 100) * (0.62 + 0.38 * acvFactor);
 
-    let runningArr = 19.6 * (0.72 + 0.28 * acvMultiplier);
-    let breakEvenQuarterIdx = -1;
-    let cumulativeGrossProfit = 0;
+      const totalArr =
+        i === 0 ? currentArr : retainedBase + expansionFromCohort + newLogoArr;
+      const retainedArr = i === 0 ? retainedBase : retainedBase;
+      const newAndExpansionArr = Math.max(0, totalArr - retainedArr);
 
-    const quarters: QuarterProjection[] = QUARTER_LABELS.map((item, idx) => {
-      if (idx > 0) {
-        runningArr = runningArr * quarterlyGrowthFactor;
-      }
-      const expansionShare = Math.min(
-        0.46,
-        Math.max(0.14, 0.16 + quarterlyNdrLift * 2.1 + idx * 0.022)
+      // Gross margin improves gently with scale (80% -> 86%)
+      const grossMarginPct = Math.min(
+        86.5,
+        79.5 + (totalArr / 14000) * 6.5 + (acvWan - 22) * 0.04
       );
-      const totalArr = Number(runningArr.toFixed(1));
-      const expansionArr = Number((totalArr * expansionShare).toFixed(1));
-      const baseArr = Number(Math.max(0, totalArr - expansionArr).toFixed(1));
 
+      // Quarterly operating cashflow: quarterly gross profit minus scaled OpEx
       const quarterlyRevenue = totalArr / 4;
-      const quarterlyGrossProfit = quarterlyRevenue * grossMarginRate;
-      cumulativeGrossProfit += quarterlyGrossProfit;
+      const quarterlyGrossProfit = quarterlyRevenue * (grossMarginPct / 100);
+      const quarterlyOpEx = 1120 + totalArr * 0.042 + i * 38;
+      const quarterlyCashflow = quarterlyGrossProfit - quarterlyOpEx;
 
-      let isBreakEven = false;
-      if (breakEvenQuarterIdx === -1 && quarterlyGrossProfit >= quarterlyBurnM) {
-        breakEvenQuarterIdx = idx;
-        isBreakEven = true;
-      }
-
-      return {
-        quarter: item.full,
-        shortLabel: item.short,
-        baseArr,
-        expansionArr,
+      rows.push({
+        quarter: MODEL_QUARTERS[i].full,
+        shortLabel: MODEL_QUARTERS[i].short,
+        retainedArr,
+        newAndExpansionArr,
         totalArr,
-        isBreakEven,
-      };
-    });
+        grossMarginPct,
+        quarterlyCashflow,
+        isBreakEven: totalArr >= BREAK_EVEN_ARR_WAN || quarterlyCashflow >= 0,
+      });
 
-    const maxArr = Math.max(...quarters.map((q) => q.totalArr), 1);
-    const endingArr = quarters[quarters.length - 1]?.totalArr ?? 0;
-    const breakEvenLabel =
-      breakEvenQuarterIdx >= 0
-        ? QUARTER_LABELS[breakEvenQuarterIdx]?.monthLabel ?? "2027年09月"
-        : "2028年03月";
+      currentArr = totalArr;
+    }
+    return rows;
+  }, [growthRate, acvWan, ndr]);
 
-    // Implied Series B MOIC assuming $380M post-money and 11x forward ARR exit multiple
-    const impliedMoic = Math.max(1.8, (endingArr * 11) / 380);
+  const maxModelArr = useMemo(() => {
+    const peak = Math.max(
+      BREAK_EVEN_ARR_WAN * 1.15,
+      ...modelProjections.map((r) => r.totalArr)
+    );
+    return Math.ceil(peak / 2000) * 2000;
+  }, [modelProjections]);
+
+  const breakEvenQuarter = useMemo(() => {
+    const hit = modelProjections.find((r) => r.isBreakEven);
+    return hit ? hit.quarter : "2028+";
+  }, [modelProjections]);
+
+  const finalQuarter = modelProjections[modelProjections.length - 1];
+
+  // Half-year editorial summary rows for the financial table
+  const halfYearTableRows = useMemo(() => {
+    const picks = [
+      { period: "2026 H1", row: modelProjections[1] },
+      { period: "2026 H2", row: modelProjections[3] },
+      { period: "2027 H1", row: modelProjections[5] },
+      { period: "2027 H2", row: modelProjections[7] },
+    ];
+    return picks;
+  }, [modelProjections]);
+
+  const activeScenarioId = useMemo(() => {
+    const match = SIMULATOR_SCENARIOS.find(
+      (s) =>
+        s.growthRate === growthRate && s.acvWan === acvWan && s.ndr === ndr
+    );
+    return match?.id ?? null;
+  }, [growthRate, acvWan, ndr]);
+
+  const applyScenario = useCallback((scenario: SimulatorScenario) => {
+    tactileSound.playClick();
+    setGrowthRate(scenario.growthRate);
+    setAcvWan(scenario.acvWan);
+    setNdr(scenario.ndr);
+  }, []);
+
+  const handleCopyContact = useCallback(() => {
+    tactileSound.playClick();
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText("ir@xingtu-capital.cn").catch(() => {});
+    }
+    setCopiedContact(true);
+    window.setTimeout(() => setCopiedContact(false), 2200);
+  }, []);
+
+  const handlePrimaryCta = useCallback(() => {
+    tactileSound.playClick();
+    setBookingConfirmed((prev) => !prev);
+  }, []);
+
+  const scrollToSection = useCallback((sectionId: string) => {
+    tactileSound.playClick();
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
+  // Precompute SVG geometry for the Thesis Multi-Curve Chart
+  const thesisChartGeometry = useMemo(() => {
+    const width = 620;
+    const height = 286;
+    const padLeft = 56;
+    const padRight = 24;
+    const padTop = 26;
+    const padBottom = 34;
+    const plotW = width - padLeft - padRight;
+    const plotH = height - padTop - padBottom;
+    const yMax = 12000; // ¥1.2 亿
+
+    const xFor = (i: number) =>
+      padLeft + (i / (THESIS_CHART_SERIES.length - 1)) * plotW;
+    const yFor = (val: number) => padTop + plotH - (val / yMax) * plotH;
+
+    const totalPts = THESIS_CHART_SERIES.map((d, i) => ({
+      x: xFor(i),
+      y: yFor(d.totalArr),
+    }));
+    const grossPts = THESIS_CHART_SERIES.map((d, i) => ({
+      x: xFor(i),
+      y: yFor(d.grossProfit),
+    }));
+    const expansionPts = THESIS_CHART_SERIES.map((d, i) => ({
+      x: xFor(i),
+      y: yFor(d.expansionArr),
+    }));
+
+    const totalPath = buildSmoothPath(totalPts);
+    const grossPath = buildSmoothPath(grossPts);
+    const expansionPath = buildSmoothPath(expansionPts);
+    const areaPath = `${totalPath} L ${totalPts[totalPts.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${totalPts[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+
+    const yTicks = [0, 3000, 6000, 9000, 12000].map((v) => ({
+      value: v,
+      y: yFor(v),
+      label: v === 0 ? "¥0" : v >= 10000 ? `¥${(v / 10000).toFixed(1)}亿` : `¥${v}万`,
+    }));
 
     return {
-      quarters,
-      maxArr,
-      endingArr,
-      breakEvenLabel,
-      breakEvenQuarterIdx,
-      cumulativeGrossProfit: Number(cumulativeGrossProfit.toFixed(1)),
-      impliedMoic: Number(impliedMoic.toFixed(1)),
+      width,
+      height,
+      padLeft,
+      padRight,
+      padTop,
+      padBottom,
+      plotW,
+      plotH,
+      totalPts,
+      grossPts,
+      expansionPts,
+      totalPath,
+      grossPath,
+      expansionPath,
+      areaPath,
+      yTicks,
     };
-  }, [growthRate, acvK, ndr]);
+  }, []);
 
-  // Whiteboard slot selection helper
-  const handleSelectSlot = useCallback(
-    (
-      e: React.MouseEvent<HTMLElement>,
-      kind: EditableSlotKind,
-      id: string,
-      label: string
-    ) => {
-      if (!isEditMode || !wb) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const rect = e.currentTarget.getBoundingClientRect();
-      wb.selectSlot({
-        id,
-        kind,
-        label,
-        rect: {
-          top: rect.top,
-          left: rect.left,
-          width: rect.width,
-          height: rect.height,
-        },
-      });
-      tactileSound.playClick();
-    },
-    [isEditMode, wb]
-  );
+  const activeMilestone =
+    PITCH_MILESTONES[activeMilestoneIndex] ?? PITCH_MILESTONES[0];
+  const focusPt =
+    thesisChartGeometry.totalPts[activeMilestone.focusQuarterIndex] ??
+    thesisChartGeometry.totalPts[0];
+  const focusSeriesPoint =
+    THESIS_CHART_SERIES[activeMilestone.focusQuarterIndex] ??
+    THESIS_CHART_SERIES[0];
+  const [spanStart, spanEnd] = activeMilestone.highlightSpan;
+  const spanX1 = thesisChartGeometry.totalPts[spanStart]?.x ?? 0;
+  const spanX2 = thesisChartGeometry.totalPts[spanEnd]?.x ?? 0;
 
-  const getSlotClassName = useCallback(
-    (id: string) => {
-      if (!isEditMode) return "";
-      const isSelected = wb?.selectedSlot?.id === id;
-      return cn(
-        "relative cursor-pointer transition-all duration-150",
-        isSelected
-          ? "ring-2 ring-sky-400 ring-offset-2 ring-offset-[#050814] rounded-xl"
-          : "ring-1 ring-dashed ring-sky-400/45 hover:ring-sky-300/90 rounded-xl"
-      );
-    },
-    [isEditMode, wb?.selectedSlot?.id]
-  );
+  const inspectedQuarter =
+    hoveredQuarterIdx !== null
+      ? modelProjections[hoveredQuarterIdx]
+      : finalQuarter;
 
-  const renderSlotBadge = useCallback(
-    (id: string, label: string) => {
-      if (!isEditMode) return null;
-      const isSelected = wb?.selectedSlot?.id === id;
-      return (
-        <span
-          className={cn(
-            "pointer-events-none absolute -top-3 left-3 z-30 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] tracking-wider shadow-sm",
-            isSelected
-              ? "bg-sky-400 text-[#050814] font-semibold"
-              : "border border-sky-400/40 bg-[#071024]/95 text-sky-300"
-          )}
-        >
-          {label}
-        </span>
-      );
-    },
-    [isEditMode, wb?.selectedSlot?.id]
-  );
+  const hasCustomMedia = Boolean(wb?.customMedia?.dataUrl);
+  const hasStagePlugin =
+    Boolean(merged.plugins.stagePlugin) &&
+    merged.plugins.stagePlugin !== "default";
 
-  const activeMilestoneData =
-    PITCH_MILESTONES[activeMilestone] ?? PITCH_MILESTONES[0];
-
-  // Dynamic Stage Plugin Renderer (defaults to InteractiveGlobe3D)
-  const renderStagePlugin = () => {
-    const stageId = merged.plugins.stagePlugin || "interactive-globe-3d";
-    const stageParams = merged.plugins.pluginParams?.[stageId] ?? {};
-
-    if (stageId === "default" || stageId === "interactive-globe-3d") {
-      const rotationOverride =
-        typeof stageParams.rotationSpeed === "number"
-          ? stageParams.rotationSpeed
-          : Number((0.26 * safeSpeed).toFixed(2));
-      const densityOverride =
-        typeof stageParams.pointDensity === "number"
-          ? stageParams.pointDensity
-          : 1500;
-
-      return (
-        <InteractiveGlobe3D
-          accentColor={
-            typeof stageParams.accentColor === "string"
-              ? stageParams.accentColor
-              : merged.accentColor
-          }
-          arcColor={
-            typeof stageParams.arcColor === "string"
-              ? stageParams.arcColor
-              : activeMilestoneData.arcTint
-          }
-          rotationSpeed={rotationOverride}
-          pointDensity={densityOverride}
-          enabled={merged.enableWebGL}
-          className="h-full min-h-full w-full rounded-none"
-        />
-      );
-    }
-
-    const DynamicStage = COMPONENT_RENDERERS[stageId];
-    if (DynamicStage) {
-      return (
-        <DynamicStage
-          accentColor={merged.accentColor}
-          colorA={merged.accentColor}
-          colorB={activeMilestoneData.arcTint}
-          bgColor="#050814"
-          speed={safeSpeed}
-          scrollProgress={(activeMilestone + 0.5) / PITCH_MILESTONES.length}
-          enabled={merged.enableWebGL}
-          className="h-full min-h-full w-full rounded-none"
-          {...stageParams}
-        />
-      );
-    }
-
-    return (
-      <InteractiveGlobe3D
-        accentColor={merged.accentColor}
-        arcColor={activeMilestoneData.arcTint}
-        rotationSpeed={Number((0.26 * safeSpeed).toFixed(2))}
-        enabled={merged.enableWebGL}
-        className="h-full min-h-full w-full rounded-none"
-      />
-    );
-  };
-
-  // Dynamic Headline Plugin Renderer
-  const renderHeroHeadline = () => {
-    const headlineId = merged.plugins.headlinePlugin || "default";
-    const headlineParams = merged.plugins.pluginParams?.[headlineId] ?? {};
-
-    if (headlineId === "kinetic-split-headline") {
-      return (
-        <KineticSplitHeadline
-          text={merged.heroTitle}
-          speed={safeSpeed}
-          color="#F8FAFC"
-          showReplay={false}
-          className="px-0 py-0 text-left [&_h1]:text-3xl sm:[&_h1]:text-5xl lg:[&_h1]:text-[3.5rem] [&_h1]:leading-[1.12] [&_h1]:tracking-[-0.03em]"
-          {...headlineParams}
-        />
-      );
-    }
-
-    if (headlineId === "scramble-decode-text") {
-      return (
-        <ScrambleDecodeText
-          text={merged.heroTitle.replace(/\n/g, " · ")}
-          speed={safeSpeed}
-          accentColor={merged.accentColor}
-          className="px-0 py-0 text-left"
-          {...headlineParams}
-        />
-      );
-    }
-
-    if (headlineId === "scroll-highlight-story") {
-      return (
-        <ScrollHighlightStory
-          text={merged.heroTitle.replace(/\n/g, "，")}
-          accentColor={merged.accentColor}
-          progress={0.85}
-          className="px-0 py-0 text-left"
-          {...headlineParams}
-        />
-      );
-    }
-
-    return (
-      <CjkSplitText
-        as="h1"
-        text={merged.heroTitle}
-        mode="mask-lines"
-        duration={Number((0.82 / safeSpeed).toFixed(2))}
-        stagger={0.04}
-        className="text-3xl font-semibold leading-[1.14] tracking-[-0.03em] text-slate-50 sm:text-5xl lg:text-[3.5rem]"
-      />
-    );
-  };
-
-  // Dynamic Primary CTA Button Renderer
-  const renderPrimaryCta = (onAction: () => void) => {
-    const buttonId = merged.plugins.buttonPlugin || "default";
-    const buttonParams = merged.plugins.pluginParams?.[buttonId] ?? {};
-
-    if (buttonId === "magnetic-button") {
-      return (
-        <MagneticButton
-          label={merged.ctaText}
-          accentColor={merged.accentColor}
-          onClick={() => {
-            if (!isEditMode) {
-              tactileSound.playClick();
-              onAction();
-            }
-          }}
-          {...buttonParams}
-        />
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          if (!isEditMode) {
-            tactileSound.playClick();
-            onAction();
-          }
-        }}
-        className="group inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold text-[#050814] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0"
-        style={{
-          backgroundColor: merged.accentColor,
-          boxShadow: `0 12px 32px -10px rgba(${accentRgb}, 0.65)`,
-        }}
-      >
-        <span>{merged.ctaText}</span>
-        <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-      </button>
-    );
-  };
-
-  const applyPreset = (preset: SimulatorPreset) => {
-    setGrowthRate(preset.growthRate);
-    setAcvK(preset.acvK);
-    setNdr(preset.ndr);
-    tactileSound.playClick();
-  };
+  const rootStyle = {
+    "--pitch-accent": merged.accentColor,
+    "--pitch-accent-rgb": accentRgb,
+  } as React.CSSProperties;
 
   return (
     <div
-      className="relative min-h-screen w-full overflow-x-clip bg-[#050814] text-slate-100 selection:bg-sky-400/30 selection:text-sky-100"
-      style={
-        {
-          "--pitch-accent": merged.accentColor,
-          "--pitch-accent-rgb": accentRgb,
-        } as React.CSSProperties
-      }
+      style={rootStyle}
+      className={cn(
+        "relative w-full bg-[#0B0C10] text-[#F8FAFC] antialiased selection:bg-[rgba(var(--pitch-accent-rgb),0.3)] selection:text-white",
+        embedded ? "min-h-full" : "min-h-screen"
+      )}
     >
-      {/* Optional opening preloader when enabled in whiteboard plugins */}
-      {merged.plugins.enablePreloader && !embedded && (
+      {merged.plugins.enablePreloader && (
         <CinematicPreloader
           brandText={merged.brandName}
-          style="counter-wipe"
-          bgColor="#050814"
+          style="split-curtain"
+          bgColor="#0B0C10"
           accentColor={merged.accentColor}
-          contained={false}
+          contained={embedded}
         />
       )}
 
-      {/* Ambient radial executive grid backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage: `
-            radial-gradient(circle at 18% 12%, rgba(${accentRgb}, 0.14), transparent 40%),
-            radial-gradient(circle at 84% 28%, rgba(99, 102, 241, 0.11), transparent 38%),
-            linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px)
-          `,
-          backgroundSize: "100% 100%, 100% 100%, 64px 64px, 64px 64px",
-        }}
-      />
-
-      {/* Executive Top Navigation */}
-      <header
-        className={cn(
-          "z-30 w-full border-b border-white/[0.08] bg-[#050814]/80 backdrop-blur-xl",
-          embedded ? "relative" : "sticky top-0"
-        )}
-      >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div
-            onClick={(e) => handleSelectSlot(e, "brand", "brand", "品牌标识")}
-            className={cn(
-              "flex min-w-0 items-center gap-2.5 px-2 py-1",
-              getSlotClassName("brand")
-            )}
+      {/* Editorial Top Masthead */}
+      <header className="relative z-20 border-b border-white/10 bg-[#0B0C10]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-10">
+          <EditableSlot
+            id="pitch-brand"
+            kind="brand"
+            label="机构品牌"
+            inlineTextField="brandName"
+            className="inline-flex items-center"
           >
-            {renderSlotBadge("brand", "品牌标识")}
-            <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04]"
-              style={{ color: merged.accentColor }}
-            >
-              <Globe2 className="h-4 w-4" />
-            </span>
-            <span className="truncate text-sm font-semibold tracking-wide text-slate-50">
-              {merged.brandName}
-            </span>
-          </div>
+            <div className="inline-flex items-center gap-3">
+              <span
+                className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-white/15 bg-white/[0.04]"
+                aria-hidden="true"
+              >
+                <span
+                  className="h-2 w-2 rounded-[1px]"
+                  style={{ backgroundColor: merged.accentColor }}
+                />
+              </span>
+              <span className="text-[13px] font-medium tracking-[0.02em] text-[#F8FAFC]">
+                {merged.brandName}
+              </span>
+            </div>
+          </EditableSlot>
 
           <nav
-            aria-label="BP 章节导航"
-            className="hidden items-center gap-6 text-xs font-medium text-slate-400 md:flex"
+            aria-label="企划目录"
+            className="hidden items-center gap-7 text-[12px] text-[#94A3B8] md:flex"
           >
-            {showHero && (
-              <a
-                href="#pitch-hero"
-                className="transition-colors hover:text-slate-100"
+            {showThesis && (
+              <button
+                type="button"
+                onClick={() => scrollToSection("pitch-thesis")}
+                className="transition-colors hover:text-[#F8FAFC]"
               >
-                01 概览
-              </a>
+                01 增长论点
+              </button>
             )}
-            {showGlobe && (
-              <a
-                href="#pitch-globe"
-                className="transition-colors hover:text-slate-100"
+            {showModel && (
+              <button
+                type="button"
+                onClick={() => scrollToSection("pitch-model")}
+                className="transition-colors hover:text-[#F8FAFC]"
               >
-                02 全球节点
-              </a>
-            )}
-            {showMetrics && (
-              <a
-                href="#pitch-metrics"
-                className="transition-colors hover:text-slate-100"
-              >
-                03 ARR 测算
-              </a>
+                02 测算模型
+              </button>
             )}
             {showRoadmap && (
-              <a
-                href="#pitch-roadmap"
-                className="transition-colors hover:text-slate-100"
+              <button
+                type="button"
+                onClick={() => scrollToSection("pitch-roadmap")}
+                className="transition-colors hover:text-[#F8FAFC]"
               >
-                04 资金规划
-              </a>
+                03 路线图
+              </button>
+            )}
+            {showCta && (
+              <button
+                type="button"
+                onClick={() => scrollToSection("pitch-cta")}
+                className="transition-colors hover:text-[#F8FAFC]"
+              >
+                04 深度交流
+              </button>
             )}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5">
-            <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[10px] tracking-[0.14em] text-slate-300 sm:inline-flex">
-              <Lock className="h-3 w-3 text-slate-400" />
-              SERIES B · 2026
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded border border-white/10 bg-white/[0.02] px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] text-[#94A3B8] sm:inline-block">
+              FY 2026 · 机密阅览
             </span>
             {showCta && (
-              <a
-                href="#pitch-cta"
-                onClick={(e) => {
-                  if (isEditMode) {
-                    handleSelectSlot(e, "cta", "cta", "主行动按钮");
-                  }
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:bg-white/[0.12]"
+              <button
+                type="button"
+                onClick={() => scrollToSection("pitch-cta")}
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[12px] font-medium text-[#F8FAFC] transition-colors hover:border-white/25 hover:bg-white/[0.08]"
               >
-                <span>数据室</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
+                <span>{merged.ctaText}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#94A3B8]" />
+              </button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="relative z-10">
-        {/* SECTION 1: HERO */}
-        {showHero && (
-          <section
-            id="pitch-hero"
-            className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8"
+      {/* SECTION 1: HERO — Calm Executive Cover */}
+      {showHero && (
+        <section className="relative overflow-hidden border-b border-white/10">
+          {/* Optional Custom Media / Stage Plugin Backdrop (editable in Whiteboard) */}
+          <EditableSlot
+            id="pitch-stage"
+            kind="stage"
+            label="封面背景舞台"
+            className="pointer-events-auto absolute inset-0 z-0"
           >
-            <div className="max-w-4xl">
-              <div className="mb-6 inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11px] tracking-[0.14em] text-slate-300">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{
-                    backgroundColor: merged.accentColor,
-                    boxShadow: `0 0 12px ${merged.accentColor}`,
-                  }}
+            <div className="relative h-full w-full overflow-hidden">
+              {hasCustomMedia && wb?.customMedia ? (
+                <>
+                  <CustomMediaStage
+                    media={wb.customMedia}
+                    className="absolute inset-0 h-full w-full"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(180deg, rgba(11,12,16,0.58) 0%, rgba(11,12,16,0.82) 72%, #0B0C10 100%)",
+                    }}
+                  />
+                </>
+              ) : hasStagePlugin ? (
+                <>
+                  <StagePluginRenderer
+                    pluginId={merged.plugins.stagePlugin}
+                    accentColor={merged.accentColor}
+                    motionSpeed={safeSpeed}
+                    params={
+                      merged.plugins.pluginParams?.[merged.plugins.stagePlugin]
+                    }
+                    enabled={merged.enableWebGL}
+                    className="absolute inset-0 h-full w-full opacity-40"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(180deg, rgba(11,12,16,0.62) 0%, rgba(11,12,16,0.88) 76%, #0B0C10 100%)",
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  {/* Architectural hairline grid + understated accent wash */}
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)",
+                      backgroundSize: "72px 72px",
+                      maskImage:
+                        "linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 70%, transparent 100%)",
+                    }}
+                  />
+                  <div
+                    className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full blur-[120px]"
+                    style={{
+                      background:
+                        "radial-gradient(circle, rgba(var(--pitch-accent-rgb), 0.14) 0%, rgba(var(--pitch-accent-rgb), 0) 70%)",
+                    }}
+                  />
+                </>
+              )}
+            </div>
+          </EditableSlot>
+
+          <div className="relative z-10 mx-auto max-w-6xl px-6 pt-20 pb-20 sm:px-10 sm:pt-24 sm:pb-24">
+            {/* Eyebrow */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45 / safeSpeed }}
+              className="mb-8 flex items-center gap-3"
+            >
+              <span
+                className="h-px w-8"
+                style={{ backgroundColor: merged.accentColor }}
+              />
+              <span className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#94A3B8] uppercase">
+                ANNUAL EXECUTIVE BRIEFING · 2026
+              </span>
+            </motion.div>
+
+            {/* Headline */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55 / safeSpeed, delay: 0.05 }}
+              className="max-w-4xl"
+            >
+              <EditableSlot
+                id="pitch-headline"
+                kind="headline"
+                label="主标题"
+                inlineTextField="heroTitle"
+                className="inline-block max-w-full"
+              >
+                <HeadlinePluginRenderer
+                  pluginId={merged.plugins.headlinePlugin}
+                  text={merged.heroTitle}
+                  accentColor={merged.accentColor}
+                  motionSpeed={safeSpeed}
+                  params={
+                    merged.plugins.pluginParams?.[merged.plugins.headlinePlugin]
+                  }
+                  className="text-4xl font-semibold tracking-[-0.03em] text-[#F8FAFC] sm:text-5xl lg:text-[56px] lg:leading-[1.12]"
+                  fallback={
+                    <h1 className="whitespace-pre-line text-4xl font-semibold tracking-[-0.03em] text-[#F8FAFC] sm:text-5xl lg:text-[56px] lg:leading-[1.12]">
+                      {merged.heroTitle}
+                    </h1>
+                  }
                 />
-                <span>ORBITA DECK 2026 · INTERACTIVE INVESTOR BRIEFING</span>
-              </div>
+              </EditableSlot>
+            </motion.div>
 
-              {/* Headline Slot */}
-              <div
-                onClick={(e) =>
-                  handleSelectSlot(e, "headline", "headline", "主标题")
-                }
-                className={cn("p-1", getSlotClassName("headline"))}
+            {/* Subtitle */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55 / safeSpeed, delay: 0.12 }}
+              className="mt-6 max-w-2xl"
+            >
+              <EditableSlot
+                id="pitch-subtitle"
+                kind="subtitle"
+                label="副标题摘要"
+                inlineTextField="heroSubtitle"
+                className="inline-block max-w-full"
               >
-                {renderSlotBadge("headline", "主标题")}
-                {renderHeroHeadline()}
-              </div>
-
-              {/* Subtitle Slot */}
-              <div
-                onClick={(e) =>
-                  handleSelectSlot(e, "subtitle", "subtitle", "副标题")
-                }
-                className={cn(
-                  "mt-6 max-w-2xl p-1",
-                  getSlotClassName("subtitle")
-                )}
-              >
-                {renderSlotBadge("subtitle", "副标题")}
-                <p className="text-base leading-relaxed text-slate-300/90 sm:text-lg">
+                <p className="text-base leading-[1.8] text-[#94A3B8] sm:text-[18px]">
                   {merged.heroSubtitle}
                 </p>
-              </div>
+              </EditableSlot>
+            </motion.div>
 
-              {/* Hero CTA Row */}
-              <div className="mt-9 flex flex-wrap items-center gap-3.5">
-                <div
-                  onClick={(e) =>
-                    handleSelectSlot(e, "cta", "cta", "主行动按钮")
+            {/* Action Row */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55 / safeSpeed, delay: 0.18 }}
+              className="mt-10 flex flex-wrap items-center gap-4"
+            >
+              <EditableSlot
+                id="pitch-cta"
+                kind="cta"
+                label="主行动按钮"
+                inlineTextField="ctaText"
+                className="inline-block"
+              >
+                <ButtonPluginRenderer
+                  pluginId={merged.plugins.buttonPlugin}
+                  label={merged.ctaText}
+                  accentColor={merged.accentColor}
+                  params={
+                    merged.plugins.pluginParams?.[merged.plugins.buttonPlugin]
                   }
-                  className={cn("inline-flex p-0.5", getSlotClassName("cta"))}
-                >
-                  {renderSlotBadge("cta", "主行动按钮")}
-                  {renderPrimaryCta(() => {
-                    setActiveActionNotice("dataroom");
-                  })}
-                </div>
+                  onClick={() => scrollToSection("pitch-cta")}
+                  fallback={
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("pitch-cta")}
+                      className="inline-flex items-center gap-2 rounded-md px-5 py-3 text-[14px] font-medium text-white transition-all hover:brightness-110"
+                      style={{ backgroundColor: merged.accentColor }}
+                    >
+                      <span>{merged.ctaText}</span>
+                      <ArrowUpRight className="h-4 w-4" />
+                    </button>
+                  }
+                />
+              </EditableSlot>
 
-                <a
-                  href="#pitch-metrics"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/[0.08]"
+              {showModel && (
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("pitch-model")}
+                  className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.02] px-5 py-3 text-[14px] font-medium text-[#CBD5E1] transition-colors hover:border-white/20 hover:bg-white/[0.05] hover:text-white"
                 >
-                  <Sliders className="h-4 w-4 text-sky-300" />
-                  <span>实时 ARR 测算器</span>
-                </a>
-              </div>
-            </div>
+                  <span>进入实时测算模型</span>
+                  <ArrowDownRight className="h-4 w-4 text-[#64748B]" />
+                </button>
+              )}
+            </motion.div>
 
-            {/* Executive Traction Strip */}
-            <div className="mt-14 grid grid-cols-2 gap-3 sm:mt-16 sm:gap-4 lg:grid-cols-4">
-              {HERO_KPIS.map((kpi) => (
+            {/* 3 Crisp Headline KPI Figures */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 / safeSpeed, delay: 0.24 }}
+              className="mt-16 grid grid-cols-1 divide-y divide-white/10 border-y border-white/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+            >
+              {HERO_METRICS.map((kpi) => (
                 <div
-                  key={kpi.label}
-                  className="min-w-0 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 backdrop-blur-md sm:p-5"
+                  key={kpi.id}
+                  className="py-7 sm:px-8 sm:first:pl-0 sm:last:pr-0"
                 >
-                  <p className="truncate text-xs font-medium text-slate-400">
-                    {kpi.label}
-                  </p>
-                  <p className="mt-2 font-mono text-2xl font-semibold tabular-nums tracking-tight text-slate-50 sm:text-3xl">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium tracking-[0.04em] text-[#94A3B8]">
+                      {kpi.label}
+                    </span>
+                    <span className="font-mono text-[11px] font-medium text-emerald-400 tabular-nums">
+                      {kpi.delta}
+                    </span>
+                  </div>
+                  <div className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-[#F8FAFC] tabular-nums sm:text-[38px]">
                     {kpi.value}
-                  </p>
-                  <p
-                    className="mt-1.5 font-mono text-[11px] font-medium"
-                    style={{ color: merged.accentColor }}
-                  >
-                    {kpi.delta}
+                  </div>
+                  <p className="mt-2.5 text-[12px] leading-relaxed text-[#64748B]">
+                    {kpi.footnote}
                   </p>
                 </div>
               ))}
-            </div>
-          </section>
-        )}
+            </motion.div>
+          </div>
+        </section>
+      )}
 
-        {/* SECTION 2: SCROLLYTELLING DATA NARRATIVE + STICKY 3D GLOBE */}
-        {showGlobe && (
-          <section
-            id="pitch-globe"
-            className="border-y border-white/[0.07] bg-[#070C1D]/60 py-16 sm:py-24"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-14 md:flex-row md:items-end">
-                <div className="max-w-2xl">
-                  <p
-                    className="font-mono text-xs uppercase tracking-[0.2em]"
-                    style={{ color: merged.accentColor }}
-                  >
-                    02 · SCROLLYTELLING NARRATIVE
-                  </p>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
-                    四个数据里程碑，看懂全球算力增长飞轮
-                  </h2>
-                </div>
-                <p className="max-w-sm text-xs leading-relaxed text-slate-400 sm:text-sm">
-                  向下滚动或点击左侧里程碑卡片，右侧 3D 全球枢纽实时切换遥测焦点，支持直接拖拽旋转。
+      {/* SECTION 2: THESIS — 2-Column Scrollytelling Editorial Narrative + Precision SVG Chart */}
+      {showThesis && (
+        <section
+          id="pitch-thesis"
+          className="relative border-b border-white/10 py-20 sm:py-28"
+        >
+          <div className="mx-auto max-w-6xl px-6 sm:px-10">
+            {/* Section Heading */}
+            <div className="mb-14 flex flex-col justify-between gap-4 border-b border-white/10 pb-8 md:flex-row md:items-end">
+              <div>
+                <p className="font-mono text-[11px] tracking-[0.16em] text-[#64748B] uppercase">
+                  01 / INVESTMENT THESIS
                 </p>
+                <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-[32px]">
+                  核心增长论点与曲线验证
+                </h2>
+              </div>
+              <p className="max-w-md text-[13px] leading-relaxed text-[#94A3B8]">
+                点击或滚动阅读左侧四项结构性论点，右侧多曲线图表将同步定位至对应的财务拐点与留存贡献。
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+              {/* Left Column: 4 Numbered Investment Highlights */}
+              <div className="space-y-4 lg:col-span-5">
+                {PITCH_MILESTONES.map((item, idx) => {
+                  const isActive = idx === activeMilestoneIndex;
+                  return (
+                    <button
+                      key={item.index}
+                      ref={(el) => {
+                        milestoneRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      data-thesis-index={idx}
+                      onClick={() => {
+                        tactileSound.playClick();
+                        setActiveMilestoneIndex(idx);
+                      }}
+                      className={cn(
+                        "group relative w-full rounded-lg border text-left transition-all duration-200",
+                        isActive
+                          ? "border-white/20 bg-[#11131A] p-6"
+                          : "border-white/[0.07] bg-transparent p-6 hover:border-white/15 hover:bg-white/[0.02]"
+                      )}
+                    >
+                      {/* Active architectural left indicator bar */}
+                      <span
+                        className="absolute top-4 bottom-4 left-0 w-[2px] rounded-full transition-opacity duration-200"
+                        style={{
+                          backgroundColor: merged.accentColor,
+                          opacity: isActive ? 1 : 0,
+                        }}
+                      />
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] tracking-[0.14em] text-[#64748B]">
+                          {item.index} · {item.tag}
+                        </span>
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full transition-colors",
+                            isActive ? "opacity-100" : "bg-white/15 opacity-50"
+                          )}
+                          style={
+                            isActive
+                              ? { backgroundColor: merged.accentColor }
+                              : undefined
+                          }
+                        />
+                      </div>
+
+                      <h3
+                        className={cn(
+                          "mt-2.5 text-[17px] font-semibold tracking-[-0.01em] transition-colors",
+                          isActive
+                            ? "text-[#F8FAFC]"
+                            : "text-[#CBD5E1] group-hover:text-[#F8FAFC]"
+                        )}
+                      >
+                        {item.title}
+                      </h3>
+
+                      <p className="mt-2.5 text-[13px] leading-[1.75] text-[#94A3B8]">
+                        {item.summary}
+                      </p>
+
+                      <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-4">
+                        <div>
+                          <div className="text-[11px] text-[#64748B]">
+                            {item.metricLabel}
+                          </div>
+                          <div className="mt-1 font-mono text-[16px] font-semibold text-[#F8FAFC] tabular-nums">
+                            {item.metricValue}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[11px] text-[#64748B]">
+                            {item.secondaryLabel}
+                          </div>
+                          <div className="mt-1 font-mono text-[16px] font-semibold text-[#CBD5E1] tabular-nums">
+                            {item.secondaryValue}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-                {/* Sticky 3D Globe / Swappable Stage Column */}
-                <div className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-24 lg:col-span-7">
-                  <div
-                    onClickCapture={(e) => {
-                      if (isEditMode) {
-                        handleSelectSlot(
-                          e,
-                          "stage",
-                          "stage",
-                          "3D 全球节点舞台"
-                        );
-                      }
-                    }}
-                    className={cn(
-                      "relative h-[400px] w-full overflow-hidden rounded-3xl border border-white/10 bg-[#040814] shadow-2xl sm:h-[480px] lg:h-[580px]",
-                      getSlotClassName("stage")
-                    )}
-                  >
-                    {renderSlotBadge("stage", "3D 全球节点舞台")}
-
-                    {/* Swappable Stage Plugin */}
-                    <div className="h-full w-full">{renderStagePlugin()}</div>
-
-                    {/* Top-right Milestone Telemetry HUD */}
-                    <div className="pointer-events-none absolute right-4 top-4 z-20 hidden max-w-[230px] rounded-2xl border border-white/10 bg-[#050814]/80 p-3.5 backdrop-blur-md sm:block">
-                      <div className="flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] text-slate-400">
-                        <span>LIVE TELEMETRY</span>
-                        <span style={{ color: activeMilestoneData.arcTint }}>
-                          {activeMilestoneData.index} / 04
-                        </span>
+              {/* Right Column: Sticky Precision SVG Multi-Curve Chart */}
+              <div className="lg:sticky lg:top-20 lg:col-span-7">
+                <div className="rounded-lg border border-white/10 bg-[#101218] p-6 sm:p-8">
+                  {/* Chart Header */}
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
+                    <div>
+                      <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-[#64748B]">
+                        <span>CHAPTER {activeMilestone.index}</span>
+                        <span>·</span>
+                        <span>MULTI-CURVE TRAJECTORY</span>
                       </div>
-                      <p className="mt-1.5 text-xs font-medium text-slate-100">
-                        {activeMilestoneData.hubFocus}
+                      <h3 className="mt-1.5 text-[18px] font-semibold text-[#F8FAFC]">
+                        {activeMilestone.chartAnnotation}
+                      </h3>
+                      <p className="mt-1 text-[12px] text-[#94A3B8]">
+                        {activeMilestone.chartSubnote}
                       </p>
-                      <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 font-mono">
-                        <div>
-                          <span className="block text-[10px] text-slate-500">
-                            RTT 延迟
-                          </span>
-                          <span className="text-xs font-semibold tabular-nums text-slate-100">
-                            {activeMilestoneData.latencyReadout}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="block text-[10px] text-slate-500">
-                            峰值吞吐
-                          </span>
-                          <span
-                            className="text-xs font-semibold tabular-nums"
-                            style={{ color: activeMilestoneData.arcTint }}
-                          >
-                            {activeMilestoneData.throughputReadout}
-                          </span>
-                        </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[11px] text-[#64748B]">
+                        阶段焦点 ARR ({focusSeriesPoint.quarter})
+                      </div>
+                      <div className="mt-1 font-mono text-2xl font-semibold text-[#F8FAFC] tabular-nums">
+                        {formatWan(focusSeriesPoint.totalArr)}
                       </div>
                     </div>
+                  </div>
 
-                    {/* Milestone progress indicator strip at top */}
-                    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 bg-white/[0.06]">
-                      <motion.div
-                        className="h-full"
-                        style={{ backgroundColor: activeMilestoneData.arcTint }}
+                  {/* Precision SVG Multi-Curve Chart */}
+                  <div className="mt-6 w-full">
+                    <svg
+                      viewBox={`0 0 ${thesisChartGeometry.width} ${thesisChartGeometry.height}`}
+                      className="h-auto w-full overflow-visible"
+                      role="img"
+                      aria-label="核心增长多曲线图：总经常性收入、年化毛利与存量增购"
+                    >
+                      <defs>
+                        <linearGradient
+                          id="pitch-arr-area"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor={merged.accentColor}
+                            stopOpacity="0.22"
+                          />
+                          <stop
+                            offset="100%"
+                            stopColor={merged.accentColor}
+                            stopOpacity="0.0"
+                          />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Horizontal Hairline Grid & Y-Axis Labels */}
+                      {thesisChartGeometry.yTicks.map((tick) => (
+                        <g key={tick.value}>
+                          <line
+                            x1={thesisChartGeometry.padLeft}
+                            x2={
+                              thesisChartGeometry.width -
+                              thesisChartGeometry.padRight
+                            }
+                            y1={tick.y}
+                            y2={tick.y}
+                            stroke="rgba(255,255,255,0.07)"
+                            strokeWidth={1}
+                          />
+                          <text
+                            x={thesisChartGeometry.padLeft - 10}
+                            y={tick.y + 4}
+                            textAnchor="end"
+                            fill="#64748B"
+                            fontSize={10.5}
+                            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                          >
+                            {tick.label}
+                          </text>
+                        </g>
+                      ))}
+
+                      {/* Highlighted Active Phase Band */}
+                      <motion.rect
+                        initial={false}
                         animate={{
-                          width: `${((activeMilestone + 1) / PITCH_MILESTONES.length) * 100}%`,
+                          x: Math.max(thesisChartGeometry.padLeft, spanX1 - 12),
+                          width: Math.max(28, spanX2 - spanX1 + 24),
                         }}
                         transition={{
                           type: "spring",
-                          stiffness: 200,
-                          damping: 26,
+                          stiffness: 220,
+                          damping: 28,
+                        }}
+                        y={thesisChartGeometry.padTop}
+                        height={thesisChartGeometry.plotH}
+                        fill={`rgba(${accentRgb}, 0.07)`}
+                        rx={3}
+                      />
+
+                      {/* Subtle Area under Primary ARR Curve */}
+                      <path
+                        d={thesisChartGeometry.areaPath}
+                        fill="url(#pitch-arr-area)"
+                      />
+
+                      {/* Curve 3: Existing Cohort Expansion ARR */}
+                      <motion.path
+                        d={thesisChartGeometry.expansionPath}
+                        fill="none"
+                        stroke="#94A3B8"
+                        strokeWidth={1.6}
+                        strokeDasharray="4 4"
+                        initial={{ pathLength: 0, opacity: 0.4 }}
+                        whileInView={{ pathLength: 1, opacity: 0.85 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{ duration: 0.9 / safeSpeed, ease: "easeOut" }}
+                      />
+
+                      {/* Curve 2: Annualized Gross Profit */}
+                      <motion.path
+                        d={thesisChartGeometry.grossPath}
+                        fill="none"
+                        stroke="#10B981"
+                        strokeWidth={1.85}
+                        initial={{ pathLength: 0, opacity: 0.5 }}
+                        whileInView={{ pathLength: 1, opacity: 0.95 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{
+                          duration: 0.95 / safeSpeed,
+                          delay: 0.08,
+                          ease: "easeOut",
                         }}
                       />
+
+                      {/* Curve 1: Total ARR */}
+                      <motion.path
+                        d={thesisChartGeometry.totalPath}
+                        fill="none"
+                        stroke={merged.accentColor}
+                        strokeWidth={2.5}
+                        strokeLinecap="round"
+                        initial={{ pathLength: 0 }}
+                        whileInView={{ pathLength: 1 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{
+                          duration: 1.05 / safeSpeed,
+                          ease: "easeOut",
+                        }}
+                      />
+
+                      {/* Vertical Hairline Guide for Active Milestone */}
+                      <motion.line
+                        initial={false}
+                        animate={{ x1: focusPt.x, x2: focusPt.x }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 260,
+                          damping: 30,
+                        }}
+                        y1={thesisChartGeometry.padTop}
+                        y2={
+                          thesisChartGeometry.padTop + thesisChartGeometry.plotH
+                        }
+                        stroke="rgba(248,250,252,0.32)"
+                        strokeWidth={1}
+                        strokeDasharray="3 3"
+                      />
+
+                      {/* Subtle Data Nodes on Primary Curve */}
+                      {thesisChartGeometry.totalPts.map((pt, i) => {
+                        const isFocus = i === activeMilestone.focusQuarterIndex;
+                        return (
+                          <g key={THESIS_CHART_SERIES[i].quarter}>
+                            <circle
+                              cx={pt.x}
+                              cy={pt.y}
+                              r={isFocus ? 5 : 3}
+                              fill={isFocus ? "#F8FAFC" : "#0B0C10"}
+                              stroke={merged.accentColor}
+                              strokeWidth={isFocus ? 2.5 : 1.75}
+                            />
+                            {isFocus && (
+                              <circle
+                                cx={pt.x}
+                                cy={pt.y}
+                                r={10}
+                                fill="none"
+                                stroke={merged.accentColor}
+                                strokeOpacity={0.35}
+                                strokeWidth={1.5}
+                              />
+                            )}
+                          </g>
+                        );
+                      })}
+
+                      {/* X-Axis Quarter Labels */}
+                      {THESIS_CHART_SERIES.map((d, i) => {
+                        const pt = thesisChartGeometry.totalPts[i];
+                        const isFocus = i === activeMilestone.focusQuarterIndex;
+                        return (
+                          <text
+                            key={d.quarter}
+                            x={pt.x}
+                            y={thesisChartGeometry.height - 8}
+                            textAnchor="middle"
+                            fill={isFocus ? "#F8FAFC" : "#64748B"}
+                            fontWeight={isFocus ? 600 : 400}
+                            fontSize={11}
+                            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                          >
+                            {d.quarter}
+                          </text>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  {/* Chart Legend & Active Point Breakdown */}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-[12px]">
+                    <div className="flex flex-wrap items-center gap-5 text-[#94A3B8]">
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className="h-[2.5px] w-4 rounded-full"
+                          style={{ backgroundColor: merged.accentColor }}
+                        />
+                        总经常性收入 ARR
+                      </span>
+                      <span className="inline-flex items-center gap-2">
+                        <span className="h-[2px] w-4 rounded-full bg-emerald-500" />
+                        年化毛利贡献
+                      </span>
+                      <span className="inline-flex items-center gap-2">
+                        <span className="h-0 w-4 border-t border-dashed border-[#94A3B8]" />
+                        存量增购收入
+                      </span>
                     </div>
                   </div>
 
-                  {/* Mobile compact telemetry bar below globe */}
-                  <div className="mt-3 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-[11px] sm:hidden">
-                    <span className="truncate text-slate-300">
-                      {activeMilestoneData.hubFocus}
-                    </span>
-                    <span
-                      className="shrink-0 font-semibold tabular-nums"
-                      style={{ color: activeMilestoneData.arcTint }}
-                    >
-                      {activeMilestoneData.latencyReadout}
-                    </span>
+                  {/* Compact Precision Readout Strip */}
+                  <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 rounded-md border border-white/10 bg-[#0B0C10]">
+                    <div className="px-4 py-3">
+                      <div className="text-[11px] text-[#64748B]">当期总 ARR</div>
+                      <div className="mt-1 font-mono text-[14px] font-semibold text-[#F8FAFC] tabular-nums">
+                        {formatWan(focusSeriesPoint.totalArr)}
+                      </div>
+                    </div>
+                    <div className="px-4 py-3">
+                      <div className="text-[11px] text-[#64748B]">年化毛利</div>
+                      <div className="mt-1 font-mono text-[14px] font-semibold text-emerald-400 tabular-nums">
+                        {formatWan(focusSeriesPoint.grossProfit)}
+                      </div>
+                    </div>
+                    <div className="px-4 py-3">
+                      <div className="text-[11px] text-[#64748B]">存量增购</div>
+                      <div className="mt-1 font-mono text-[14px] font-semibold text-[#CBD5E1] tabular-nums">
+                        {formatWan(focusSeriesPoint.expansionArr)}
+                      </div>
+                    </div>
                   </div>
-                </div>
-
-                {/* Scroll-driven Chinese Narrative Milestones */}
-                <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1 lg:col-span-5 lg:gap-6">
-                  {PITCH_MILESTONES.map((item, idx) => {
-                    const isActive = idx === activeMilestone;
-                    return (
-                      <button
-                        key={item.index}
-                        ref={(el) => {
-                          milestoneRefs.current[idx] = el;
-                        }}
-                        data-milestone-index={idx}
-                        type="button"
-                        onClick={() => {
-                          setActiveMilestone(idx);
-                          tactileSound.playHover();
-                        }}
-                        className={cn(
-                          "group w-full rounded-2xl border p-5 text-left transition-all duration-300 sm:p-6",
-                          isActive
-                            ? "border-white/20 bg-white/[0.06] shadow-lg"
-                            : "border-white/[0.07] bg-white/[0.02] opacity-75 hover:border-white/15 hover:opacity-100"
-                        )}
-                        style={
-                          isActive
-                            ? {
-                                boxShadow: `0 16px 40px -20px rgba(${accentRgb}, 0.45)`,
-                              }
-                            : undefined
-                        }
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="font-mono text-[10px] font-semibold tracking-[0.18em]"
-                            style={{
-                              color: isActive ? item.arcTint : "#94A3B8",
-                            }}
-                          >
-                            {item.tag}
-                          </span>
-                          <span
-                            className={cn(
-                              "h-2 w-2 rounded-full transition-transform duration-300",
-                              isActive ? "scale-110" : "scale-75 opacity-40"
-                            )}
-                            style={{ backgroundColor: item.arcTint }}
-                          />
-                        </div>
-
-                        <h3 className="mt-2.5 text-lg font-semibold tracking-tight text-slate-50 sm:text-xl">
-                          {item.title}
-                        </h3>
-
-                        <p className="mt-3 text-sm leading-relaxed text-slate-300/90">
-                          {item.summary}
-                        </p>
-
-                        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/[0.08] pt-4">
-                          <div className="min-w-0">
-                            <span className="block truncate text-[11px] text-slate-400">
-                              {item.metricLabel}
-                            </span>
-                            <span className="mt-0.5 block font-mono text-lg font-semibold tabular-nums text-slate-50">
-                              {item.metricValue}
-                            </span>
-                          </div>
-                          <div className="min-w-0">
-                            <span className="block truncate text-[11px] text-slate-400">
-                              {item.secondaryLabel}
-                            </span>
-                            <span
-                              className="mt-0.5 block font-mono text-lg font-semibold tabular-nums"
-                              style={{ color: item.arcTint }}
-                            >
-                              {item.secondaryValue}
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
+      )}
 
-        {/* SECTION 3: INTERACTIVE LIVE ARR / ROI SIMULATOR */}
-        {showMetrics && (
-          <section
-            id="pitch-metrics"
-            className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
-          >
-            <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 lg:flex-row lg:items-end">
-              <div className="max-w-2xl">
-                <p
-                  className="font-mono text-xs uppercase tracking-[0.2em]"
-                  style={{ color: merged.accentColor }}
-                >
-                  03 · INTERACTIVE FINANCIAL MODEL
+      {/* SECTION 3: MODEL — Boardroom-Clean Interactive Growth & Break-even Simulator */}
+      {showModel && (
+        <section
+          id="pitch-model"
+          className="relative border-b border-white/10 py-20 sm:py-28"
+        >
+          <div className="mx-auto max-w-6xl px-6 sm:px-10">
+            {/* Section Header + 3 Scenario Pills */}
+            <div className="mb-12 flex flex-col justify-between gap-6 border-b border-white/10 pb-8 md:flex-row md:items-end">
+              <div>
+                <p className="font-mono text-[11px] tracking-[0.16em] text-[#64748B] uppercase">
+                  02 / INTERACTIVE FINANCIAL MODEL
                 </p>
-                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
-                  实时 ARR 增长与盈亏平衡测算器
+                <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-[32px]">
+                  增长与盈亏平衡实时测算
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-                  告别静态 PDF 财务预测表。拖动下方增长假设滑块，实时推演未来 8 个季度营收曲线、盈亏平衡月份与本轮潜在回报倍数。
-                </p>
               </div>
 
-              {/* Scenario Presets */}
-              <div className="flex flex-wrap items-center gap-2">
-                {SIMULATOR_PRESETS.map((preset) => {
-                  const isCurrent =
-                    growthRate === preset.growthRate &&
-                    acvK === preset.acvK &&
-                    ndr === preset.ndr;
+              {/* 3 Scenario Pills: 保守 / 基准 / 乐观 */}
+              <div
+                role="group"
+                aria-label="测算情景切换"
+                className="inline-flex self-start rounded-md border border-white/10 bg-[#101218] p-1 md:self-auto"
+              >
+                {SIMULATOR_SCENARIOS.map((scenario) => {
+                  const active = activeScenarioId === scenario.id;
                   return (
                     <button
-                      key={preset.id}
+                      key={scenario.id}
                       type="button"
-                      onClick={() => applyPreset(preset)}
+                      onClick={() => applyScenario(scenario)}
                       className={cn(
-                        "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all",
-                        isCurrent
-                          ? "border-transparent text-[#050814] font-semibold"
-                          : "border-white/12 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:bg-white/[0.07]"
+                        "rounded-[4px] px-4 py-1.5 text-[12px] font-medium transition-colors",
+                        active
+                          ? "text-white"
+                          : "text-[#94A3B8] hover:text-[#F8FAFC]"
                       )}
                       style={
-                        isCurrent
+                        active
                           ? { backgroundColor: merged.accentColor }
                           : undefined
                       }
                     >
-                      {preset.label}
+                      {scenario.label}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Sliders Control Card */}
-              <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md sm:p-7 lg:col-span-5">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-                    <Sliders
-                      className="h-4 w-4"
-                      style={{ color: merged.accentColor }}
-                    />
-                    <span>核心增长驱动参数</span>
-                  </div>
-                  <span className="font-mono text-[10px] tracking-[0.14em] text-slate-400">
-                    LIVE SENSITIVITY
-                  </span>
-                </div>
-
-                <div className="mt-6 space-y-6">
-                  {/* Slider 1: Quarterly Enterprise Growth */}
+            {/* Unified Architectural Simulator Frame */}
+            <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-white/10 bg-[#101218] lg:grid-cols-12">
+              {/* Left Controls: 3 Crisp Sliders + Output Summary */}
+              <div className="flex flex-col justify-between border-b border-white/10 p-6 sm:p-7 lg:col-span-4 lg:border-r lg:border-b-0">
+                <div className="space-y-7">
                   <div>
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <div className="flex items-baseline justify-between">
                       <label
-                        htmlFor="pitch-growth-slider"
-                        className="font-medium text-slate-200"
+                        htmlFor="slider-growth"
+                        className="text-[13px] font-medium text-[#CBD5E1]"
                       >
-                        季度新客增速 (QoQ Growth)
+                        季度新增增速 (QoQ)
                       </label>
-                      <span
-                        className="font-mono text-base font-semibold tabular-nums"
-                        style={{ color: merged.accentColor }}
-                      >
-                        +{growthRate}%
+                      <span className="font-mono text-[15px] font-semibold text-[#F8FAFC] tabular-nums">
+                        {growthRate}%
                       </span>
                     </div>
                     <input
-                      id="pitch-growth-slider"
+                      id="slider-growth"
                       type="range"
-                      min={12}
-                      max={55}
+                      min={10}
+                      max={45}
                       step={1}
                       value={growthRate}
                       onChange={(e) => setGrowthRate(Number(e.target.value))}
-                      className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10"
                       style={{ accentColor: merged.accentColor }}
+                      className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10"
                     />
-                    <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-500">
-                      <span>12% 保守</span>
-                      <span>32% 基准</span>
-                      <span>55% 爆发</span>
+                    <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#64748B]">
+                      <span>10%</span>
+                      <span>基准 24%</span>
+                      <span>45%</span>
                     </div>
                   </div>
 
-                  {/* Slider 2: ACV */}
                   <div>
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <div className="flex items-baseline justify-between">
                       <label
-                        htmlFor="pitch-acv-slider"
-                        className="font-medium text-slate-200"
+                        htmlFor="slider-acv"
+                        className="text-[13px] font-medium text-[#CBD5E1]"
                       >
-                        企业平均年客单价 (ACV)
+                        平均客单价 (ACV)
                       </label>
-                      <span
-                        className="font-mono text-base font-semibold tabular-nums"
-                        style={{ color: merged.accentColor }}
-                      >
-                        ${acvK}K
+                      <span className="font-mono text-[15px] font-semibold text-[#F8FAFC] tabular-nums">
+                        ¥{acvWan} 万
                       </span>
                     </div>
                     <input
-                      id="pitch-acv-slider"
+                      id="slider-acv"
                       type="range"
-                      min={60}
-                      max={280}
-                      step={10}
-                      value={acvK}
-                      onChange={(e) => setAcvK(Number(e.target.value))}
-                      className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10"
+                      min={12}
+                      max={60}
+                      step={2}
+                      value={acvWan}
+                      onChange={(e) => setAcvWan(Number(e.target.value))}
                       style={{ accentColor: merged.accentColor }}
+                      className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10"
                     />
-                    <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-500">
-                      <span>$60K</span>
-                      <span>$140K 当前</span>
-                      <span>$280K 超大客户</span>
+                    <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#64748B]">
+                      <span>¥12 万</span>
+                      <span>基准 ¥28 万</span>
+                      <span>¥60 万</span>
                     </div>
                   </div>
 
-                  {/* Slider 3: NDR */}
                   <div>
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <div className="flex items-baseline justify-between">
                       <label
-                        htmlFor="pitch-ndr-slider"
-                        className="font-medium text-slate-200"
+                        htmlFor="slider-ndr"
+                        className="text-[13px] font-medium text-[#CBD5E1]"
                       >
-                        老客净美元留存率 (NDR)
+                        净收入留存率 (NDR)
                       </label>
-                      <span
-                        className="font-mono text-base font-semibold tabular-nums"
-                        style={{ color: merged.accentColor }}
-                      >
+                      <span className="font-mono text-[15px] font-semibold text-[#F8FAFC] tabular-nums">
                         {ndr}%
                       </span>
                     </div>
                     <input
-                      id="pitch-ndr-slider"
+                      id="slider-ndr"
                       type="range"
-                      min={115}
+                      min={105}
                       max={165}
                       step={1}
                       value={ndr}
                       onChange={(e) => setNdr(Number(e.target.value))}
-                      className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10"
                       style={{ accentColor: merged.accentColor }}
+                      className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10"
                     />
-                    <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-500">
-                      <span>115%</span>
-                      <span>146% 现状</span>
-                      <span>165% 强复购</span>
+                    <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#64748B]">
+                      <span>105%</span>
+                      <span>基准 146%</span>
+                      <span>165%</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Model Assumptions Footnote */}
-                <div className="mt-7 rounded-2xl border border-white/[0.07] bg-[#050814]/70 p-4 text-xs leading-relaxed text-slate-400">
-                  <div className="flex items-center gap-1.5 font-medium text-slate-200">
-                    <Activity className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>模型口径说明</span>
-                  </div>
-                  <p className="mt-1.5">
-                    毛利率按当前实测 74% 计提，季度算力研发与扩张运营成本按 $11.4M 基准线测算，投后估值基准 $380M。
-                  </p>
-                </div>
-              </div>
-
-              {/* Live Projection Chart & KPI Readout Card */}
-              <div className="flex min-w-0 flex-col justify-between rounded-3xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md sm:p-7 lg:col-span-7">
-                {/* 4 Live Output Metrics */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="min-w-0 rounded-2xl border border-white/[0.07] bg-[#050814]/70 p-3.5">
-                    <span className="block truncate text-[11px] text-slate-400">
-                      2027 Q4 预计 ARR
-                    </span>
-                    <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-slate-50 sm:text-2xl">
-                      ${projection.endingArr.toFixed(1)}M
+                {/* Key Model Outputs */}
+                <div className="mt-8 space-y-3 border-t border-white/10 pt-6 text-[13px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#94A3B8]">预计盈亏平衡</span>
+                    <span className="font-mono font-semibold text-emerald-400 tabular-nums">
+                      {breakEvenQuarter}
                     </span>
                   </div>
-
-                  <div className="min-w-0 rounded-2xl border border-white/[0.07] bg-[#050814]/70 p-3.5">
-                    <span className="block truncate text-[11px] text-slate-400">
-                      预计盈亏平衡月
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#94A3B8]">8 季度期末 ARR</span>
+                    <span className="font-mono font-semibold text-[#F8FAFC] tabular-nums">
+                      {formatWan(finalQuarter.totalArr)}
                     </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#94A3B8]">期末季度净现金流</span>
                     <span
-                      className="mt-1 block font-mono text-base font-semibold tabular-nums sm:text-lg"
-                      style={{ color: merged.accentColor }}
+                      className={cn(
+                        "font-mono font-semibold tabular-nums",
+                        finalQuarter.quarterlyCashflow >= 0
+                          ? "text-emerald-400"
+                          : "text-[#CBD5E1]"
+                      )}
                     >
-                      {projection.breakEvenLabel}
+                      {formatSignedWan(finalQuarter.quarterlyCashflow)}
                     </span>
                   </div>
+                </div>
+              </div>
 
-                  <div className="min-w-0 rounded-2xl border border-white/[0.07] bg-[#050814]/70 p-3.5">
-                    <span className="block truncate text-[11px] text-slate-400">
-                      8 季度累计毛利
+              {/* Right Panel: Crisp 8-Quarter Stacked Bar Chart + Financial Summary Table */}
+              <div className="p-6 sm:p-8 lg:col-span-8">
+                {/* Active Quarter Readout Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+                  <div className="flex items-center gap-4 text-[12px] text-[#94A3B8]">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-[2px] bg-[#334155]" />
+                      存量留存 ARR
                     </span>
-                    <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-emerald-400 sm:text-2xl">
-                      ${projection.cumulativeGrossProfit}M
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-[2px]"
+                        style={{ backgroundColor: merged.accentColor }}
+                      />
+                      新增与增购
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-0 w-4 border-t border-dashed border-emerald-400/80" />
+                      盈亏平衡线 ({formatWan(BREAK_EVEN_ARR_WAN)})
                     </span>
                   </div>
-
-                  <div className="min-w-0 rounded-2xl border border-white/[0.07] bg-[#050814]/70 p-3.5">
-                    <span className="block truncate text-[11px] text-slate-400">
-                      测算回报倍数
-                    </span>
-                    <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-amber-300 sm:text-2xl">
-                      {projection.impliedMoic}x
+                  <div className="font-mono text-[12px] text-[#CBD5E1] tabular-nums">
+                    {inspectedQuarter.quarter} · 总 ARR{" "}
+                    <span className="font-semibold text-[#F8FAFC]">
+                      {formatWan(inspectedQuarter.totalArr)}
                     </span>
                   </div>
                 </div>
 
-                {/* Animated 8-Quarter Spring Bar Chart */}
-                <div className="mt-8">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
-                      <TrendingUp
-                        className="h-3.5 w-3.5"
-                        style={{ color: merged.accentColor }}
-                      />
-                      8 季度 ARR 构成推演 ($M)
+                {/* Stacked Bar Chart */}
+                <div className="relative mt-6 h-[240px] w-full pt-6">
+                  {/* Break-even Reference Line */}
+                  <div
+                    className="pointer-events-none absolute right-0 left-0 z-10 border-t border-dashed border-emerald-400/55"
+                    style={{
+                      bottom: `${Math.min(
+                        92,
+                        Math.max(8, (BREAK_EVEN_ARR_WAN / maxModelArr) * 100)
+                      )}%`,
+                    }}
+                  >
+                    <span className="absolute -top-5 right-0 rounded bg-[#0B0C10] px-1.5 py-0.5 font-mono text-[10px] text-emerald-400">
+                      盈亏平衡线
                     </span>
-                    <div className="flex items-center gap-4 text-[11px]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          className="h-2 w-2 rounded-sm"
-                          style={{ backgroundColor: merged.accentColor }}
-                        />
-                        基础订阅
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-sm bg-indigo-400" />
-                        NDR 增购扩展
-                      </span>
-                    </div>
                   </div>
 
-                  <div className="relative rounded-2xl border border-white/[0.07] bg-[#050814]/80 px-3 pb-4 pt-8 sm:px-5">
-                    <div className="grid h-56 grid-cols-8 items-end gap-1.5 sm:h-64 sm:gap-3">
-                      {projection.quarters.map((q) => {
-                        const heightPct = Math.max(
-                          10,
-                          Math.round((q.totalArr / projection.maxArr) * 100)
-                        );
-                        const expansionPct = Math.round(
-                          (q.expansionArr / Math.max(q.totalArr, 0.1)) * 100
-                        );
+                  <div className="grid h-full grid-cols-8 items-end gap-2.5 sm:gap-4">
+                    {modelProjections.map((row, idx) => {
+                      const totalPct = Math.min(
+                        100,
+                        (row.totalArr / maxModelArr) * 100
+                      );
+                      const retainedRatio =
+                        row.totalArr > 0 ? row.retainedArr / row.totalArr : 0;
+                      const isHovered = hoveredQuarterIdx === idx;
 
-                        return (
-                          <div
-                            key={q.quarter}
-                            className="flex h-full min-w-0 flex-col items-center justify-end"
+                      return (
+                        <div
+                          key={row.quarter}
+                          onMouseEnter={() => setHoveredQuarterIdx(idx)}
+                          onMouseLeave={() => setHoveredQuarterIdx(null)}
+                          className="group flex h-full flex-col items-center justify-end"
+                        >
+                          <span
+                            className={cn(
+                              "mb-2 font-mono text-[10px] tabular-nums transition-colors",
+                              isHovered
+                                ? "text-[#F8FAFC]"
+                                : "text-[#64748B] group-hover:text-[#CBD5E1]"
+                            )}
                           >
-                            {/* Break-even badge */}
-                            <div className="mb-1 flex h-4 items-center justify-center">
-                              {q.isBreakEven && (
-                                <span className="rounded-full bg-emerald-400/20 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-emerald-300">
-                                  BEP
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Numeric value */}
-                            <span className="mb-1.5 font-mono text-[10px] font-medium tabular-nums text-slate-300 sm:text-[11px]">
-                              {q.totalArr.toFixed(0)}
-                            </span>
-
-                            {/* Animated Bar Track */}
-                            <div className="relative flex h-36 w-full max-w-[44px] items-end overflow-hidden rounded-t-lg bg-white/[0.04] sm:h-44">
-                              <motion.div
-                                className="flex w-full flex-col justify-end overflow-hidden rounded-t-lg"
-                                animate={{ height: `${heightPct}%` }}
-                                transition={{
-                                  type: "spring",
-                                  stiffness: 220,
-                                  damping: 24,
-                                }}
-                                style={{
-                                  boxShadow: q.isBreakEven
-                                    ? "0 0 22px rgba(52, 211, 153, 0.45)"
-                                    : `0 0 18px rgba(${accentRgb}, 0.25)`,
-                                }}
-                              >
-                                <div
-                                  className="w-full bg-indigo-400/90"
-                                  style={{ height: `${expansionPct}%` }}
-                                />
-                                <div
-                                  className="w-full flex-1"
-                                  style={{
-                                    backgroundColor: q.isBreakEven
-                                      ? "#34D399"
-                                      : merged.accentColor,
-                                  }}
-                                />
-                              </motion.div>
-                            </div>
-
-                            {/* Quarter label */}
-                            <span className="mt-2 font-mono text-[10px] text-slate-400">
-                              <span className="sm:hidden">{q.shortLabel}</span>
-                              <span className="hidden sm:inline">
-                                {q.quarter}
-                              </span>
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* SECTION 4: CAPITAL ALLOCATION & ROADMAP */}
-        {showRoadmap && (
-          <section
-            id="pitch-roadmap"
-            className="border-t border-white/[0.07] bg-[#070C1D]/55 py-16 sm:py-24"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="mb-10 max-w-2xl sm:mb-14">
-                <p
-                  className="font-mono text-xs uppercase tracking-[0.2em]"
-                  style={{ color: merged.accentColor }}
-                >
-                  04 · USE OF FUNDS &amp; EXECUTION ROADMAP
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
-                  本轮 $60M 资金规划与 18 个月交付路线图
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Capital Allocation */}
-                <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.025] p-6 sm:p-7 lg:col-span-5">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-100">
-                      <Layers
-                        className="h-4 w-4"
-                        style={{ color: merged.accentColor }}
-                      />
-                      资金使用分配 (Series B)
-                    </span>
-                    <span className="font-mono text-xs text-slate-400">
-                      TOTAL $60.0M
-                    </span>
-                  </div>
-
-                  <div className="mt-6 space-y-6">
-                    {FUND_ALLOCATION.map((item, idx) => (
-                      <div key={item.id}>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-medium text-slate-100">
-                            {item.label}
+                            {row.totalArr >= 10000
+                              ? `${(row.totalArr / 10000).toFixed(1)}亿`
+                              : `${Math.round(row.totalArr)}`}
                           </span>
-                          <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-slate-100">
-                            {item.percent}%{" "}
-                            <span className="text-xs font-normal text-slate-400">
-                              ({item.amount})
-                            </span>
-                          </span>
-                        </div>
-                        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            whileInView={{ width: `${item.percent}%` }}
-                            viewport={{ once: true, amount: 0.4 }}
-                            transition={{
-                              duration: 0.7 / safeSpeed,
-                              delay: idx * 0.1,
-                              ease: [0.22, 1, 0.36, 1],
-                            }}
-                            className="h-full rounded-full"
-                            style={{
-                              backgroundColor:
-                                idx === 0
-                                  ? merged.accentColor
-                                  : idx === 1
-                                    ? "#818CF8"
-                                    : "#34D399",
-                            }}
-                          />
-                        </div>
-                        <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                          {item.detail}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
 
-                {/* Milestone Timeline */}
-                <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.025] p-6 sm:p-7 lg:col-span-7">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-100">
-                      <Sparkles
-                        className="h-4 w-4"
-                        style={{ color: merged.accentColor }}
-                      />
-                      18 个月关键产品与商业化里程碑
-                    </span>
-                    <span className="font-mono text-xs text-slate-400">
-                      2026 Q3 — 2027 Q4
-                    </span>
-                  </div>
-
-                  <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {ROADMAP_ITEMS.map((item) => (
-                      <div
-                        key={item.quarter}
-                        className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#050814]/70 p-4 sm:p-5"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-semibold text-slate-200">
-                              {item.quarter}
-                            </span>
-                            <span
+                          <div className="relative flex h-[176px] w-full items-end">
+                            <motion.div
+                              initial={false}
+                              animate={{ height: `${Math.max(6, totalPct)}%` }}
+                              transition={{
+                                type: "spring",
+                                stiffness: 240,
+                                damping: 28,
+                              }}
                               className={cn(
-                                "rounded-full px-2 py-0.5 font-mono text-[10px] font-medium",
-                                item.status === "done" &&
-                                  "bg-emerald-400/15 text-emerald-300",
-                                item.status === "active" &&
-                                  "bg-sky-400/15 text-sky-300",
-                                item.status === "planned" &&
-                                  "bg-white/10 text-slate-400"
+                                "flex w-full flex-col overflow-hidden rounded-t-[3px] transition-opacity",
+                                hoveredQuarterIdx !== null && !isHovered
+                                  ? "opacity-65"
+                                  : "opacity-100"
                               )}
                             >
-                              {item.status === "done"
-                                ? "已完成"
-                                : item.status === "active"
-                                  ? "进行中"
-                                  : "规划中"}
-                            </span>
+                              {/* Top segment: New + Expansion ARR */}
+                              <div
+                                className="w-full"
+                                style={{
+                                  flexGrow: Math.max(0.05, 1 - retainedRatio),
+                                  backgroundColor: merged.accentColor,
+                                }}
+                              />
+                              {/* Bottom segment: Retained Base ARR */}
+                              <div
+                                className="w-full bg-[#334155]"
+                                style={{
+                                  flexGrow: Math.max(0.05, retainedRatio),
+                                }}
+                              />
+                            </motion.div>
                           </div>
-                          <h3 className="mt-3 text-base font-semibold text-slate-50">
-                            {item.title}
-                          </h3>
-                          <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                            {item.detail}
-                          </p>
+
+                          <span
+                            className={cn(
+                              "mt-2.5 font-mono text-[11px] tabular-nums",
+                              row.isBreakEven
+                                ? "text-emerald-400"
+                                : "text-[#64748B]"
+                            )}
+                          >
+                            {row.shortLabel}
+                          </span>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* SECTION 5: INVESTOR CTA BAND */}
-        {showCta && (
-          <section
-            id="pitch-cta"
-            className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
-          >
-            <div
-              className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#081026] p-7 sm:p-12 lg:p-14"
-              style={{
-                backgroundImage: `radial-gradient(circle at 85% 20%, rgba(${accentRgb}, 0.2), transparent 45%)`,
-              }}
-            >
-              <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
-                <div className="max-w-2xl">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-slate-300">
-                    <ShieldCheck
-                      className="h-3.5 w-3.5"
-                      style={{ color: merged.accentColor }}
-                    />
-                    <span>VERIFIED SERIES B DATA ROOM</span>
-                  </div>
-                  <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
-                    获取完整数据室，或预约创始人 1 对 1 路演
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-300/90 sm:text-base">
-                    数据室包含经审计的 2024–2026 财务模型、Top 20 客户续约明细、异构调度白皮书及法务尽调清单。
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3.5">
-                  <div
-                    onClick={(e) =>
-                      handleSelectSlot(e, "cta", "cta-footer", "主行动按钮")
-                    }
-                    className={cn(
-                      "inline-flex p-0.5",
-                      getSlotClassName("cta-footer")
-                    )}
-                  >
-                    {renderSlotBadge("cta-footer", "主行动按钮")}
-                    {renderPrimaryCta(() => {
-                      setActiveActionNotice("dataroom");
+                      );
                     })}
                   </div>
+                </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isEditMode) {
-                        tactileSound.playClick();
-                        setActiveActionNotice("roadshow");
-                      }
-                    }}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-6 py-3.5 text-sm font-medium text-slate-100 transition-colors hover:border-white/30 hover:bg-white/[0.1]"
-                  >
-                    <Calendar className="h-4 w-4 text-sky-300" />
-                    <span>预约创始人路演</span>
-                  </button>
+                {/* Editorial Financial Summary Table */}
+                <div className="mt-8 overflow-x-auto border-t border-white/10 pt-5">
+                  <table className="w-full border-collapse text-left text-[12px]">
+                    <thead>
+                      <tr className="border-b border-white/10 font-mono text-[11px] tracking-[0.06em] text-[#64748B]">
+                        <th className="py-2.5 pr-4 font-medium">财务周期</th>
+                        <th className="py-2.5 pr-4 font-medium">期末 ARR</th>
+                        <th className="py-2.5 pr-4 font-medium">估算毛利率</th>
+                        <th className="py-2.5 pr-4 font-medium">季度净现金流</th>
+                        <th className="py-2.5 text-right font-medium">状态</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06] tabular-nums">
+                      {halfYearTableRows.map(({ period, row }) => (
+                        <tr
+                          key={period}
+                          className="transition-colors hover:bg-white/[0.02]"
+                        >
+                          <td className="py-3 pr-4 font-mono text-[#CBD5E1]">
+                            {period}
+                          </td>
+                          <td className="py-3 pr-4 font-mono font-medium text-[#F8FAFC]">
+                            {formatWan(row.totalArr)}
+                          </td>
+                          <td className="py-3 pr-4 font-mono text-[#94A3B8]">
+                            {row.grossMarginPct.toFixed(1)}%
+                          </td>
+                          <td
+                            className={cn(
+                              "py-3 pr-4 font-mono",
+                              row.quarterlyCashflow >= 0
+                                ? "text-emerald-400"
+                                : "text-[#94A3B8]"
+                            )}
+                          >
+                            {formatSignedWan(row.quarterlyCashflow)}
+                          </td>
+                          <td className="py-3 text-right">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 text-[11px]",
+                                row.isBreakEven
+                                  ? "text-emerald-400"
+                                  : "text-[#94A3B8]"
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "h-1.5 w-1.5 rounded-full",
+                                  row.isBreakEven
+                                    ? "bg-emerald-400"
+                                    : "bg-white/30"
+                                )}
+                              />
+                              {row.isBreakEven ? "正向盈利" : "扩张投入"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+      )}
 
-              {/* Interactive Confirmation Feedback Banner */}
-              <AnimatePresence>
-                {activeActionNotice && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 8 }}
-                    transition={{ duration: 0.22 }}
-                    className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-xs text-emerald-200 sm:text-sm"
+      {/* SECTION 4: ROADMAP — Capital Allocation & Clean Milestone Table */}
+      {showRoadmap && (
+        <section
+          id="pitch-roadmap"
+          className="relative border-b border-white/10 py-20 sm:py-28"
+        >
+          <div className="mx-auto max-w-6xl px-6 sm:px-10">
+            <div className="mb-12 flex flex-col justify-between gap-4 border-b border-white/10 pb-8 md:flex-row md:items-end">
+              <div>
+                <p className="font-mono text-[11px] tracking-[0.16em] text-[#64748B] uppercase">
+                  03 / CAPITAL & EXECUTION ROADMAP
+                </p>
+                <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-[32px]">
+                  资金规划与关键交付里程碑
+                </h2>
+              </div>
+              <div className="font-mono text-[12px] text-[#94A3B8]">
+                计划配置总额 · <span className="text-[#F8FAFC]">¥1.20 亿</span>
+              </div>
+            </div>
+
+            {/* Capital Allocation Proportion Bar + 3-Column Editorial Breakdown */}
+            <div className="mb-12 rounded-lg border border-white/10 bg-[#101218] p-6 sm:p-7">
+              <div className="flex h-2 w-full overflow-hidden rounded-[2px] bg-white/10">
+                <div
+                  style={{
+                    width: `${FUND_ALLOCATION[0].percent}%`,
+                    backgroundColor: merged.accentColor,
+                  }}
+                />
+                <div
+                  className="bg-[#64748B]"
+                  style={{ width: `${FUND_ALLOCATION[1].percent}%` }}
+                />
+                <div
+                  className="bg-[#334155]"
+                  style={{ width: `${FUND_ALLOCATION[2].percent}%` }}
+                />
+              </div>
+
+              <div className="mt-6 grid grid-cols-1 divide-y divide-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
+                {FUND_ALLOCATION.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="py-4 md:px-6 md:py-0 md:first:pl-0 md:last:pr-0"
                   >
-                    <div className="flex items-center gap-2.5">
-                      {activeActionNotice === "dataroom" ? (
-                        <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-300" />
-                      ) : (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
-                      )}
-                      <span>
-                        {activeActionNotice === "dataroom"
-                          ? "已生成机构投资者临时数据室访问通道（含完整财务模型与客户留存底稿）。"
-                          : "已锁定本周四 15:00 (GMT+8) 创始人 30 分钟线上路演时段，会议邀请将发送至机构邮箱。"}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold text-[#F8FAFC] tabular-nums">
+                        <span
+                          className="h-2 w-2 rounded-[1px]"
+                          style={{
+                            backgroundColor:
+                              idx === 0
+                                ? merged.accentColor
+                                : idx === 1
+                                  ? "#64748B"
+                                  : "#334155",
+                          }}
+                        />
+                        {item.percent}%
+                      </span>
+                      <span className="font-mono text-[12px] text-[#94A3B8] tabular-nums">
+                        {item.amount}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveActionNotice(null)}
-                      className="rounded-full border border-emerald-300/30 px-2.5 py-0.5 text-[11px] text-emerald-100 hover:bg-emerald-300/15"
-                    >
-                      收起
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                    <h3 className="mt-2 text-[14px] font-medium text-[#F8FAFC]">
+                      {item.label}
+                    </h3>
+                    <p className="mt-1.5 text-[12px] leading-relaxed text-[#64748B]">
+                      {item.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </section>
-        )}
-      </main>
 
-      {/* Executive Footer */}
-      <footer className="relative z-10 border-t border-white/[0.07] py-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: merged.accentColor }}
-            />
-            <span className="font-medium text-slate-300">
-              {merged.brandName}
-            </span>
-            <span>· Series B Interactive Deck</span>
+            {/* Clean Editorial Milestone Table */}
+            <div className="overflow-x-auto rounded-lg border border-white/10 bg-[#101218]">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-white/10 bg-white/[0.02] font-mono text-[11px] tracking-[0.12em] text-[#64748B] uppercase">
+                    <th className="px-6 py-3.5 font-medium">时间节点</th>
+                    <th className="px-6 py-3.5 font-medium">关键里程碑</th>
+                    <th className="px-6 py-3.5 font-medium">核心交付指标</th>
+                    <th className="px-6 py-3.5 text-right font-medium">进度</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.08] text-[13px]">
+                  {ROADMAP_ITEMS.map((item) => (
+                    <tr
+                      key={item.quarter}
+                      className="transition-colors hover:bg-white/[0.02]"
+                    >
+                      <td className="whitespace-nowrap px-6 py-4 font-mono text-[12px] text-[#CBD5E1] tabular-nums">
+                        {item.quarter}
+                      </td>
+                      <td className="px-6 py-4 font-medium text-[#F8FAFC]">
+                        {item.title}
+                      </td>
+                      <td className="px-6 py-4 text-[#94A3B8]">
+                        {item.deliverable}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px]",
+                            item.status === "done"
+                              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-400"
+                              : item.status === "active"
+                                ? "border-white/20 bg-white/[0.06] text-[#F8FAFC]"
+                                : "border-white/10 bg-transparent text-[#64748B]"
+                          )}
+                        >
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{
+                              backgroundColor:
+                                item.status === "done"
+                                  ? "#34D399"
+                                  : item.status === "active"
+                                    ? merged.accentColor
+                                    : "#64748B",
+                            }}
+                          />
+                          {item.status === "done"
+                            ? "已完成"
+                            : item.status === "active"
+                              ? "推进中"
+                              : "规划中"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <p className="font-mono text-[11px] text-slate-500">
-            STRICTLY CONFIDENTIAL · FOR QUALIFIED INVESTORS ONLY
-          </p>
-        </div>
-      </footer>
+        </section>
+      )}
+
+      {/* SECTION 5: CTA — Executive Contact Invitation & Colophon */}
+      {showCta && (
+        <section id="pitch-cta" className="relative py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-6 sm:px-10">
+            <div className="flex flex-col justify-between gap-8 rounded-lg border border-white/10 bg-[#101218] p-8 sm:p-12 lg:flex-row lg:items-center">
+              <div className="max-w-xl">
+                <p className="font-mono text-[11px] tracking-[0.16em] text-[#64748B] uppercase">
+                  04 / EXECUTIVE DIALOGUE
+                </p>
+                <h2 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-[30px]">
+                  获取完整财务底稿与管理层路演
+                </h2>
+                <p className="mt-3 text-[14px] leading-relaxed text-[#94A3B8]">
+                  完整三年期审计报表、分行业客户留存明细与核心产品实景演示已准备就绪，欢迎投资委员会及战略伙伴预约一对一深度交流。
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+                <button
+                  type="button"
+                  onClick={handlePrimaryCta}
+                  className="inline-flex items-center justify-center gap-2 rounded-md px-6 py-3 text-[14px] font-medium text-white transition-all hover:brightness-110"
+                  style={{ backgroundColor: merged.accentColor }}
+                >
+                  <Calendar className="h-4 w-4" />
+                  <span>{merged.ctaText}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyContact}
+                  className="inline-flex items-center justify-center gap-2 rounded-md border border-white/15 bg-white/[0.03] px-5 py-3 text-[14px] font-medium text-[#CBD5E1] transition-colors hover:border-white/25 hover:bg-white/[0.06] hover:text-white"
+                >
+                  {copiedContact ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-400" />
+                      <span>已复制联络邮箱</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 text-[#64748B]" />
+                      <span>ir@xingtu-capital.cn</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <AnimatePresence>
+              {bookingConfirmed && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                  className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-500/25 bg-emerald-500/[0.06] px-5 py-3.5 text-[13px] text-[#CBD5E1]"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Mail className="h-4 w-4 text-emerald-400" />
+                    <span>
+                      已登记深度交流意向。我们的合伙人团队将在 1 个工作日内通过{" "}
+                      <span className="font-mono text-[#F8FAFC]">
+                        ir@xingtu-capital.cn
+                      </span>{" "}
+                      发送数据室访问链接与可选日程。
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBookingConfirmed(false)}
+                    className="text-[12px] text-[#94A3B8] underline underline-offset-4 hover:text-white"
+                  >
+                    收起
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Minimalist Colophon Footer */}
+            <footer className="mt-14 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-8 text-[12px] text-[#64748B] sm:flex-row sm:items-center">
+              <span>{merged.brandName}</span>
+              <span className="font-mono text-[11px]">
+                CONFIDENTIAL · 仅供受邀决策人内部审阅
+              </span>
+            </footer>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

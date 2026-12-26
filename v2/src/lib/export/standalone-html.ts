@@ -1,4 +1,5 @@
 import type { TemplateConfig, TemplateId } from "../motion/types";
+import type { WhiteboardExportExtras } from "./domestic-prompt-builder";
 
 function escapeHtml(input: string): string {
   return String(input)
@@ -5802,7 +5803,7 @@ function buildInfinitePortfolioStandaloneHtml(config: TemplateConfig): string {
           <div class="dossier-detail" id="dossier-detail">
             <div class="ip-kicker" id="tl-period">2024 — 2026</div>
             <h3 id="tl-role">首席创意技术总监 · 异维工坊</h3>
-            <p id="tl-desc">主导 Awwwards 级非 PPT 交互画布与 WebGL 实时空间站研发，沉淀中文分词动效引擎与单文件零构建交付体系。</p>
+            <p id="tl-desc">主导电影级非 PPT 交互画布与 WebGL 实时空间站研发，沉淀中文分词动效引擎与单文件零构建交付体系。</p>
             <div class="skill-pills">
               <span>WebGL / GLSL</span><span>GSAP + Lenis</span><span>2.5D Canvas</span><span>Web Audio 合成</span><span>中文排版工程</span>
             </div>
@@ -6060,7 +6061,7 @@ function buildInfinitePortfolioStandaloneHtml(config: TemplateConfig): string {
 
       // Interactive dossier timeline
       var timeline = [
-        { period: "2024 — 2026", role: "首席创意技术总监 · 异维工坊", desc: "主导 Awwwards 级非 PPT 交互画布与 WebGL 实时空间站研发，沉淀中文分词动效引擎与单文件零构建交付体系。" },
+        { period: "2024 — 2026", role: "首席创意技术总监 · 异维工坊", desc: "主导电影级非 PPT 交互画布与 WebGL 实时空间站研发，沉淀中文分词动效引擎与单文件零构建交付体系。" },
         { period: "2022 — 2024", role: "高级动效工程师 · 光影数字旗舰", desc: "负责 12+ 国际与本土品牌旗舰网站上线，建立 GSAP ScrollTrigger + Lenis 严苛 60fps 动效工程规范。" },
         { period: "2019 — 2022", role: "交互设计师 · 独立出版与空间实验室", desc: "探索印刷网格与数字屏幕的跨界语言，作品入选多项国际数字设计年度展。" }
       ];
@@ -6730,15 +6731,291 @@ function injectWhiteboardPluginRuntime(
   return out;
 }
 
+function sanitizeMediaUrl(url: string): string | null {
+  const trimmed = String(url ?? "").trim();
+  if (!trimmed) return null;
+  if (
+    /^data:image\/[a-zA-Z0-9.+-]+;base64,[a-zA-Z0-9+/=\s]+$/.test(trimmed) ||
+    /^https?:\/\/[^\s"'<>]+$/.test(trimmed) ||
+    /^\/[^\s"'<>]+$/.test(trimmed)
+  ) {
+    return escapeHtml(trimmed);
+  }
+  return null;
+}
+
+function sanitizeNodeColor(color: string): string | null {
+  const trimmed = String(color ?? "").trim();
+  if (
+    /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed) ||
+    /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(0|1|0?\.\d+))?\s*\)$/.test(
+      trimmed
+    ) ||
+    /^hsla?\(\s*\d{1,3}\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%(\s*,\s*(0|1|0?\.\d+))?\s*\)$/.test(
+      trimmed
+    )
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
+/**
+ * Injects optional Whiteboard free-layout nodeTransforms (`data-wb-slot`) and
+ * user-uploaded full-bleed customMedia background into any generated standalone HTML.
+ */
+function injectWhiteboardExtras(
+  html: string,
+  config: TemplateConfig,
+  whiteboardExtras?: WhiteboardExportExtras
+): string {
+  if (!whiteboardExtras) return html;
+
+  let out = html;
+  const speed = clampSpeed(config.motionSpeed);
+  const styleChunks: string[] = [];
+  const scriptChunks: string[] = [];
+
+  // 1. Custom uploaded full-bleed animated background
+  const media = whiteboardExtras.customMedia;
+  const safeMediaUrl = media?.dataUrl ? sanitizeMediaUrl(media.dataUrl) : null;
+  if (media && safeMediaUrl) {
+    const allowedEffects = new Set([
+      "ken-burns",
+      "parallax-dof",
+      "soft-blur",
+      "liquid-ripple",
+      "static",
+    ]);
+    const effect = allowedEffects.has(media.effect) ? media.effect : "ken-burns";
+    const dimOpacity = Number.isFinite(media.dimOpacity)
+      ? Math.min(0.9, Math.max(0, media.dimOpacity))
+      : 0.35;
+    const focalY = Number.isFinite(media.focalY)
+      ? Math.min(100, Math.max(0, media.focalY))
+      : 50;
+    const filmGrain = Boolean(media.filmGrain);
+
+    styleChunks.push(`
+  <style id="wb-custom-media-style">
+    #hero, .hero, .sp-hero, .pt-hero { position: relative; overflow: hidden; }
+    #hero > .hero-fallback, #hero > #ambient-webgl,
+    .hero > .hero-fallback, .hero > #ambient-webgl {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #hero > *:not(.wb-custom-media-bg):not(.hero-fallback):not(#ambient-webgl) {
+      position: relative;
+      z-index: 2;
+    }
+    .wb-custom-media-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .wb-custom-media-bg.is-fixed {
+      position: fixed;
+      z-index: 0;
+    }
+    .wb-custom-media-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% ${focalY.toFixed(1)}%;
+      display: block;
+      will-change: transform;
+    }
+    .wb-media-fx-ken-burns {
+      animation: wbKenBurns ${(20 / speed).toFixed(2)}s ease-in-out infinite alternate;
+    }
+    @keyframes wbKenBurns {
+      0% { transform: scale(1) translate3d(0%, 0%, 0); }
+      100% { transform: scale(1.12) translate3d(-1.5%, -1.2%, 0); }
+    }
+    .wb-media-fx-parallax-dof {
+      transform: scale(1.08);
+      transition: transform 0.22s ease-out;
+      filter: contrast(1.03);
+    }
+    .wb-media-fx-soft-blur {
+      filter: blur(9px) saturate(1.12);
+      transform: scale(1.1);
+      animation: wbSoftPulse ${(14 / speed).toFixed(2)}s ease-in-out infinite alternate;
+    }
+    @keyframes wbSoftPulse {
+      0% { transform: scale(1.08); opacity: 0.92; }
+      100% { transform: scale(1.14); opacity: 1; }
+    }
+    .wb-media-fx-liquid-ripple {
+      transform: scale(1.07);
+      animation: wbLiquidDrift ${(12 / speed).toFixed(2)}s ease-in-out infinite alternate;
+    }
+    @keyframes wbLiquidDrift {
+      0% { transform: scale(1.06) translate3d(-0.8%, 0.5%, 0) skewX(-0.6deg); }
+      50% { transform: scale(1.1) translate3d(0.8%, -0.6%, 0) skewX(0.6deg); }
+      100% { transform: scale(1.07) translate3d(-0.4%, 0.4%, 0) skewX(-0.3deg); }
+    }
+    .wb-media-fx-static {
+      transform: none;
+    }
+    .wb-custom-media-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 7, 10, ${dimOpacity.toFixed(3)});
+      pointer-events: none;
+    }${
+      filmGrain
+        ? `
+    .wb-custom-media-grain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.08;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }`
+        : ""
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wb-custom-media-img { animation: none !important; transition: none !important; }
+    }
+  </style>`);
+
+    const grainDiv = filmGrain
+      ? `\n      <div class="wb-custom-media-grain"></div>`
+      : "";
+    const mediaMarkup = (isFixed: boolean) => `
+    <div class="wb-custom-media-bg${isFixed ? " is-fixed" : ""}" id="wb-custom-media-bg" aria-hidden="true">
+      <img class="wb-custom-media-img wb-media-fx-${effect}" id="wb-custom-media-img" src="${safeMediaUrl}" alt="" />
+      <div class="wb-custom-media-scrim"></div>${grainDiv}
+    </div>`;
+
+    const heroTagMatch = out.match(/<section\b[^>]*\bid="hero"[^>]*>/i);
+    if (heroTagMatch && heroTagMatch[0]) {
+      out = out.replace(heroTagMatch[0], `${heroTagMatch[0]}${mediaMarkup(false)}`);
+    } else if (out.includes("<body>")) {
+      out = out.replace("<body>", `<body>${mediaMarkup(true)}`);
+    }
+
+    if (effect === "parallax-dof") {
+      scriptChunks.push(`
+      var mediaImg = document.getElementById("wb-custom-media-img");
+      if (mediaImg && !reduced) {
+        window.addEventListener("pointermove", function (e) {
+          var nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * -22;
+          var ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * -16;
+          mediaImg.style.transform = "scale(1.08) translate3d(" + nx.toFixed(1) + "px, " + ny.toFixed(1) + "px, 0)";
+        }, { passive: true });
+      }`);
+    }
+  }
+
+  // 2. Node transform CSS overrides (`data-wb-slot`)
+  const transforms = whiteboardExtras.nodeTransforms;
+  if (transforms && typeof transforms === "object") {
+    const cssRules: string[] = [];
+    for (const [slotId, t] of Object.entries(transforms)) {
+      if (!/^[a-zA-Z0-9_-]{1,64}$/.test(slotId) || !t || typeof t !== "object") {
+        continue;
+      }
+      const decls: string[] = [];
+      if (t.hidden) {
+        decls.push("display: none !important;");
+      } else {
+        const x = Number.isFinite(t.x) ? Number(t.x.toFixed(2)) : 0;
+        const y = Number.isFinite(t.y) ? Number(t.y.toFixed(2)) : 0;
+        const scale = Number.isFinite(t.scale)
+          ? Math.min(3, Math.max(0.2, Number(t.scale.toFixed(3))))
+          : 1;
+        if (x !== 0 || y !== 0 || scale !== 1) {
+          decls.push(
+            `transform: translate3d(${x}px, ${y}px, 0) scale(${scale}) !important;`
+          );
+          decls.push("transform-origin: center center;");
+        }
+        if (typeof t.fontSize === "number" && Number.isFinite(t.fontSize)) {
+          const fs = Math.min(240, Math.max(8, Math.round(t.fontSize)));
+          decls.push(`font-size: ${fs}px !important;`);
+        }
+        if (typeof t.color === "string" && t.color.trim()) {
+          const safeColor = sanitizeNodeColor(t.color);
+          if (safeColor) {
+            decls.push(`color: ${safeColor} !important;`);
+          }
+        }
+        if (
+          typeof t.opacity === "number" &&
+          Number.isFinite(t.opacity) &&
+          t.opacity !== 1
+        ) {
+          const op = Math.min(1, Math.max(0, Number(t.opacity.toFixed(3))));
+          decls.push(`opacity: ${op} !important;`);
+        }
+        if (typeof t.zIndex === "number" && Number.isFinite(t.zIndex)) {
+          const zi = Math.min(9999, Math.max(-10, Math.round(t.zIndex)));
+          decls.push(`z-index: ${zi} !important;`);
+          decls.push("position: relative;");
+        }
+      }
+      if (decls.length > 0) {
+        cssRules.push(`    [data-wb-slot="${slotId}"] { ${decls.join(" ")} }`);
+      }
+    }
+
+    if (cssRules.length > 0) {
+      styleChunks.push(`
+  <style id="wb-node-transforms-style">
+${cssRules.join("\n")}
+  </style>`);
+
+      scriptChunks.push(`
+      var slotSelectors = {
+        headline: "h1",
+        subtitle: ".hero-sub, .sp-sub, .ip-sub, .pt-sub",
+        brand: ".brand",
+        cta: ".magnetic-btn, .cta-btn, .sp-btn, .ip-btn, .pt-btn, .hero-actions button, .hero-actions a",
+        stage: "#hero, section.hero, .sp-hero, .pt-hero",
+        gallery: "#gallery, .gallery-section"
+      };
+      Object.keys(slotSelectors).forEach(function (slotKey) {
+        if (!document.querySelector('[data-wb-slot="' + slotKey + '"]')) {
+          var el = document.querySelector(slotSelectors[slotKey]);
+          if (el) el.setAttribute("data-wb-slot", slotKey);
+        }
+      });`);
+    }
+  }
+
+  if (styleChunks.length > 0 && out.includes("</head>")) {
+    out = out.replace("</head>", `${styleChunks.join("\n")}\n</head>`);
+  }
+
+  if (scriptChunks.length > 0 && out.includes("</body>")) {
+    const extrasScript = `
+  <script id="wb-extras-runtime">
+    (function () {
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+${scriptChunks.join("\n")}
+    })();
+  </script>`;
+    out = out.replace("</body>", `${extrasScript}\n</body>`);
+  }
+
+  return out;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
  * for any of the 11 flagship templates, reflecting every TemplateConfig customization
  * (brandName, heroTitle, heroSubtitle, accentColor, motionSpeed, enableWebGL,
- * enabledSections, ctaText, and Whiteboard plugin bindings).
+ * enabledSections, ctaText, Whiteboard plugin bindings, and optional whiteboardExtras).
  */
 export function generateStandaloneTemplateHtml(
   templateId: TemplateId,
-  config: TemplateConfig
+  config: TemplateConfig,
+  whiteboardExtras?: WhiteboardExportExtras
 ): string {
   let html: string;
   switch (templateId) {
@@ -6776,5 +7053,6 @@ export function generateStandaloneTemplateHtml(
       html = buildInteractivePitchStandaloneHtml(config);
       break;
   }
-  return injectWhiteboardPluginRuntime(html, config);
+  const withPlugins = injectWhiteboardPluginRuntime(html, config);
+  return injectWhiteboardExtras(withPlugins, config, whiteboardExtras);
 }

@@ -3,55 +3,41 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowUpRight,
-  Briefcase,
   Check,
   ChevronLeft,
   ChevronRight,
-  Compass,
   Copy,
-  FileText,
-  Layers,
-  Mail,
-  Maximize2,
-  MessageSquare,
   Minus,
+  Moon,
   Plus,
   RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
-  Volume2,
+  Sun,
   X,
 } from "lucide-react";
-import {
-  CjkSplitText,
-  tactileSound,
-  type TemplateConfig,
-} from "@/lib/motion";
+import { CjkSplitText, tactileSound, type TemplateConfig } from "@/lib/motion";
 import {
   normalizePluginBindings,
   normalizeTemplateConfig,
   useOptionalWhiteboard,
-  type EditableSlotKind,
 } from "@/lib/whiteboard";
 import {
-  COMPONENT_RENDERERS,
-  CinematicPreloader,
-  InfiniteDragCanvas,
-  KineticSplitHeadline,
-  MagneticButton,
-  ScrambleDecodeText,
-} from "@/components/registry";
+  ButtonPluginRenderer,
+  CustomMediaStage,
+  EditableSlot,
+  GalleryPluginRenderer,
+  HeadlinePluginRenderer,
+  StagePluginRenderer,
+} from "@/components/whiteboard";
+import { CinematicPreloader } from "@/components/registry";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_INFINITE_CONFIG,
-  PORTFOLIO_CAREER_TIMELINE,
-  PORTFOLIO_DISCIPLINES,
-  PORTFOLIO_PROFILE,
-  PORTFOLIO_SKILLS,
-  PORTFOLIO_WORKS,
-  type PortfolioDisciplineId,
-  type PortfolioWorkItem,
+  DESIGNER_EXPERIENCE,
+  DESIGNER_PROFILE,
+  GALLERY_FILTERS,
+  GALLERY_WORKS,
+  type GalleryFilterId,
+  type GalleryWorkItem,
 } from "./config";
 
 export interface InfinitePortfolioTemplateProps {
@@ -59,32 +45,24 @@ export interface InfinitePortfolioTemplateProps {
   embedded?: boolean;
 }
 
-interface FilteredStudioCanvasProps {
-  works: PortfolioWorkItem[];
-  accentColor: string;
-  disciplineLabel: string;
-  onResetFilter: () => void;
-  soundEnabled: boolean;
+const MIN_ZOOM = 0.65;
+const MAX_ZOOM = 1.55;
+
+function clampZoom(value: number): number {
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(value.toFixed(2))));
 }
 
-const MIN_ZOOM = 0.7;
-const MAX_ZOOM = 1.4;
-
-function clampZoom(v: number): number {
-  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(v.toFixed(2))));
-}
-
-function copyToClipboard(text: string): Promise<boolean> {
+function copyText(value: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     return navigator.clipboard
-      .writeText(text)
+      .writeText(value)
       .then(() => true)
       .catch(() => false);
   }
   if (typeof document !== "undefined") {
     try {
       const textarea = document.createElement("textarea");
-      textarea.value = text;
+      textarea.value = value;
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
       document.body.appendChild(textarea);
@@ -100,21 +78,28 @@ function copyToClipboard(text: string): Promise<boolean> {
   return Promise.resolve(false);
 }
 
-/**
- * Interactive filtered spatial desk used when a specific discipline pill
- * (3D 交互 / 品牌动效 / 创意前端) is selected on the Tactile Studio Control Deck.
- */
-function FilteredStudioCanvas({
+interface ArchivalGalleryWallProps {
+  works: GalleryWorkItem[];
+  dark: boolean;
+  accentColor: string;
+  soundEnabled: boolean;
+  isEditMode: boolean;
+  hasCustomBackdrop: boolean;
+  onSelectWork: (workIndex: number) => void;
+}
+
+function ArchivalGalleryWall({
   works,
+  dark,
   accentColor,
-  disciplineLabel,
-  onResetFilter,
   soundEnabled,
-}: FilteredStudioCanvasProps) {
+  isEditMode,
+  hasCustomBackdrop,
+  onSelectWork,
+}: ArchivalGalleryWallProps) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [scale, setScale] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const dragRef = useRef({
     active: false,
@@ -127,25 +112,27 @@ function FilteredStudioCanvas({
     offsetY: 0,
   });
 
+  // Gently recenter when filter changes
   useEffect(() => {
-    dragRef.current.offsetX = 0;
-    dragRef.current.offsetY = 0;
-    dragRef.current.vx = 0;
-    dragRef.current.vy = 0;
+    const d = dragRef.current;
+    d.vx = 0;
+    d.vy = 0;
+    d.offsetX = 0;
+    d.offsetY = 0;
     setOffset({ x: 0, y: 0 });
     setScale(1);
-    setSelectedIndex(null);
   }, [works]);
 
+  // Smooth inertial glide loop
   useEffect(() => {
     let rafId = 0;
     const step = () => {
       const d = dragRef.current;
-      if (!d.active && (Math.abs(d.vx) > 0.15 || Math.abs(d.vy) > 0.15)) {
-        d.offsetX = Math.max(-420, Math.min(420, d.offsetX + d.vx));
-        d.offsetY = Math.max(-280, Math.min(280, d.offsetY + d.vy));
-        d.vx *= 0.91;
-        d.vy *= 0.91;
+      if (!d.active && (Math.abs(d.vx) > 0.12 || Math.abs(d.vy) > 0.12)) {
+        d.offsetX = Math.max(-520, Math.min(520, d.offsetX + d.vx));
+        d.offsetY = Math.max(-360, Math.min(360, d.offsetY + d.vy));
+        d.vx *= 0.9;
+        d.vy *= 0.9;
         setOffset({ x: d.offsetX, y: d.offsetY });
       }
       rafId = window.requestAnimationFrame(step);
@@ -155,7 +142,8 @@ function FilteredStudioCanvas({
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("[data-canvas-ui='true']")) return;
+    if (isEditMode) return;
+    if ((e.target as HTMLElement).closest("[data-gallery-ui='true']")) return;
     const d = dragRef.current;
     d.active = true;
     d.lastX = e.clientX;
@@ -175,16 +163,23 @@ function FilteredStudioCanvas({
     d.lastX = e.clientX;
     d.lastY = e.clientY;
     d.movedDist += Math.hypot(dx, dy);
-    d.vx = dx * 0.85;
-    d.vy = dy * 0.85;
-    d.offsetX = Math.max(-420, Math.min(420, d.offsetX + dx));
-    d.offsetY = Math.max(-280, Math.min(280, d.offsetY + dy));
+    d.vx = dx * 0.84;
+    d.vy = dy * 0.84;
+    d.offsetX = Math.max(-520, Math.min(520, d.offsetX + dx));
+    d.offsetY = Math.max(-360, Math.min(360, d.offsetY + dy));
     setOffset({ x: d.offsetX, y: d.offsetY });
   };
 
   const handlePointerUp = () => {
     dragRef.current.active = false;
     setIsDragging(false);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (isEditMode) return;
+    const delta = -e.deltaY * 0.0012;
+    if (Math.abs(delta) < 0.001) return;
+    setScale((prev) => clampZoom(prev + delta));
   };
 
   const handleReset = useCallback(() => {
@@ -198,13 +193,16 @@ function FilteredStudioCanvas({
     if (soundEnabled) tactileSound.playClick();
   }, [soundEnabled]);
 
-  const openWork = (idx: number) => {
+  const handleCardClick = (index: number) => {
+    if (isEditMode) return;
     if (dragRef.current.movedDist > 7) return;
     if (soundEnabled) tactileSound.playClick();
-    setSelectedIndex(idx);
+    onSelectWork(index);
   };
 
-  const selectedWork = selectedIndex !== null ? works[selectedIndex] : null;
+  const dotColor = dark
+    ? "rgba(244,243,239,0.075)"
+    : "rgba(24,24,27,0.085)";
 
   return (
     <div
@@ -212,276 +210,185 @@ function FilteredStudioCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onWheel={handleWheel}
       className={cn(
-        "relative h-full min-h-[460px] w-full select-none overflow-hidden touch-none",
-        isDragging ? "cursor-grabbing" : "cursor-grab"
+        "relative h-full w-full select-none overflow-hidden touch-none",
+        !isEditMode && (isDragging ? "cursor-grabbing" : "cursor-grab")
       )}
-      style={{
-        backgroundImage:
-          "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.08) 1px, transparent 0)",
-        backgroundSize: `${Math.round(28 * scale)}px ${Math.round(28 * scale)}px`,
-        backgroundPosition: `${offset.x * 0.5}px ${offset.y * 0.5}px`,
-      }}
+      style={
+        hasCustomBackdrop
+          ? undefined
+          : {
+              backgroundImage: `radial-gradient(circle at 1px 1px, ${dotColor} 1px, transparent 0)`,
+              backgroundSize: `${Math.round(32 * scale)}px ${Math.round(32 * scale)}px`,
+              backgroundPosition: `${offset.x * 0.45}px ${offset.y * 0.45}px`,
+            }
+      }
     >
-      {/* Coordinate & active filter HUD */}
-      <div
-        data-canvas-ui="true"
-        className="absolute left-4 top-4 z-20 flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 font-mono text-[10px] tracking-wider text-white/75 backdrop-blur-md"
-      >
-        <Compass className="h-3 w-3" style={{ color: accentColor }} />
-        <span>
-          X {Math.round(offset.x)} · Y {Math.round(offset.y)}
-        </span>
-        <span className="text-white/25">|</span>
-        <span style={{ color: accentColor }}>{disciplineLabel}</span>
-        <button
-          type="button"
-          onClick={onResetFilter}
-          className="ml-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[9px] text-white/80 transition hover:bg-white/15"
-        >
-          查看全部
-        </button>
-      </div>
-
-      {/* Filtered spatial cards */}
+      {/* Spatial artwork plane */}
       <div
         className="absolute left-1/2 top-1/2"
         style={{
           transform: `scale(${scale})`,
           transition: isDragging
             ? "none"
-            : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-          perspective: "1100px",
+            : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+          perspective: "1200px",
         }}
       >
-        {works.map((work, idx) => {
-          const spreadX = works.length <= 2 ? (idx === 0 ? -150 : 150) : work.x;
-          const spreadY = works.length <= 2 ? (idx === 0 ? -24 : 28) : work.y;
-          const tx = spreadX + offset.x * work.depth;
-          const ty = spreadY + offset.y * work.depth;
-          const rotY = Math.max(-9, Math.min(9, (tx / 320) * -6));
-          const rotX = Math.max(-7, Math.min(7, (ty / 240) * 5));
+        <AnimatePresence mode="popLayout">
+          {works.map((work, idx) => {
+            const isFilteredPair = works.length <= 2;
+            const baseX = isFilteredPair ? (idx === 0 ? -175 : 175) : work.x;
+            const baseY = isFilteredPair ? (idx === 0 ? -18 : 22) : work.y;
+            const tx = baseX + offset.x * work.depth;
+            const ty = baseY + offset.y * work.depth;
+            const rotY = Math.max(-6, Math.min(6, (tx / 380) * -4.5));
+            const rotX = Math.max(-5, Math.min(5, (ty / 280) * 3.5));
 
-          return (
-            <motion.div
-              key={work.id}
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
-              transition={{ duration: 0.28, delay: idx * 0.05 }}
-              role="button"
-              tabIndex={0}
-              onClick={() => openWork(idx)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSelectedIndex(idx);
-                }
-              }}
-              className="group absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-white/15 bg-[#12141A] shadow-[0_24px_60px_rgba(0,0,0,0.6)] transition-colors duration-300 hover:z-20 hover:border-white/35"
-              style={{
-                width: `${work.width}px`,
-                transform: `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -50%) rotateZ(${work.tilt}deg) rotateY(${rotY}deg) rotateX(${rotX}deg)`,
-              }}
-            >
-              <div
-                className="relative overflow-hidden bg-black/50"
-                style={{ height: `${work.height}px` }}
+            return (
+              <motion.article
+                key={work.id}
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{
+                  duration: 0.36,
+                  delay: idx * 0.04,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`${work.title} · 查看作品图鉴`}
+                onClick={() => handleCardClick(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelectWork(idx);
+                  }
+                }}
+                className={cn(
+                  "group absolute left-0 top-0 overflow-hidden rounded-[10px] border transition-shadow duration-300 focus:outline-none",
+                  dark
+                    ? "border-white/10 bg-[#141417]/95 shadow-[0_24px_60px_rgba(0,0,0,0.55)] hover:border-white/25"
+                    : "border-[#18181B]/[0.08] bg-[#FFFFFF]/96 shadow-[0_20px_50px_rgba(24,24,27,0.08)] hover:border-[#18181B]/20 hover:shadow-[0_28px_64px_rgba(24,24,27,0.13)]"
+                )}
+                style={{
+                  width: `${work.width}px`,
+                  transform: `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -50%) rotateY(${rotY}deg) rotateX(${rotX}deg)`,
+                }}
               >
-                <img
-                  src={work.image}
-                  alt={work.title}
-                  draggable={false}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-                <span className="absolute left-2.5 top-2.5 rounded-full border border-white/15 bg-black/60 px-2 py-0.5 font-mono text-[9px] tracking-widest text-white/90 backdrop-blur-md">
-                  {work.code}
-                </span>
-                <span className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white/80 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100">
-                  <Maximize2 className="h-3 w-3" />
-                </span>
-              </div>
-
-              <div className="space-y-1.5 px-3 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="truncate text-xs font-medium text-white">
-                    {work.title}
-                  </div>
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: accentColor }}
+                <div
+                  className={cn(
+                    "relative overflow-hidden",
+                    dark ? "bg-[#0E0E10]" : "bg-[#EAE8E2]"
+                  )}
+                  style={{ height: `${work.height}px` }}
+                >
+                  <img
+                    src={work.image}
+                    alt={work.title}
+                    draggable={false}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                   />
                 </div>
-                <div className="truncate text-[10px] text-white/55">
-                  {work.role} · {work.year}
-                </div>
-                <div className="flex flex-wrap gap-1 pt-0.5">
-                  {work.stack.slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-white/65"
+
+                <div className="flex items-baseline justify-between gap-3 px-3.5 py-3">
+                  <div className="min-w-0">
+                    <div
+                      className={cn(
+                        "truncate text-[13px] font-medium tracking-tight",
+                        dark ? "text-[#F4F3EF]" : "text-[#18181B]"
+                      )}
                     >
-                      {tag}
-                    </span>
-                  ))}
+                      {work.title}
+                    </div>
+                    <div
+                      className={cn(
+                        "mt-0.5 truncate text-[11px]",
+                        dark ? "text-[#9C9A93]" : "text-[#6E6C66]"
+                      )}
+                    >
+                      {work.categoryLabel} · {work.year}
+                    </div>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 font-mono text-[10px] tracking-wider transition-colors",
+                      dark ? "text-white/40" : "text-[#18181B]/40"
+                    )}
+                    style={{ color: undefined }}
+                  >
+                    {work.plate}
+                  </span>
                 </div>
-              </div>
-            </motion.div>
-          );
-        })}
+
+                {/* Subtle bottom hairline accent on hover */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+                  style={{ backgroundColor: accentColor }}
+                />
+              </motion.article>
+            );
+          })}
+        </AnimatePresence>
       </div>
 
-      {/* Bottom zoom & reset dock */}
+      {/* Minimalist Bottom-Right Zoom & Recenter Pill */}
       <div
-        data-canvas-ui="true"
-        className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-black/75 p-1 text-white/80 shadow-xl backdrop-blur-xl"
+        data-gallery-ui="true"
+        className={cn(
+          "absolute bottom-6 right-6 z-20 hidden items-center gap-1 rounded-full border p-1 backdrop-blur-md sm:bottom-8 sm:right-8 sm:flex",
+          dark
+            ? "border-white/10 bg-[#141417]/80 text-[#F4F3EF]"
+            : "border-[#18181B]/10 bg-[#F4F3EF]/85 text-[#18181B]"
+        )}
       >
         <button
           type="button"
           onClick={() => setScale((s) => clampZoom(s - 0.15))}
-          aria-label="缩小画布"
-          className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
+          aria-label="缩小展墙"
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-full transition-colors",
+            dark ? "hover:bg-white/10" : "hover:bg-[#18181B]/8"
+          )}
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
-        <span className="min-w-[46px] text-center font-mono text-[11px]">
-          {scale.toFixed(2)}x
+        <span className="min-w-[44px] text-center font-mono text-[11px] tabular-nums opacity-75">
+          {Math.round(scale * 100)}%
         </span>
         <button
           type="button"
           onClick={() => setScale((s) => clampZoom(s + 0.15))}
-          aria-label="放大画布"
-          className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
+          aria-label="放大展墙"
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-full transition-colors",
+            dark ? "hover:bg-white/10" : "hover:bg-[#18181B]/8"
+          )}
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
-        <span className="mx-0.5 h-4 w-[1px] bg-white/15" />
+        <span
+          className={cn(
+            "mx-0.5 h-3.5 w-px",
+            dark ? "bg-white/12" : "bg-[#18181B]/12"
+          )}
+        />
         <button
           type="button"
           onClick={handleReset}
-          aria-label="重置画布中心"
-          className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] transition hover:bg-white/15"
+          aria-label="重置展墙视角"
+          className={cn(
+            "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] transition-colors",
+            dark ? "hover:bg-white/10" : "hover:bg-[#18181B]/8"
+          )}
         >
           <RotateCcw className="h-3 w-3" />
           <span>归中</span>
         </button>
       </div>
-
-      {/* Detail Lightbox */}
-      <AnimatePresence>
-        {selectedWork && selectedIndex !== null && (
-          <motion.div
-            data-canvas-ui="true"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-            onClick={() => setSelectedIndex(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.24 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#12141B] shadow-2xl"
-            >
-              <div className="relative h-56 w-full overflow-hidden bg-black sm:h-64">
-                <img
-                  src={selectedWork.image}
-                  alt={selectedWork.title}
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSelectedIndex(null)}
-                  aria-label="关闭作品灯箱"
-                  className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-                <span
-                  className="absolute left-3 top-3 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-black"
-                  style={{ backgroundColor: accentColor }}
-                >
-                  {selectedWork.code} · {selectedWork.disciplineLabel}
-                </span>
-              </div>
-
-              <div className="space-y-3 p-4 sm:p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h4 className="text-base font-semibold text-white">
-                      {selectedWork.title}
-                    </h4>
-                    <p className="mt-1 text-xs leading-relaxed text-white/65">
-                      {selectedWork.subtitle}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-label="上一件作品"
-                      onClick={() =>
-                        setSelectedIndex(
-                          (selectedIndex - 1 + works.length) % works.length
-                        )
-                      }
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="下一件作品"
-                      onClick={() =>
-                        setSelectedIndex((selectedIndex + 1) % works.length)
-                      }
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/35 p-3 text-[11px]">
-                  <div>
-                    <div className="font-mono text-[9px] uppercase tracking-wider text-white/40">
-                      CLIENT / ROLE
-                    </div>
-                    <div className="mt-0.5 text-white/85">
-                      {selectedWork.client} · {selectedWork.role}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-mono text-[9px] uppercase tracking-wider text-white/40">
-                      IMPACT
-                    </div>
-                    <div
-                      className="mt-0.5 font-medium"
-                      style={{ color: accentColor }}
-                    >
-                      {selectedWork.metrics}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedWork.stack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] text-white/75"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -513,28 +420,23 @@ export function InfinitePortfolioTemplate({
   }, [whiteboard?.config, config]);
 
   const isEditMode = whiteboard?.mode === "edit";
-  const selectedKind = whiteboard?.selectedSlot?.kind ?? null;
-  const accent = merged.accentColor || "#22C55E";
+  const customMedia = whiteboard?.customMedia ?? null;
+  const accent = merged.accentColor || "#18181B";
   const speed = Math.max(0.25, merged.motionSpeed || 1);
   const soundEnabled = Boolean(merged.plugins.soundEnabled);
 
-  const [activeDiscipline, setActiveDiscipline] =
-    useState<PortfolioDisciplineId>("all");
-  const [dossierOpen, setDossierOpen] = useState(false);
-  const [activeSkillId, setActiveSkillId] = useState<string>(
-    PORTFOLIO_SKILLS[0]?.id ?? "sk-webgl"
-  );
-  const [activeCareerId, setActiveCareerId] = useState<string>(
-    PORTFOLIO_CAREER_TIMELINE[0]?.id ?? "car-1"
-  );
-  const [copiedField, setCopiedField] = useState<"email" | "wechat" | null>(
+  const [galleryLight, setGalleryLight] = useState<"light" | "dark">("light");
+  const [activeFilter, setActiveFilter] = useState<GalleryFilterId>("all");
+  const [selectedWorkIndex, setSelectedWorkIndex] = useState<number | null>(
     null
   );
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<"email" | "wechat" | null>(null);
   const [preloaderDone, setPreloaderDone] = useState(
     !merged.plugins.enablePreloader || embedded
   );
 
-  // Sync standalone sound engine when not managed by WhiteboardProvider
+  // Sync standalone sound engine when rendered outside WhiteboardProvider
   useEffect(() => {
     if (!whiteboard) {
       tactileSound.setEnabled(soundEnabled);
@@ -549,104 +451,43 @@ export function InfinitePortfolioTemplate({
     }
   }, [merged.plugins.enablePreloader, embedded]);
 
-  // Close dossier on Escape
+  // Close modals on Escape & navigate lightbox with Arrow keys
   useEffect(() => {
-    if (!dossierOpen) return;
+    if (!aboutOpen && selectedWorkIndex === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDossierOpen(false);
+      if (e.key === "Escape") {
+        setAboutOpen(false);
+        setSelectedWorkIndex(null);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dossierOpen]);
+  }, [aboutOpen, selectedWorkIndex]);
 
   const filteredWorks = useMemo(() => {
-    if (activeDiscipline === "all") return PORTFOLIO_WORKS;
-    return PORTFOLIO_WORKS.filter((w) => w.discipline === activeDiscipline);
-  }, [activeDiscipline]);
+    if (activeFilter === "all") return GALLERY_WORKS;
+    return GALLERY_WORKS.filter((item) => item.category === activeFilter);
+  }, [activeFilter]);
 
-  const activeDisciplineSpec = useMemo(
-    () =>
-      PORTFOLIO_DISCIPLINES.find((d) => d.id === activeDiscipline) ??
-      PORTFOLIO_DISCIPLINES[0],
-    [activeDiscipline]
-  );
+  const selectedWork =
+    selectedWorkIndex !== null ? filteredWorks[selectedWorkIndex] ?? null : null;
 
-  const selectSlot = useCallback(
-    (
-      e: React.MouseEvent<HTMLElement>,
-      id: string,
-      kind: EditableSlotKind,
-      label: string
-    ) => {
-      if (!isEditMode || !whiteboard) return false;
-      e.stopPropagation();
-      const rect = e.currentTarget.getBoundingClientRect();
-      whiteboard.selectSlot({
-        id,
-        kind,
-        label,
-        rect: {
-          top: rect.top,
-          left: rect.left,
-          width: rect.width,
-          height: rect.height,
-        },
-      });
-      if (soundEnabled) tactileSound.playClick();
-      return true;
-    },
-    [isEditMode, whiteboard, soundEnabled]
-  );
-
-  const slotHighlightClass = (kind: EditableSlotKind) =>
-    cn(
-      isEditMode &&
-        "cursor-pointer transition-all rounded-lg ring-1 ring-dashed ring-white/25 hover:ring-white/60",
-      isEditMode &&
-        selectedKind === kind &&
-        "ring-2 ring-solid ring-emerald-400 bg-emerald-500/10"
-    );
-
-  const handleCopy = useCallback(
-    async (field: "email" | "wechat", value: string) => {
-      const ok = await copyToClipboard(value);
-      if (ok) {
-        setCopiedField(field);
-        if (soundEnabled) tactileSound.playChime();
-        window.setTimeout(() => {
-          setCopiedField((prev) => (prev === field ? null : prev));
-        }, 2000);
-      }
-    },
-    [soundEnabled]
-  );
-
-  const handleOpenDossier = useCallback(() => {
-    if (merged.enabledSections.dossier === false) return;
-    if (soundEnabled) tactileSound.playWhoosh();
-    setDossierOpen(true);
-  }, [merged.enabledSections.dossier, soundEnabled]);
+  const isDark = galleryLight === "dark";
+  const showCanvas = merged.enabledSections.canvas !== false;
+  const showAbout = merged.enabledSections.about !== false;
 
   const stagePluginId = merged.plugins.stagePlugin;
-  const StagePluginComponent =
-    merged.enableWebGL && stagePluginId !== "default"
-      ? COMPONENT_RENDERERS[stagePluginId]
-      : null;
-  const stagePluginParams =
-    merged.plugins.pluginParams?.[stagePluginId] ?? {};
+  const stagePluginParams = merged.plugins.pluginParams?.[stagePluginId] ?? {};
+  const hasStagePlugin =
+    merged.enableWebGL && stagePluginId !== "default" && !customMedia;
+  const hasCustomBackdrop = Boolean(customMedia) || hasStagePlugin;
+  const effectiveDark = isDark || hasCustomBackdrop;
 
   const galleryPluginId = merged.plugins.galleryPlugin;
-  const useCustomGalleryPlugin =
-    galleryPluginId !== "default" &&
-    galleryPluginId !== "infinite-drag-canvas" &&
-    Boolean(COMPONENT_RENDERERS[galleryPluginId]);
-  const CustomGalleryComponent = useCustomGalleryPlugin
-    ? COMPONENT_RENDERERS[galleryPluginId]
-    : null;
+  const useExternalGalleryPlugin =
+    galleryPluginId !== "default" && galleryPluginId !== "infinite-drag-canvas";
   const galleryPluginParams =
-    merged.plugins.pluginParams?.[galleryPluginId] ??
-    merged.plugins.pluginParams?.["infinite-drag-canvas"] ??
-    {};
+    merged.plugins.pluginParams?.[galleryPluginId] ?? {};
 
   const headlinePluginId = merged.plugins.headlinePlugin;
   const headlinePluginParams =
@@ -656,780 +497,636 @@ export function InfinitePortfolioTemplate({
   const buttonPluginParams =
     merged.plugins.pluginParams?.[buttonPluginId] ?? {};
 
-  const renderHeadline = () => {
-    if (headlinePluginId === "kinetic-split-headline") {
-      return (
-        <KineticSplitHeadline
-          text={merged.heroTitle}
-          speed={speed}
-          color="#F4F4F0"
-          showReplay={false}
-          className="!gap-0 !p-0 [&_*]:!text-left"
-          {...headlinePluginParams}
-        />
-      );
-    }
+  const handleCopy = useCallback(
+    async (key: "email" | "wechat", value: string) => {
+      const ok = await copyText(value);
+      if (ok) {
+        setCopiedKey(key);
+        if (soundEnabled) tactileSound.playChime();
+        window.setTimeout(() => {
+          setCopiedKey((prev) => (prev === key ? null : prev));
+        }, 1800);
+      }
+    },
+    [soundEnabled]
+  );
 
-    if (headlinePluginId === "scramble-decode-text") {
-      return (
-        <ScrambleDecodeText
-          text={merged.heroTitle.replace(/\n/g, " · ")}
-          speed={speed}
-          accentColor={accent}
-          className="!border-0 !bg-transparent !p-0"
-          {...headlinePluginParams}
-        />
-      );
-    }
-
-    return (
-      <CjkSplitText
-        text={merged.heroTitle}
-        as="h1"
-        mode="mask-lines"
-        duration={Number((0.82 / speed).toFixed(2))}
-        stagger={0.04}
-        className="text-xl font-semibold leading-[1.18] tracking-tight text-[#F4F4F0] sm:text-2xl lg:text-[28px]"
-      />
-    );
+  const handleToggleLight = () => {
+    setGalleryLight((prev) => (prev === "light" ? "dark" : "light"));
+    if (soundEnabled) tactileSound.playClick();
   };
 
-  const showCanvas = merged.enabledSections.canvas !== false;
-  const showDossier = merged.enabledSections.dossier !== false;
-  const showContact = merged.enabledSections.contact !== false;
+  const handleOpenAbout = () => {
+    if (!showAbout || isEditMode) return;
+    if (soundEnabled) tactileSound.playClick();
+    setAboutOpen(true);
+  };
 
   return (
     <div
-      onClick={(e) => {
-        if (isEditMode) {
-          selectSlot(e, "stage", "stage", "工作台背景着色器");
-        }
-      }}
       className={cn(
-        "relative flex w-full max-w-full flex-col overflow-x-clip bg-[#0C0D10] text-[#F4F4F0] selection:bg-emerald-500/30 selection:text-white",
-        embedded ? "min-h-[760px] lg:h-[820px]" : "min-h-[100dvh] lg:h-[100dvh]"
+        "relative w-full overflow-hidden transition-colors duration-500",
+        embedded
+          ? "h-[760px] min-h-[720px]"
+          : "h-[calc(100dvh-3rem)] min-h-[620px]",
+        effectiveDark
+          ? "bg-[#0B0B0D] text-[#F4F3EF]"
+          : "bg-[#F4F3EF] text-[#18181B]"
       )}
     >
       {/* Optional opening preloader */}
       {merged.plugins.enablePreloader && !embedded && !preloaderDone && (
         <CinematicPreloader
           brandText={merged.brandName}
-          bgColor="#0C0D10"
+          bgColor={effectiveDark ? "#0B0B0D" : "#F4F3EF"}
           accentColor={accent}
           contained={false}
           onComplete={() => setPreloaderDone(true)}
         />
       )}
 
-      {/* Swappable Studio Desk Stage Shader Backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      {/* Archival Background Stage Slot (CustomMediaStage / StagePluginRenderer / Stone Wall) */}
+      <EditableSlot
+        id="stage"
+        kind="stage"
+        label="展墙背景"
+        className="absolute inset-0 z-0"
       >
-        {StagePluginComponent ? (
-          <>
-            <div className="h-full w-full opacity-55">
-              <StagePluginComponent
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {customMedia ? (
+            <CustomMediaStage media={customMedia} className="h-full w-full" />
+          ) : hasStagePlugin ? (
+            <>
+              <StagePluginRenderer
+                pluginId={stagePluginId}
                 accentColor={accent}
-                speed={speed}
-                className="h-full w-full"
-                {...stagePluginParams}
+                motionSpeed={speed}
+                params={stagePluginParams}
+                enabled={merged.enableWebGL}
+                className="h-full w-full opacity-75"
               />
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0C0D10]/80 via-[#0C0D10]/45 to-[#0C0D10]/85" />
-          </>
-        ) : (
-          <>
-            {/* Default tactile warm-dark studio desk surface */}
+              <div className="absolute inset-0 bg-[#0B0B0D]/35" />
+            </>
+          ) : (
             <div
-              className="absolute inset-0"
+              className="absolute inset-0 transition-opacity duration-500"
               style={{
-                backgroundImage: `radial-gradient(ellipse 68% 58% at 50% 48%, ${accent}16 0%, rgba(12,13,16,0.2) 55%, #0C0D10 100%)`,
+                background: isDark
+                  ? "radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255,255,255,0.035) 0%, transparent 72%)"
+                  : "radial-gradient(ellipse 75% 65% at 50% 38%, rgba(255,255,255,0.65) 0%, transparent 72%)",
               }}
             />
-            <div
-              className="absolute inset-0 opacity-[0.16]"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
-                backgroundSize: "72px 72px",
-              }}
-            />
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      </EditableSlot>
 
-      {/* Top Studio Header Overlay */}
-      <header className="relative z-20 flex shrink-0 flex-col gap-3 border-b border-white/[0.08] bg-[#0C0D10]/78 px-4 py-3.5 backdrop-blur-xl sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-        {/* Left: Brand + Headline + Subtitle */}
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
+      {/* Main Full-Viewport Spatial Gallery Canvas */}
+      {showCanvas && (
+        <div className="relative z-10 h-full w-full">
+          {useExternalGalleryPlugin ? (
+            <EditableSlot
+              id="gallery"
+              kind="gallery"
+              label="作品展墙画布"
+              className="flex h-full w-full items-center justify-center px-6 pt-36 pb-24"
+            >
+              <div className="h-full w-full max-w-5xl overflow-hidden rounded-2xl border border-current/10">
+                <GalleryPluginRenderer
+                  pluginId={galleryPluginId}
+                  accentColor={accent}
+                  params={galleryPluginParams}
+                  className="h-full w-full"
+                />
+              </div>
+            </EditableSlot>
+          ) : (
+            <EditableSlot
+              id="gallery"
+              kind="gallery"
+              label="作品展墙画布"
+              className="h-full w-full"
+            >
+              <ArchivalGalleryWall
+                works={filteredWorks}
+                dark={effectiveDark}
+                accentColor={accent}
+                soundEnabled={soundEnabled}
+                isEditMode={isEditMode}
+                hasCustomBackdrop={hasCustomBackdrop}
+                onSelectWork={(idx) => setSelectedWorkIndex(idx)}
+              />
+            </EditableSlot>
+          )}
+        </div>
+      )}
+
+      {/* Minimalist Floating Header (cleanly positioned below top studio bar, ZERO overlap) */}
+      <header className="pointer-events-none absolute inset-x-0 top-6 z-20 flex items-start justify-between gap-4 px-6 sm:top-8 sm:px-8">
+        <div className="pointer-events-auto max-w-md space-y-2">
+          <EditableSlot
+            id="brand"
+            kind="brand"
+            label="画廊署名"
+            inlineTextField="brandName"
+            className="inline-block"
+          >
             <div
-              onClick={(e) => {
-                selectSlot(e, "brand", "brand", "工作室品牌名");
-              }}
               className={cn(
-                "inline-flex items-center gap-2 px-1.5 py-0.5",
-                slotHighlightClass("brand")
+                "text-[11px] font-medium tracking-[0.2em] uppercase",
+                effectiveDark ? "text-[#F4F3EF]/65" : "text-[#18181B]/60"
               )}
             >
-              <span
-                className="h-2 w-2 shrink-0 rounded-full shadow-[0_0_10px_currentColor]"
-                style={{ backgroundColor: accent, color: accent }}
-              />
-              <span className="font-mono text-xs font-semibold tracking-[0.14em] text-white">
-                {merged.brandName}
-              </span>
+              {merged.brandName}
             </div>
+          </EditableSlot>
 
-            <span className="hidden h-3 w-[1px] bg-white/15 sm:inline-block" />
-            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-white/60">
-              INTERACTIVE DESK · 2.5D FOLIO
-            </span>
-
-            {soundEnabled && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-white/65">
-                <Volume2 className="h-3 w-3" style={{ color: accent }} />
-                <span>SFX</span>
-              </span>
-            )}
+          <div>
+            <EditableSlot
+              id="headline"
+              kind="headline"
+              label="展墙主标题"
+              inlineTextField="heroTitle"
+              className="inline-block"
+            >
+              <HeadlinePluginRenderer
+                pluginId={headlinePluginId}
+                text={merged.heroTitle}
+                accentColor={accent}
+                motionSpeed={speed}
+                params={headlinePluginParams}
+                className={cn(
+                  "text-2xl font-medium tracking-tight sm:text-[30px] sm:leading-[1.18]",
+                  effectiveDark ? "text-[#F4F3EF]" : "text-[#18181B]"
+                )}
+                fallback={
+                  <CjkSplitText
+                    text={merged.heroTitle}
+                    as="h1"
+                    mode="mask-lines"
+                    duration={Number((0.78 / speed).toFixed(2))}
+                    stagger={0.035}
+                    className={cn(
+                      "text-2xl font-medium tracking-tight sm:text-[30px] sm:leading-[1.18]",
+                      effectiveDark ? "text-[#F4F3EF]" : "text-[#18181B]"
+                    )}
+                  />
+                }
+              />
+            </EditableSlot>
           </div>
 
-          <div className="flex flex-col gap-1 lg:flex-row lg:items-end lg:gap-5">
-            <div
-              onClick={(e) => {
-                selectSlot(e, "headline", "headline", "主视觉标题");
-              }}
-              className={cn("min-w-0 px-1 py-0.5", slotHighlightClass("headline"))}
-            >
-              {renderHeadline()}
-            </div>
-
+          <EditableSlot
+            id="subtitle"
+            kind="subtitle"
+            label="展墙导语"
+            inlineTextField="heroSubtitle"
+            className="block"
+          >
             <p
-              onClick={(e) => {
-                selectSlot(e, "subtitle", "subtitle", "个人定位副标题");
-              }}
               className={cn(
-                "max-w-xl px-1 py-0.5 text-xs leading-relaxed text-white/60 sm:text-[13px]",
-                slotHighlightClass("subtitle")
+                "text-xs leading-relaxed sm:text-[13px]",
+                effectiveDark ? "text-[#F4F3EF]/65" : "text-[#18181B]/60"
               )}
             >
               {merged.heroSubtitle}
             </p>
-          </div>
+          </EditableSlot>
         </div>
 
-        {/* Right: Edit-mode Stage quick-select + Magnetic CTA */}
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          {isEditMode && (
-            <button
-              type="button"
-              onClick={(e) => {
-                selectSlot(e, "stage", "stage", "工作台背景着色器");
-              }}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 font-mono text-[10px] tracking-wider text-white/80 transition hover:bg-white/15",
-                selectedKind === "stage" && "border-emerald-400 text-emerald-300"
-              )}
-            >
-              <Sparkles className="h-3 w-3" />
-              <span>STAGE 背景</span>
-            </button>
+        {/* Subtle 1-click 明 / 暗 Gallery Light Toggle */}
+        <button
+          type="button"
+          onClick={handleToggleLight}
+          aria-label={isDark ? "切换至明亮展厅" : "切换至暗房展厅"}
+          className={cn(
+            "pointer-events-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium tracking-wider backdrop-blur-md transition-colors",
+            effectiveDark
+              ? "border-white/12 bg-[#141417]/75 text-[#F4F3EF]/85 hover:bg-[#141417]"
+              : "border-[#18181B]/10 bg-[#F4F3EF]/85 text-[#18181B]/80 hover:bg-white"
           )}
-
-          {showDossier && (
-            <div
-              onClick={(e) => {
-                if (selectSlot(e, "cta", "cta", "主交互按钮")) return;
-              }}
-              className={cn("inline-flex rounded-full", slotHighlightClass("cta"))}
-            >
-              <MagneticButton
-                label={merged.ctaText}
-                accentColor={accent}
-                strength={0.32}
-                className="!p-0"
-                onClick={() => {
-                  if (isEditMode) return;
-                  handleOpenDossier();
-                }}
-                {...buttonPluginParams}
-              />
-            </div>
+        >
+          {isDark ? (
+            <Moon className="h-3.5 w-3.5" />
+          ) : (
+            <Sun className="h-3.5 w-3.5" />
           )}
-        </div>
+          <span>明 / 暗</span>
+        </button>
       </header>
 
-      {/* Main Full-Bleed Interactive Spatial Canvas */}
-      <main className="relative z-10 flex min-h-[500px] flex-1 flex-col overflow-hidden lg:min-h-0">
-        {showCanvas ? (
-          <div
-            onClick={(e) => {
-              if (isEditMode) {
-                selectSlot(e, "gallery", "gallery", "无限漫游作品画布");
-              }
-            }}
-            className={cn(
-              "relative flex-1 overflow-hidden",
-              isEditMode &&
-                selectedKind === "gallery" &&
-                "ring-2 ring-inset ring-emerald-400/80"
-            )}
-          >
-            {/* Edit-mode helper badge for selecting gallery plugin */}
-            {isEditMode && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  selectSlot(e, "gallery", "gallery", "无限漫游作品画布");
-                }}
-                className="absolute right-4 top-4 z-30 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-[#0C0D10]/85 px-3 py-1 font-mono text-[10px] tracking-wider text-emerald-300 shadow-lg backdrop-blur-md transition hover:bg-emerald-500/20"
-              >
-                <Layers className="h-3 w-3" />
-                <span>选中画布插件 · GALLERY</span>
-              </button>
-            )}
-
-            <AnimatePresence mode="wait">
-              {useCustomGalleryPlugin && CustomGalleryComponent ? (
-                <motion.div
-                  key={`plugin-${galleryPluginId}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="flex h-full w-full items-center justify-center p-4 sm:p-8"
-                >
-                  <div className="h-full max-h-[620px] w-full max-w-5xl">
-                    <CustomGalleryComponent
-                      accentColor={accent}
-                      className="h-full w-full"
-                      {...galleryPluginParams}
-                    />
-                  </div>
-                </motion.div>
-              ) : activeDiscipline === "all" ? (
-                <motion.div
-                  key="infinite-all"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.24 }}
-                  className="h-full w-full"
-                >
-                  <InfiniteDragCanvas
-                    accentColor={accent}
-                    className="h-full min-h-[500px] w-full rounded-none border-0 bg-transparent"
-                    {...galleryPluginParams}
-                  />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key={`filtered-${activeDiscipline}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.24 }}
-                  className="h-full w-full"
-                >
-                  <FilteredStudioCanvas
-                    works={filteredWorks}
-                    accentColor={accent}
-                    disciplineLabel={activeDisciplineSpec.label}
-                    onResetFilter={() => {
-                      if (soundEnabled) tactileSound.playClick();
-                      setActiveDiscipline("all");
-                    }}
-                    soundEnabled={soundEnabled}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[10px] tracking-widest text-white/50">
-              CANVAS HIDDEN
-            </span>
-            <p className="max-w-md text-sm text-white/60">
-              无限漫游作品画布模块当前已关闭，可在自定义面板中重新启用。
-            </p>
-          </div>
+      {/* Minimalist Bottom-Left Capsule: Filter Pills + About/Contact CTA */}
+      <div
+        data-gallery-ui="true"
+        className={cn(
+          "absolute bottom-6 left-6 z-20 flex max-w-[calc(100vw-3rem)] flex-wrap items-center gap-1 rounded-full border p-1.5 backdrop-blur-md sm:bottom-8 sm:left-8",
+          effectiveDark
+            ? "border-white/12 bg-[#141417]/82 text-[#F4F3EF]"
+            : "border-[#18181B]/10 bg-[#F4F3EF]/90 text-[#18181B] shadow-[0_8px_30px_rgba(24,24,27,0.06)]"
         )}
-
-        {/* Floating Tactile Studio Control Deck (Weisdevice industrial hardware vibe) */}
-        <aside
-          data-canvas-ui="true"
-          aria-label="Tactile Studio Control Deck"
-          className="relative z-30 mx-3 my-3 rounded-2xl border border-white/12 bg-[#13151B]/92 p-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] backdrop-blur-xl sm:mx-4 lg:absolute lg:bottom-5 lg:left-5 lg:mx-0 lg:my-0 lg:w-[368px]"
+      >
+        <div
+          role="tablist"
+          aria-label="作品分类筛选"
+          className="flex items-center gap-0.5"
         >
-          {/* Hardware header strip + Live Availability LED */}
-          <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                <span
-                  className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-70"
-                  style={{ backgroundColor: accent }}
-                />
-                <span
-                  className="relative inline-flex h-2 w-2 rounded-full"
-                  style={{ backgroundColor: accent }}
-                />
-              </span>
-              <span
-                className="font-mono text-[10px] font-semibold tracking-[0.16em]"
-                style={{ color: accent }}
+          {GALLERY_FILTERS.map((filter) => {
+            const active = activeFilter === filter.id;
+            return (
+              <button
+                key={filter.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setActiveFilter(filter.id);
+                  setSelectedWorkIndex(null);
+                  if (soundEnabled) tactileSound.playClick();
+                }}
+                className={cn(
+                  "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                  active
+                    ? effectiveDark
+                      ? "bg-[#F4F3EF] text-[#0B0B0D]"
+                      : "text-[#F4F3EF]"
+                    : effectiveDark
+                      ? "text-[#F4F3EF]/65 hover:text-[#F4F3EF]"
+                      : "text-[#18181B]/65 hover:text-[#18181B]"
+                )}
+                style={
+                  active && !effectiveDark
+                    ? { backgroundColor: accent }
+                    : undefined
+                }
               >
-                {PORTFOLIO_PROFILE.availability}
-              </span>
-            </div>
-            <span className="font-mono text-[9px] tracking-[0.14em] text-white/40">
-              DRIFT DECK · MK-II
-            </span>
-          </div>
+                {filter.label}
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Interactive Discipline Filter Pills */}
-          <div className="mt-3">
-            <div className="mb-1.5 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.16em] text-white/45">
-              <span className="inline-flex items-center gap-1">
-                <SlidersHorizontal className="h-2.5 w-2.5" />
-                DISCIPLINE FILTER
-              </span>
-              <span>
-                {activeDiscipline === "all"
-                  ? "6 WORKS"
-                  : `${filteredWorks.length} MATCHED`}
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/[0.08] bg-black/45 p-1">
-              {PORTFOLIO_DISCIPLINES.map((item) => {
-                const isActive = activeDiscipline === item.id;
-                return (
+        {showAbout && (
+          <>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "mx-1 h-4 w-px",
+                effectiveDark ? "bg-white/15" : "bg-[#18181B]/12"
+              )}
+            />
+
+            <EditableSlot
+              id="cta"
+              kind="cta"
+              label="履历按钮"
+              inlineTextField="ctaText"
+              className="inline-flex"
+            >
+              <ButtonPluginRenderer
+                pluginId={buttonPluginId}
+                label={merged.ctaText}
+                accentColor={accent}
+                onClick={handleOpenAbout}
+                params={buttonPluginParams}
+                fallback={
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => {
-                      if (soundEnabled) tactileSound.playClick();
-                      setActiveDiscipline(item.id);
-                    }}
+                    onClick={handleOpenAbout}
                     className={cn(
-                      "relative rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
-                      isActive ? "text-black" : "text-white/65 hover:text-white"
+                      "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                      effectiveDark
+                        ? "bg-white/10 text-[#F4F3EF] hover:bg-white/18"
+                        : "bg-[#18181B]/[0.06] text-[#18181B] hover:bg-[#18181B]/[0.12]"
                     )}
                   >
-                    {isActive && (
-                      <motion.span
-                        layoutId="drift-discipline-pill"
-                        transition={{
-                          type: "spring",
-                          stiffness: 380,
-                          damping: 30,
-                        }}
-                        className="absolute inset-0 rounded-lg shadow-sm"
-                        style={{ backgroundColor: accent }}
-                      />
-                    )}
-                    <span className="relative z-10 block truncate">
-                      {item.label}
-                    </span>
+                    {merged.ctaText}
                   </button>
-                );
-              })}
-            </div>
-          </div>
+                }
+              />
+            </EditableSlot>
+          </>
+        )}
+      </div>
 
-          {/* Action Row: Open Dossier + 1-Click Copy Email/WeChat */}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {showDossier && (
-              <button
-                type="button"
-                onClick={handleOpenDossier}
-                className="group inline-flex flex-1 items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-medium text-white transition hover:border-white/30 hover:bg-white/[0.11]"
-              >
-                <span className="inline-flex items-center gap-2 truncate">
-                  <FileText
-                    className="h-3.5 w-3.5 shrink-0"
-                    style={{ color: accent }}
-                  />
-                  <span className="truncate">展开互动简历档案</span>
-                </span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-white/55 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
-              </button>
-            )}
-
-            {showContact && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleCopy("email", PORTFOLIO_PROFILE.email)}
-                  title={`复制邮箱 ${PORTFOLIO_PROFILE.email}`}
-                  className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-black/45 px-2.5 py-2 font-mono text-[10px] text-white/75 transition hover:border-white/30 hover:text-white"
-                >
-                  {copiedField === "email" ? (
-                    <>
-                      <Check
-                        className="h-3 w-3"
-                        style={{ color: accent }}
-                      />
-                      <span style={{ color: accent }}>已复制</span>
-                    </>
-                  ) : (
-                    <>
-                      <Mail className="h-3 w-3 text-white/55" />
-                      <span>邮箱</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCopy("wechat", PORTFOLIO_PROFILE.wechat)}
-                  title={`复制微信号 ${PORTFOLIO_PROFILE.wechat}`}
-                  className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-black/45 px-2.5 py-2 font-mono text-[10px] text-white/75 transition hover:border-white/30 hover:text-white"
-                >
-                  {copiedField === "wechat" ? (
-                    <>
-                      <Check
-                        className="h-3 w-3"
-                        style={{ color: accent }}
-                      />
-                      <span style={{ color: accent }}>已复制</span>
-                    </>
-                  ) : (
-                    <>
-                      <MessageSquare className="h-3 w-3 text-white/55" />
-                      <span>微信</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* Subtle Bottom-Right Desk Legend (Desktop only) */}
-        <div
-          data-canvas-ui="true"
-          className="pointer-events-none hidden lg:absolute lg:bottom-5 lg:right-5 lg:z-20 lg:flex lg:items-center lg:gap-2.5 lg:rounded-full lg:border lg:border-white/10 lg:bg-black/60 lg:px-3.5 lg:py-1.5 lg:font-mono lg:text-[10px] lg:text-white/55 lg:backdrop-blur-md"
-        >
-          <span>拖拽漫游画布</span>
-          <span className="text-white/25">·</span>
-          <span>点击卡片打开灯箱</span>
-        </div>
-      </main>
-
-      {/* Interactive Resume Dossier Drawer */}
+      {/* Museum Artwork Lightbox Modal (z-[70], mt-12 top clearance, ZERO overlap with top bar) */}
       <AnimatePresence>
-        {showDossier && dossierOpen && (
+        {selectedWork && selectedWorkIndex !== null && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={() => setDossierOpen(false)}
-            className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+            transition={{ duration: 0.2 }}
+            onClick={() => setSelectedWorkIndex(null)}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm sm:p-6"
           >
-            <motion.aside
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{
-                type: "spring",
-                stiffness: 320,
-                damping: 32,
-              }}
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="flex h-full w-full max-w-[440px] flex-col overflow-hidden border-l border-white/12 bg-[#111318] text-[#F4F4F0] shadow-2xl"
+              className={cn(
+                "mt-12 flex max-h-[calc(100dvh-6rem)] w-full max-w-3xl flex-col overflow-y-auto rounded-2xl border shadow-2xl",
+                effectiveDark
+                  ? "border-white/12 bg-[#121215] text-[#F4F3EF]"
+                  : "border-[#18181B]/10 bg-[#FAF9F6] text-[#18181B]"
+              )}
             >
-              {/* Drawer Header */}
-              <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: accent }}
-                    />
-                    <span
-                      className="font-mono text-[10px] font-semibold tracking-[0.16em]"
-                      style={{ color: accent }}
-                    >
-                      {PORTFOLIO_PROFILE.availability} · DOSSIER
-                    </span>
-                  </div>
-                  <h2 className="mt-1 text-lg font-semibold text-white">
-                    {PORTFOLIO_PROFILE.name}
-                  </h2>
-                  <p className="text-xs text-white/60">
-                    {PORTFOLIO_PROFILE.title}
-                  </p>
-                </div>
+              <div
+                className={cn(
+                  "relative aspect-[16/10] w-full shrink-0 overflow-hidden",
+                  effectiveDark ? "bg-[#0B0B0D]" : "bg-[#EAE8E2]"
+                )}
+              >
+                <img
+                  src={selectedWork.image}
+                  alt={selectedWork.title}
+                  className="h-full w-full object-cover"
+                />
                 <button
                   type="button"
-                  onClick={() => setDossierOpen(false)}
-                  aria-label="关闭互动简历档案"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/75 transition hover:bg-white/15 hover:text-white"
+                  onClick={() => setSelectedWorkIndex(null)}
+                  aria-label="关闭作品图鉴"
+                  className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition hover:bg-black/75"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* Drawer Scrollable Body */}
-              <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-                {/* Summary KPI Strip */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl border border-white/10 bg-black/35 p-3">
-                    <div className="font-mono text-[9px] uppercase tracking-wider text-white/40">
-                      EXPERIENCE
+              <div className="space-y-5 p-6 sm:p-8">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="font-mono text-[11px] tracking-widest opacity-50">
+                      {selectedWork.plate} · {selectedWork.categoryLabel} ·{" "}
+                      {selectedWork.year}
                     </div>
-                    <div className="mt-1 text-sm font-semibold text-white">
-                      {PORTFOLIO_PROFILE.experienceYears}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-white/50">
-                      {PORTFOLIO_PROFILE.location}
-                    </div>
+                    <h2 className="text-xl font-medium tracking-tight sm:text-2xl">
+                      {selectedWork.title}
+                      <span className="ml-2.5 text-sm font-normal opacity-50">
+                        {selectedWork.enTitle}
+                      </span>
+                    </h2>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-black/35 p-3">
-                    <div className="font-mono text-[9px] uppercase tracking-wider text-white/40">
-                      DELIVERED
+
+                  {filteredWorks.length > 1 && (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label="上一件作品"
+                        onClick={() =>
+                          setSelectedWorkIndex(
+                            (selectedWorkIndex - 1 + filteredWorks.length) %
+                              filteredWorks.length
+                          )
+                        }
+                        className={cn(
+                          "flex h-8 w-8 items-center justify-center rounded-full border transition-colors",
+                          effectiveDark
+                            ? "border-white/12 hover:bg-white/10"
+                            : "border-[#18181B]/12 hover:bg-[#18181B]/6"
+                        )}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="下一件作品"
+                        onClick={() =>
+                          setSelectedWorkIndex(
+                            (selectedWorkIndex + 1) % filteredWorks.length
+                          )
+                        }
+                        className={cn(
+                          "flex h-8 w-8 items-center justify-center rounded-full border transition-colors",
+                          effectiveDark
+                            ? "border-white/12 hover:bg-white/10"
+                            : "border-[#18181B]/12 hover:bg-[#18181B]/6"
+                        )}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
                     </div>
-                    <div
-                      className="mt-1 text-sm font-semibold"
-                      style={{ color: accent }}
-                    >
-                      {PORTFOLIO_PROFILE.shippedCount}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-white/50">
-                      商业旗舰与交互原型
-                    </div>
-                  </div>
+                  )}
                 </div>
 
-                {/* Interactive Skill Bars */}
-                <section>
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">
-                      CAPABILITY MATRIX · 能力矩阵
-                    </h3>
-                    <span className="font-mono text-[10px] text-white/40">
-                      点击展开说明
-                    </span>
-                  </div>
-                  <div className="space-y-2.5">
-                    {PORTFOLIO_SKILLS.map((skill, idx) => {
-                      const isExpanded = activeSkillId === skill.id;
-                      return (
-                        <button
-                          key={skill.id}
-                          type="button"
-                          onClick={() => {
-                            if (soundEnabled) tactileSound.playClick();
-                            setActiveSkillId(skill.id);
-                          }}
-                          className={cn(
-                            "w-full rounded-xl border p-3 text-left transition",
-                            isExpanded
-                              ? "border-white/25 bg-white/[0.06]"
-                              : "border-white/8 bg-black/30 hover:border-white/15"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-medium text-white">
-                              {skill.name}
-                            </span>
-                            <span
-                              className="font-mono text-[11px] font-semibold"
-                              style={{ color: accent }}
-                            >
-                              {skill.level}%
-                            </span>
-                          </div>
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${skill.level}%` }}
-                              transition={{
-                                duration: Math.max(0.35, 0.7 / speed),
-                                delay: idx * 0.08,
-                                ease: [0.22, 1, 0.36, 1],
-                              }}
-                              className="h-full rounded-full"
-                              style={{ backgroundColor: accent }}
-                            />
-                          </div>
-                          {isExpanded && (
-                            <p className="mt-2 text-[11px] leading-relaxed text-white/60">
-                              {skill.detail}
-                            </p>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
+                <p className="text-sm leading-relaxed opacity-75">
+                  {selectedWork.description}
+                </p>
 
-                {/* Career Timeline */}
-                <section>
-                  <div className="mb-3 flex items-center gap-2">
-                    <Briefcase
-                      className="h-3.5 w-3.5"
-                      style={{ color: accent }}
-                    />
-                    <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">
-                      CAREER TIMELINE · 履历时间轴
-                    </h3>
+                <div
+                  className={cn(
+                    "grid grid-cols-2 gap-4 border-t pt-4 text-xs sm:grid-cols-3",
+                    effectiveDark ? "border-white/10" : "border-[#18181B]/10"
+                  )}
+                >
+                  <div>
+                    <div className="opacity-45">媒介</div>
+                    <div className="mt-1 font-medium">{selectedWork.medium}</div>
                   </div>
-
-                  <div className="relative space-y-2.5 pl-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-[1px] before:bg-white/12">
-                    {PORTFOLIO_CAREER_TIMELINE.map((stop) => {
-                      const isActive = activeCareerId === stop.id;
-                      return (
-                        <button
-                          key={stop.id}
-                          type="button"
-                          onClick={() => {
-                            if (soundEnabled) tactileSound.playClick();
-                            setActiveCareerId(stop.id);
-                          }}
-                          className={cn(
-                            "relative w-full rounded-xl border p-3 text-left transition",
-                            isActive
-                              ? "border-white/22 bg-white/[0.06]"
-                              : "border-white/8 bg-black/25 hover:border-white/15"
-                          )}
-                        >
-                          <span
-                            className="absolute -left-[15px] top-4 h-2.5 w-2.5 rounded-full border-2 border-[#111318]"
-                            style={{
-                              backgroundColor: isActive
-                                ? accent
-                                : "rgba(255,255,255,0.35)",
-                            }}
-                          />
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[10px] tracking-wider text-white/50">
-                              {stop.period}
-                            </span>
-                            <span className="text-[10px] text-white/45">
-                              {stop.location}
-                            </span>
-                          </div>
-                          <div className="mt-1 text-xs font-semibold text-white">
-                            {stop.role}
-                          </div>
-                          <div className="text-[11px] text-white/60">
-                            {stop.studio}
-                          </div>
-                          {isActive && (
-                            <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2">
-                              <p className="text-[11px] leading-relaxed text-white/65">
-                                {stop.summary}
-                              </p>
-                              <div
-                                className="font-mono text-[10px]"
-                                style={{ color: accent }}
-                              >
-                                ↗ {stop.highlight}
-                              </div>
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                {/* 1-Click Email / WeChat Copy Module */}
-                {showContact && (
-                  <section className="rounded-2xl border border-white/12 bg-black/45 p-4">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/45">
-                      DIRECT SIGNAL · 一键联络
+                  <div>
+                    <div className="opacity-45">地点</div>
+                    <div className="mt-1 font-medium">
+                      {selectedWork.location}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-white/65">
-                      {PORTFOLIO_PROFILE.availabilityDetail}
-                    </p>
-
-                    <div className="mt-3 space-y-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopy("email", PORTFOLIO_PROFILE.email)
-                        }
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2.5 text-left transition hover:border-white/30 hover:bg-white/[0.08]"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <Mail
-                            className="h-4 w-4 shrink-0"
-                            style={{ color: accent }}
-                          />
-                          <div className="min-w-0">
-                            <div className="font-mono text-[9px] text-white/45">
-                              EMAIL
-                            </div>
-                            <div className="truncate font-mono text-xs text-white">
-                              {PORTFOLIO_PROFILE.email}
-                            </div>
-                          </div>
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/12 bg-black/45 px-2.5 py-1 font-mono text-[10px] text-white/80">
-                          {copiedField === "email" ? (
-                            <>
-                              <Check
-                                className="h-3 w-3"
-                                style={{ color: accent }}
-                              />
-                              <span style={{ color: accent }}>已复制</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              <span>复制</span>
-                            </>
-                          )}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopy("wechat", PORTFOLIO_PROFILE.wechat)
-                        }
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2.5 text-left transition hover:border-white/30 hover:bg-white/[0.08]"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <MessageSquare
-                            className="h-4 w-4 shrink-0"
-                            style={{ color: accent }}
-                          />
-                          <div className="min-w-0">
-                            <div className="font-mono text-[9px] text-white/45">
-                              WECHAT
-                            </div>
-                            <div className="truncate font-mono text-xs text-white">
-                              {PORTFOLIO_PROFILE.wechat}
-                            </div>
-                          </div>
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/12 bg-black/45 px-2.5 py-1 font-mono text-[10px] text-white/80">
-                          {copiedField === "wechat" ? (
-                            <>
-                              <Check
-                                className="h-3 w-3"
-                                style={{ color: accent }}
-                              />
-                              <span style={{ color: accent }}>已复制</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              <span>复制</span>
-                            </>
-                          )}
-                        </span>
-                      </button>
-                    </div>
-                  </section>
-                )}
+                  </div>
+                  <div>
+                    <div className="opacity-45">年份</div>
+                    <div className="mt-1 font-medium">{selectedWork.year}</div>
+                  </div>
+                </div>
               </div>
-            </motion.aside>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Clean Centered Bio / Experience / Contact Modal (z-[70], mt-12 top clearance, ZERO overlap) */}
+      <AnimatePresence>
+        {aboutOpen && showAbout && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setAboutOpen(false)}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm sm:p-6"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="设计师履历与联系方式"
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className={cn(
+                "mt-12 max-h-[calc(100dvh-6rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-2xl sm:p-8",
+                effectiveDark
+                  ? "border-white/12 bg-[#121215] text-[#F4F3EF]"
+                  : "border-[#18181B]/10 bg-[#FAF9F6] text-[#18181B]"
+              )}
+            >
+              {/* Modal Header */}
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="text-[11px] tracking-[0.18em] uppercase opacity-50">
+                    {merged.brandName}
+                  </div>
+                  <h2 className="mt-1.5 text-2xl font-medium tracking-tight">
+                    {DESIGNER_PROFILE.name}
+                    <span className="ml-2 text-sm font-normal opacity-45">
+                      {DESIGNER_PROFILE.enName}
+                    </span>
+                  </h2>
+                  <p className="mt-1 text-xs opacity-60">
+                    {DESIGNER_PROFILE.role} · {DESIGNER_PROFILE.location}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setAboutOpen(false)}
+                  aria-label="关闭履历窗口"
+                  className={cn(
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors",
+                    effectiveDark
+                      ? "border-white/12 hover:bg-white/10"
+                      : "border-[#18181B]/12 hover:bg-[#18181B]/6"
+                  )}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Bio Statement */}
+              <p className="mt-5 text-sm leading-relaxed opacity-80">
+                {DESIGNER_PROFILE.bio}
+              </p>
+
+              {/* Experience List */}
+              <div
+                className={cn(
+                  "mt-7 border-t pt-6",
+                  effectiveDark ? "border-white/10" : "border-[#18181B]/10"
+                )}
+              >
+                <div className="text-[11px] font-medium tracking-[0.16em] uppercase opacity-45">
+                  履历 · Experience
+                </div>
+                <div className="mt-4 divide-y divide-current/10">
+                  {DESIGNER_EXPERIENCE.map((item) => (
+                    <div
+                      key={item.id}
+                      className="grid gap-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[120px_1fr]"
+                    >
+                      <div className="font-mono text-xs opacity-50">
+                        {item.period}
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium">
+                          {item.role}
+                          <span className="mx-1.5 opacity-35">·</span>
+                          <span className="font-normal opacity-75">
+                            {item.organization}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed opacity-60">
+                          {item.note}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 1-Click Contact Copy */}
+              <div
+                className={cn(
+                  "mt-7 border-t pt-6",
+                  effectiveDark ? "border-white/10" : "border-[#18181B]/10"
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium tracking-[0.16em] uppercase opacity-45">
+                    联络 · Contact
+                  </span>
+                  <span className="text-xs opacity-55">
+                    {DESIGNER_PROFILE.availability}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopy("email", DESIGNER_PROFILE.email)
+                    }
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
+                      effectiveDark
+                        ? "border-white/12 bg-white/[0.03] hover:bg-white/[0.07]"
+                        : "border-[#18181B]/10 bg-white/80 hover:bg-white"
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] opacity-45">邮箱</div>
+                      <div className="mt-0.5 truncate font-mono text-xs">
+                        {DESIGNER_PROFILE.email}
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] opacity-70">
+                      {copiedKey === "email" ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>已复制</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>复制</span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopy("wechat", DESIGNER_PROFILE.wechat)
+                    }
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
+                      effectiveDark
+                        ? "border-white/12 bg-white/[0.03] hover:bg-white/[0.07]"
+                        : "border-[#18181B]/10 bg-white/80 hover:bg-white"
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] opacity-45">微信</div>
+                      <div className="mt-0.5 truncate font-mono text-xs">
+                        {DESIGNER_PROFILE.wechat}
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] opacity-70">
+                      {copiedKey === "wechat" ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>已复制</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>复制</span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -197,7 +197,7 @@ export function LightCustomizerDrawer({
     const ok = await copyToClipboard(prompt);
     if (ok) {
       setCopiedKey("domestic");
-      showToast("已复制豆包 / WorkBuddy 直出 Prompt，直接粘贴运行！");
+      showToast("已复制 AI 提示词，可直接粘贴生成单文件网页！");
       window.setTimeout(() => setCopiedKey(null), 2200);
     } else {
       showToast("复制失败，请检查浏览器剪贴板权限");
@@ -562,7 +562,7 @@ export function LightCustomizerDrawer({
               <section className="space-y-3 border-t border-white/[0.08] pt-5 pb-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    国内零门槛一键输出
+                    一键导出
                   </h3>
                   <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
                     零环境直出
@@ -587,13 +587,13 @@ export function LightCustomizerDrawer({
                         </span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-slate-300">
-                        包含全部文案、配色、区块开关与国内 CDN 动效，零构建直接打开
+                        包含全部文案、配色、区块开关与动效，零构建直接打开
                       </p>
                     </div>
                   </div>
                 </button>
 
-                {/* Button 2: Domestic AI Prompt */}
+                {/* Button 2: AI Prompt */}
                 <div className="rounded-2xl border border-white/12 bg-white/[0.04] overflow-hidden">
                   <button
                     type="button"
@@ -611,11 +611,11 @@ export function LightCustomizerDrawer({
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-white">
                           {copiedKey === "domestic"
-                            ? "已复制豆包 / WorkBuddy Prompt!"
-                            : "复制豆包 / WorkBuddy 直出 Prompt"}
+                            ? "已复制 AI 提示词"
+                            : "复制 AI 提示词"}
                         </div>
                         <p className="mt-0.5 text-[11px] text-slate-400">
-                          粘贴进豆包、WorkBuddy、DeepSeek 一键生成可预览单文件网页
+                          包含当前全部文案、配色与参数，直接生成可预览单文件网页
                         </p>
                       </div>
                     </div>
@@ -630,7 +630,7 @@ export function LightCustomizerDrawer({
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <Code2 className="h-3.5 w-3.5" />
-                        <span>面向 Cursor / Trae 开发者：React 工程 Prompt</span>
+                        <span>开发者模式：React 工程提示词</span>
                       </span>
                       {showDevPrompt ? (
                         <ChevronUp className="h-3.5 w-3.5" />

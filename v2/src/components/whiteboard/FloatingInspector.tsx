@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState } from "react";
 import {
   Sparkles,
   X,
@@ -15,11 +15,18 @@ import {
   Cpu,
   Eye,
   EyeOff,
+  ImagePlus,
+  Trash2,
+  ArrowUpToLine,
+  ArrowDownToLine,
+  Move,
+  Film,
 } from "lucide-react";
 import type { TemplateSectionSpec } from "@/lib/motion/types";
 import { tactileSound } from "@/lib/motion/TactileSoundEngine";
 import {
   useOptionalWhiteboard,
+  type CustomMediaEffect,
   type EditableSlotKind,
 } from "@/lib/whiteboard";
 import { cn } from "@/lib/utils";
@@ -51,6 +58,14 @@ const STAGE_PLUGINS = [
   { id: "particle-field-3d", label: "3D 星云粒子" },
 ] as const;
 
+const CUSTOM_MEDIA_EFFECTS: { id: CustomMediaEffect; label: string }[] = [
+  { id: "ken-burns", label: "电影推镜" },
+  { id: "parallax-dof", label: "2.5D 景深" },
+  { id: "liquid-ripple", label: "液态波纹" },
+  { id: "soft-blur", label: "柔焦光场" },
+  { id: "static", label: "静态" },
+];
+
 const HEADLINE_PLUGINS = [
   { id: "default", label: "默认" },
   { id: "kinetic-split-headline", label: "中文拆字升起" },
@@ -67,7 +82,7 @@ const GALLERY_PLUGINS = [
   { id: "default", label: "默认" },
   { id: "infinite-drag-canvas", label: "2.5D 无限拖拽画布" },
   { id: "card-stack-deck", label: "物理拖拽叠卡" },
-  { id: "scroll-explode-viewer", label: "Apple 5层爆炸拆解" },
+  { id: "scroll-explode-viewer", label: "5层爆炸拆解" },
   { id: "curtain-reveal-image", label: "电影帷幕遮罩图" },
 ] as const;
 
@@ -82,35 +97,35 @@ const QUICK_SLOTS: {
     id: "stage",
     kind: "stage",
     label: "背景画布",
-    shortLabel: "选背景画布",
+    shortLabel: "背景与图片",
     icon: Layers,
   },
   {
     id: "headline",
     kind: "headline",
     label: "主标题",
-    shortLabel: "选主标题",
+    shortLabel: "主标题",
     icon: Type,
   },
   {
     id: "cta",
     kind: "cta",
     label: "主按钮",
-    shortLabel: "选按钮",
+    shortLabel: "主按钮",
     icon: MousePointerClick,
   },
   {
     id: "gallery",
     kind: "gallery",
     label: "交互画廊",
-    shortLabel: "选画廊",
+    shortLabel: "画廊",
     icon: LayoutGrid,
   },
   {
     id: "preloader",
     kind: "preloader",
     label: "开场帷幕",
-    shortLabel: "开场帷幕",
+    shortLabel: "帷幕与区块",
     icon: Clapperboard,
   },
 ];
@@ -175,8 +190,64 @@ function getTextFieldMeta(kind: EditableSlotKind): {
   }
 }
 
+const MAX_UPLOAD_DIMENSION = 1600;
+
+async function compressImageFileToDataUrl(file: File): Promise<string> {
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Invalid file reader result"));
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const srcW = img.naturalWidth || img.width || 1;
+        const srcH = img.naturalHeight || img.height || 1;
+        const ratio = Math.min(
+          1,
+          MAX_UPLOAD_DIMENSION / Math.max(srcW, srcH, 1)
+        );
+        const dstW = Math.max(1, Math.round(srcW * ratio));
+        const dstH = Math.max(1, Math.round(srcH * ratio));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = dstW;
+        canvas.height = dstH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, dstW, dstH);
+
+        const webpUrl = canvas.toDataURL("image/webp", 0.84);
+        if (webpUrl.startsWith("data:image/webp")) {
+          resolve(webpUrl);
+          return;
+        }
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      } catch {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
 export function FloatingInspector({ sections }: FloatingInspectorProps) {
   const wb = useOptionalWhiteboard();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   // Render ONLY in edit mode. Never render any backdrop or blur overlay.
   if (!wb || wb.mode !== "edit") {
@@ -189,6 +260,12 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
     selectSlot,
     updateConfig,
     updatePlugins,
+    getNodeTransform,
+    updateNodeTransform,
+    resetNodeTransform,
+    customMedia,
+    setCustomMedia,
+    updateCustomMedia,
     resetToDefault,
     showToast,
   } = wb;
@@ -201,6 +278,9 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
       selectedSlot.kind === "cta");
 
   const textMeta = selectedSlot ? getTextFieldMeta(selectedSlot.kind) : null;
+  const activeTransform = selectedSlot
+    ? getNodeTransform(selectedSlot.id)
+    : null;
 
   const sectionEntries =
     sections && sections.length > 0
@@ -214,6 +294,33 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
           label: FALLBACK_SECTION_LABELS[id] ?? id,
           enabled: config.enabledSections[id] !== false,
         }));
+
+  const handleImageFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file);
+      setCustomMedia({
+        dataUrl,
+        fileName: file.name,
+        effect: "parallax-dof",
+        dimOpacity: 0.35,
+        filmGrain: true,
+        focalY: 50,
+      });
+      tactileSound.playChime();
+      showToast(`已应用自定义背景图「${file.name}」`);
+    } catch {
+      showToast("图片读取失败，请尝试换一张本地图片");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const renderAccentSwatches = () => (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -243,7 +350,7 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
       })}
       <label
         title="自定义取色"
-        className="ml-0.5 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-mono text-white/75 transition hover:border-white/30 hover:text-white"
+        className="ml-0.5 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-white/75 transition hover:border-white/30 hover:text-white"
       >
         <input
           type="color"
@@ -262,13 +369,13 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
       <div
         role="region"
         aria-label="白板编辑提示栏"
-        className="fixed bottom-4 left-1/2 z-[75] w-[min(760px,calc(100vw-24px))] -translate-x-1/2"
+        className="fixed bottom-4 left-1/2 z-[75] w-[min(780px,calc(100vw-24px))] -translate-x-1/2"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#0C101A]/95 px-3.5 py-2.5 text-white shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#0C101A]/96 px-3.5 py-2.5 text-white shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
           <div className="flex min-w-0 items-center gap-2 text-xs text-white/85">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
             <span className="truncate">
-              ✨ 白板编辑已开启 — 点击页面上任意文字、背景、按钮或画廊即可直接修改并挂载 22 大动效积木
+              点击或拖拽页面元素自由排版 · 双击文字即时改字 · 点击背景可上传本地图片
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -298,14 +405,16 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
     );
   }
 
+  const isNonStageSlot = selectedSlot.kind !== "stage";
+
   return (
     <div
       role="region"
       aria-label={`正在编辑：${selectedSlot.label}`}
       onClick={(e) => e.stopPropagation()}
-      className="fixed bottom-4 left-1/2 z-[75] w-[min(760px,calc(100vw-24px))] -translate-x-1/2"
+      className="fixed bottom-4 left-1/2 z-[75] w-[min(780px,calc(100vw-24px))] -translate-x-1/2"
     >
-      <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0F19]/96 text-white shadow-[0_22px_64px_rgba(0,0,0,0.62)]">
+      <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0B0F19]/97 text-white shadow-[0_22px_64px_rgba(0,0,0,0.62)]">
         {/* Compact Inspector Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2">
           <div className="flex items-center gap-2">
@@ -352,7 +461,7 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
               className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/65 transition hover:border-white/25 hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
-              <span className="hidden sm:inline">重置</span>
+              <span className="hidden sm:inline">全部重置</span>
             </button>
             <button
               type="button"
@@ -369,7 +478,136 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
         </div>
 
         {/* Dynamic Inspector Body */}
-        <div className="space-y-2.5 px-3.5 py-3">
+        <div className="max-h-[42vh] space-y-2.5 overflow-y-auto px-3.5 py-3">
+          {/* Position & Size Controls for all non-stage slots */}
+          {isNonStageSlot && activeTransform && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/65">
+                  <Move className="h-3 w-3 text-[#38BDF8]" />
+                  <span>位置与尺寸</span>
+                </span>
+
+                <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-[#38BDF8]">
+                  X: {Math.round(activeTransform.x)} · Y:{" "}
+                  {Math.round(activeTransform.y)}
+                </span>
+
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-white/75">
+                  <span>缩放</span>
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={1.6}
+                    step={0.05}
+                    value={activeTransform.scale}
+                    onChange={(e) =>
+                      updateNodeTransform(selectedSlot.id, {
+                        scale: parseFloat(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-20 cursor-pointer accent-[#38BDF8]"
+                  />
+                  <span className="w-9 font-mono text-[#38BDF8]">
+                    {activeTransform.scale.toFixed(2)}x
+                  </span>
+                </label>
+
+                {isTextSlot && (
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-white/75">
+                    <span>字号</span>
+                    <input
+                      type="range"
+                      min={12}
+                      max={96}
+                      step={1}
+                      value={activeTransform.fontSize ?? 32}
+                      onChange={(e) =>
+                        updateNodeTransform(selectedSlot.id, {
+                          fontSize: parseInt(e.target.value, 10),
+                        })
+                      }
+                      className="h-1.5 w-20 cursor-pointer accent-[#38BDF8]"
+                    />
+                    <span className="w-10 font-mono text-[#38BDF8]">
+                      {activeTransform.fontSize
+                        ? `${activeTransform.fontSize}px`
+                        : "默认"}
+                    </span>
+                  </label>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    tactileSound.playClick();
+                    updateNodeTransform(selectedSlot.id, {
+                      zIndex: Math.max((activeTransform.zIndex ?? 10) + 10, 30),
+                    });
+                  }}
+                  title="置于顶层"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1 text-[11px] text-white/80 transition hover:border-[#38BDF8]/50 hover:text-white"
+                >
+                  <ArrowUpToLine className="h-3 w-3" />
+                  <span>置顶</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    tactileSound.playClick();
+                    updateNodeTransform(selectedSlot.id, { zIndex: 1 });
+                  }}
+                  title="置于底层"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1 text-[11px] text-white/80 transition hover:border-[#38BDF8]/50 hover:text-white"
+                >
+                  <ArrowDownToLine className="h-3 w-3" />
+                  <span>置底</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    tactileSound.playClick();
+                    updateNodeTransform(selectedSlot.id, {
+                      hidden: !activeTransform.hidden,
+                    });
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] transition",
+                    activeTransform.hidden
+                      ? "border-amber-400/60 bg-amber-400/15 text-amber-200"
+                      : "border-white/12 bg-white/5 text-white/80 hover:border-[#38BDF8]/50 hover:text-white"
+                  )}
+                >
+                  {activeTransform.hidden ? (
+                    <>
+                      <Eye className="h-3 w-3" />
+                      <span>显示</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3 w-3" />
+                      <span>隐藏</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    tactileSound.playClick();
+                    resetNodeTransform(selectedSlot.id);
+                    showToast(`已复位「${selectedSlot.label}」位置与尺寸`);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1 text-[11px] text-white/75 transition hover:border-white/30 hover:text-white"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>复位位置</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* 1. Text Slots: brand / headline / subtitle / cta */}
           {isTextSlot && textMeta && (
             <>
@@ -461,9 +699,152 @@ export function FloatingInspector({ sections }: FloatingInspectorProps) {
             </>
           )}
 
-          {/* 2. Stage / Background 3D & WebGL Plugin Picker */}
+          {/* 2. Stage / Custom Local Image Upload + Motion Processing + 3D/WebGL Plugin Picker */}
           {selectedSlot.kind === "stage" && (
             <>
+              {/* Local Image Upload + Real-Time Motion Processing */}
+              <div className="space-y-2 rounded-xl border border-[#38BDF8]/25 bg-[#38BDF8]/[0.05] px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      data-testid="whiteboard-image-upload"
+                      onChange={handleImageFileChange}
+                      className="sr-only"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={() => {
+                        tactileSound.playClick();
+                        fileInputRef.current?.click();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-3 py-1.5 text-xs font-semibold text-[#050811] shadow-sm transition hover:bg-[#56CAF9] disabled:opacity-50"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      <span>
+                        {uploadingImage ? "正在处理图片..." : "上传本地图片"}
+                      </span>
+                    </button>
+                    <span className="text-[11px] text-white/65">
+                      {customMedia?.fileName
+                        ? `当前背景：${customMedia.fileName}`
+                        : "支持 JPG / PNG / WebP，自动优化并叠加实时动效"}
+                    </span>
+                  </div>
+
+                  {customMedia && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        tactileSound.playClick();
+                        setCustomMedia(null);
+                        showToast("已清除自定义背景图片");
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-400/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-200 transition hover:bg-rose-500/20"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>清除自定义图片</span>
+                    </button>
+                  )}
+                </div>
+
+                {customMedia && (
+                  <div className="space-y-2 border-t border-white/10 pt-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 text-[11px] font-medium text-white/60">
+                        图片动效加工
+                      </span>
+                      {CUSTOM_MEDIA_EFFECTS.map((eff) => {
+                        const active = customMedia.effect === eff.id;
+                        return (
+                          <button
+                            key={eff.id}
+                            type="button"
+                            onClick={() => {
+                              tactileSound.playClick();
+                              updateCustomMedia({ effect: eff.id });
+                            }}
+                            className={cn(
+                              "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                              active
+                                ? "border-[#38BDF8] bg-[#38BDF8] text-[#050811]"
+                                : "border-white/15 bg-white/5 text-white/80 hover:border-[#38BDF8]/50 hover:text-white"
+                            )}
+                          >
+                            {eff.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4">
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-white/75">
+                        <span>暗化遮罩</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={0.8}
+                          step={0.05}
+                          value={customMedia.dimOpacity}
+                          onChange={(e) =>
+                            updateCustomMedia({
+                              dimOpacity: parseFloat(e.target.value),
+                            })
+                          }
+                          className="h-1.5 w-20 cursor-pointer accent-[#38BDF8]"
+                        />
+                        <span className="w-8 font-mono text-[#38BDF8]">
+                          {Math.round(customMedia.dimOpacity * 100)}%
+                        </span>
+                      </label>
+
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-white/75">
+                        <span>焦点位置</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={customMedia.focalY}
+                          onChange={(e) =>
+                            updateCustomMedia({
+                              focalY: parseInt(e.target.value, 10),
+                            })
+                          }
+                          className="h-1.5 w-20 cursor-pointer accent-[#38BDF8]"
+                        />
+                        <span className="w-8 font-mono text-[#38BDF8]">
+                          {Math.round(customMedia.focalY)}%
+                        </span>
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          tactileSound.playClick();
+                          updateCustomMedia({ filmGrain: !customMedia.filmGrain });
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                          customMedia.filmGrain
+                            ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
+                            : "border-white/15 bg-white/5 text-white/65"
+                        )}
+                      >
+                        <Film className="h-3 w-3" />
+                        <span>
+                          胶片颗粒：{customMedia.filmGrain ? "开启" : "关闭"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 3D / WebGL Stage Plugin Switcher */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-[11px] font-medium text-white/55">
                   背景 / 3D 积木

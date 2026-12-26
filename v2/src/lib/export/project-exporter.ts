@@ -2266,7 +2266,7 @@ export default function App() {
           <div className="mx-auto max-w-6xl">
             <h2 className="mb-6 text-3xl font-bold">触感互动简历与能力矩阵</h2>
             <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
-              专注 Awwwards 级非 PPT 交互画布、WebGL 实时空间与中文排印工程，兼顾视觉辨识度与 60fps 流畅度。
+              专注电影级非 PPT 交互画布、WebGL 实时空间与中文排印工程，兼顾视觉辨识度与 60fps 流畅度。
             </p>
           </div>
         </section>

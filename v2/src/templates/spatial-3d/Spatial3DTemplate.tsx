@@ -1,23 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpRight,
-  Check,
-  Compass,
-  Crosshair,
-  Layers,
-  MapPin,
-  Sparkles,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { ArrowUp, ArrowUpRight, Check, X } from "lucide-react";
 import {
   CjkSplitText,
   tactileSound,
@@ -27,63 +12,45 @@ import {
   normalizePluginBindings,
   normalizeTemplateConfig,
   useOptionalWhiteboard,
-  type EditableSlotKind,
+  type CustomMediaConfig,
 } from "@/lib/whiteboard";
 import {
-  AuroraFluidShader,
-  CardStackDeck,
-  ChromaticBlobShader,
+  ButtonPluginRenderer,
+  CustomMediaStage,
+  EditableSlot,
+  GalleryPluginRenderer,
+  HeadlinePluginRenderer,
+  StagePluginRenderer,
+} from "@/components/whiteboard";
+import {
   CinematicPreloader,
-  CurtainRevealImage,
-  InfiniteDragCanvas,
-  InteractiveGlobe3D,
-  KineticSplitHeadline,
-  LiquidGlassGrid,
-  MagneticButton,
-  ParticleField3D,
-  ScrambleDecodeText,
-  ScrollExplodeViewer,
-  ScrollHighlightStory,
-  SilkWaveShader,
-  SpatialCamera3DStage,
   type CinematicPreloaderStyle,
 } from "@/components/registry";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_SPATIAL3D_CONFIG,
-  SPATIAL_ARTIFACTS,
-  SPATIAL_CHAPTERS,
-  SPATIAL_SALONS,
+  SPATIAL_DEFAULT_STAGE_IMAGE,
+  SPATIAL_PHILOSOPHY,
+  SPATIAL_WORKS,
+  type SpatialWorkItem,
 } from "./config";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger, useGSAP);
-}
 
 export interface Spatial3DTemplateProps {
   config?: Partial<TemplateConfig>;
   embedded?: boolean;
 }
 
-const CHAPTER_NAV_ITEMS = [
-  { id: "hero", num: "01", label: "序幕" },
-  { id: "chapters", num: "02", label: "境域" },
-  { id: "showcase", num: "03", label: "展厅" },
-  { id: "cta", num: "04", label: "品鉴" },
-] as const;
+const DEFAULT_FILMIC_MEDIA: CustomMediaConfig = {
+  dataUrl: SPATIAL_DEFAULT_STAGE_IMAGE,
+  fileName: "arch-02.png",
+  effect: "parallax-dof",
+  dimOpacity: 0.42,
+  filmGrain: true,
+  focalY: 50,
+};
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
-}
-
-function getSlotRect(el: HTMLElement) {
-  const r = el.getBoundingClientRect();
-  return {
-    top: r.top,
-    left: r.left,
-    width: r.width,
-    height: r.height,
-  };
 }
 
 export function Spatial3DTemplate({
@@ -95,7 +62,7 @@ export function Spatial3DTemplate({
 
   // Merge defaults -> whiteboard live config -> explicit prop overrides
   const merged = useMemo(() => {
-    const base = normalizeTemplateConfig(
+    return normalizeTemplateConfig(
       {
         ...DEFAULT_SPATIAL3D_CONFIG,
         ...(whiteboard?.config ?? {}),
@@ -112,18 +79,16 @@ export function Spatial3DTemplate({
       },
       DEFAULT_SPATIAL3D_CONFIG
     );
-    return base;
   }, [config, whiteboard?.config]);
 
   const isEditMode = whiteboard?.mode === "edit";
-  const selectedSlotId = whiteboard?.selectedSlot?.id ?? null;
+  const customMedia = whiteboard?.customMedia ?? null;
 
-  // Opening preloader state (quick lift, never blocks edit mode or embedded thumbnails)
+  // Opening preloader state (never blocks edit mode or embedded thumbnails)
   const [preloaderDone, setPreloaderDone] = useState(
     () => embedded || !merged.plugins.enablePreloader || isEditMode
   );
 
-  // Sync preloader if user toggles enablePreloader on in preview mode
   const prevPreloaderFlag = useRef(merged.plugins.enablePreloader);
   useEffect(() => {
     if (
@@ -140,48 +105,28 @@ export function Spatial3DTemplate({
     prevPreloaderFlag.current = merged.plugins.enablePreloader;
   }, [merged.plugins.enablePreloader, embedded, isEditMode]);
 
-  // Safety auto-lift so preloader never stalls under any browser throttling
+  // Safety auto-lift so preloader never stalls
   useEffect(() => {
     if (preloaderDone || embedded || isEditMode) return;
     const timer = window.setTimeout(() => {
       setPreloaderDone(true);
-    }, 2400);
+    }, 2200);
     return () => window.clearTimeout(timer);
   }, [preloaderDone, embedded, isEditMode]);
 
-  // Local audio toggle fallback when outside WhiteboardProvider
-  const [localSoundEnabled, setLocalSoundEnabled] = useState(
-    merged.plugins.soundEnabled
-  );
-  const soundEnabled = whiteboard
-    ? merged.plugins.soundEnabled
-    : localSoundEnabled;
-
+  // Keep tactile sound synced with whiteboard setting
   useEffect(() => {
-    tactileSound.setEnabled(soundEnabled);
-  }, [soundEnabled]);
+    tactileSound.setEnabled(merged.plugins.soundEnabled);
+  }, [merged.plugins.soundEnabled]);
 
-  const handleToggleSound = useCallback(() => {
-    const next = !soundEnabled;
-    tactileSound.setEnabled(next);
-    if (next) {
-      tactileSound.playChime();
-    }
-    if (whiteboard) {
-      whiteboard.updatePlugins({ soundEnabled: next });
-    } else {
-      setLocalSoundEnabled(next);
-    }
-  }, [soundEnabled, whiteboard]);
-
-  // Continuous scroll progress (0..1) driving the persistent 3D camera stage
+  // Smooth scroll progress (0..1) driving filmic stage parallax & depth
   const [scrollProgress, setScrollProgress] = useState(0);
   const targetScrollRef = useRef(0);
   const smoothScrollRef = useRef(0);
 
   useEffect(() => {
     if (embedded) {
-      setScrollProgress(0.16);
+      setScrollProgress(0.12);
       return;
     }
 
@@ -192,14 +137,13 @@ export function Spatial3DTemplate({
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const totalScrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-      const passed = clamp01(-rect.top / totalScrollable);
-      targetScrollRef.current = passed;
+      targetScrollRef.current = clamp01(-rect.top / totalScrollable);
     };
 
     const tick = () => {
       const diff = targetScrollRef.current - smoothScrollRef.current;
       if (Math.abs(diff) > 0.0005) {
-        smoothScrollRef.current += diff * 0.14;
+        smoothScrollRef.current += diff * 0.12;
         setScrollProgress(smoothScrollRef.current);
       }
       rafId = window.requestAnimationFrame(tick);
@@ -220,98 +164,9 @@ export function Spatial3DTemplate({
     };
   }, [embedded]);
 
-  // Subtle GSAP reveal choreography for floating HUD chapter cards
-  useGSAP(
-    () => {
-      if (embedded) return;
-      const prefersReduced =
-        typeof window !== "undefined" &&
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (prefersReduced) return;
-
-      const cards = gsap.utils.toArray<HTMLElement>(".spatial-hud-reveal");
-      cards.forEach((card) => {
-        gsap.fromTo(
-          card,
-          { y: 28, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: Math.max(0.45, 0.85 / Math.max(0.4, merged.motionSpeed)),
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: card,
-              start: "top 86%",
-              once: true,
-            },
-          }
-        );
-      });
-    },
-    { scope: rootRef, dependencies: [embedded, merged.motionSpeed] }
-  );
-
-  // Interactive showcase & booking state
-  const [activeChapterId, setActiveChapterId] = useState(SPATIAL_CHAPTERS[0].id);
-  const [activeArtifactIdx, setActiveArtifactIdx] = useState(0);
-  const [activeSalonId, setActiveSalonId] = useState(SPATIAL_SALONS[0].id);
-  const [bookedSalonId, setBookedSalonId] = useState<string | null>(null);
-
-  const activeArtifact =
-    SPATIAL_ARTIFACTS[activeArtifactIdx] ?? SPATIAL_ARTIFACTS[0];
-  const activeSalon =
-    SPATIAL_SALONS.find((s) => s.id === activeSalonId) ?? SPATIAL_SALONS[0];
-
-  // Derived architectural telemetry
-  const depthMeters = (1.18 + scrollProgress * 2.64).toFixed(2);
-  const orbitDegrees = String(Math.round(18 + scrollProgress * 240)).padStart(
-    3,
-    "0"
-  );
-  const elevationDeg = (12.4 - scrollProgress * 24.8).toFixed(1);
-  const activeSectionIdx =
-    scrollProgress < 0.22
-      ? 0
-      : scrollProgress < 0.56
-        ? 1
-        : scrollProgress < 0.82
-          ? 2
-          : 3;
-
-  // Whiteboard slot click handler (crisp blue highlight, zero blur)
-  const handleSelectSlot = useCallback(
-    (
-      e: React.MouseEvent<HTMLElement>,
-      id: string,
-      kind: EditableSlotKind,
-      label: string
-    ) => {
-      if (!isEditMode || !whiteboard) return;
-      e.stopPropagation();
-      tactileSound.playClick();
-      whiteboard.selectSlot({
-        id,
-        kind,
-        label,
-        rect: getSlotRect(e.currentTarget),
-      });
-    },
-    [isEditMode, whiteboard]
-  );
-
-  const slotHighlightClass = useCallback(
-    (id: string) => {
-      if (!isEditMode) return "";
-      const isSelected = selectedSlotId === id;
-      return cn(
-        "relative cursor-pointer transition-shadow duration-150 rounded-xl",
-        isSelected
-          ? "ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#071726]/80"
-          : "hover:ring-1 hover:ring-[#38BDF8]/80"
-      );
-    },
-    [isEditMode, selectedSlotId]
-  );
+  // Quiet interactive states for preview mode
+  const [selectedWork, setSelectedWork] = useState<SpatialWorkItem | null>(null);
+  const [inquirySent, setInquirySent] = useState(false);
 
   const scrollToSection = useCallback(
     (sectionId: string) => {
@@ -327,405 +182,88 @@ export function Spatial3DTemplate({
     [isEditMode]
   );
 
-  // Extract per-plugin tuned parameters
+  const scrollToTop = useCallback(() => {
+    if (isEditMode) return;
+    tactileSound.playClick();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [isEditMode]);
+
+  const handleStageBackdropClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!isEditMode || !whiteboard) return;
+      if (e.target !== e.currentTarget) return;
+      tactileSound.playClick();
+      const rect = e.currentTarget.getBoundingClientRect();
+      whiteboard.selectSlot({
+        id: "stage",
+        kind: "stage",
+        label: "电影景深背景",
+        rect: {
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+        },
+      });
+    },
+    [isEditMode, whiteboard]
+  );
+
   const pluginParams = merged.plugins.pluginParams ?? {};
-  const stagePlugin = merged.plugins.stagePlugin || "spatial-camera-3d";
+  const stagePlugin = merged.plugins.stagePlugin || "default";
   const headlinePlugin = merged.plugins.headlinePlugin || "default";
   const buttonPlugin = merged.plugins.buttonPlugin || "default";
   const galleryPlugin = merged.plugins.galleryPlugin || "default";
 
-  // Dynamic persistent stage renderer
-  const renderLivingStage = () => {
-    const rawParams = (pluginParams[stagePlugin] ?? {}) as Record<
-      string,
-      unknown
-    >;
-    const stageClass = "h-full w-full";
+  const preloaderStyle =
+    (pluginParams["cinematic-preloader"] as { style?: CinematicPreloaderStyle })
+      ?.style ?? "split-curtain";
 
-    switch (stagePlugin) {
-      case "aurora-fluid-shader":
-        return (
-          <AuroraFluidShader
-            colorA={merged.accentColor}
-            colorB="#103658"
-            colorC="#F6E7C1"
-            speed={merged.motionSpeed}
-            enabled={merged.enableWebGL}
-            {...(rawParams as Record<string, never>)}
-            className={stageClass}
-          />
-        );
-      case "silk-wave-shader":
-        return (
-          <SilkWaveShader
-            colorBase="#071726"
-            colorSilk={merged.accentColor}
-            speed={merged.motionSpeed}
-            enabled={merged.enableWebGL}
-            {...(rawParams as Record<string, never>)}
-            className={stageClass}
-          />
-        );
-      case "chromatic-blob-shader":
-        return (
-          <ChromaticBlobShader
-            colorPrimary={merged.accentColor}
-            colorSecondary="#163E64"
-            colorAccent="#E6DFD0"
-            speed={merged.motionSpeed}
-            enabled={merged.enableWebGL}
-            {...(rawParams as Record<string, never>)}
-            className={stageClass}
-          />
-        );
-      case "liquid-glass-grid":
-        return (
-          <LiquidGlassGrid
-            color={merged.accentColor}
-            speed={merged.motionSpeed}
-            enabled={merged.enableWebGL}
-            {...(rawParams as Record<string, never>)}
-            className={stageClass}
-          />
-        );
-      case "particle-field-3d":
-        return (
-          <ParticleField3D
-            color={merged.accentColor}
-            speed={merged.motionSpeed}
-            enabled={merged.enableWebGL}
-            {...(rawParams as Record<string, never>)}
-            className={stageClass}
-          />
-        );
-      case "interactive-globe-3d":
-        return (
-          <InteractiveGlobe3D
-            accentColor={merged.accentColor}
-            arcColor="#F5E6C4"
-            rotationSpeed={0.35 * merged.motionSpeed}
-            enabled={merged.enableWebGL}
-            {...(rawParams as Record<string, never>)}
-            className={stageClass}
-          />
-        );
-      case "spatial-camera-3d":
-      case "default":
-      default:
-        return (
-          <SpatialCamera3DStage
-            accentColor={merged.accentColor}
-            bgColor="#071726"
-            scrollProgress={scrollProgress}
-            speed={merged.motionSpeed}
-            showHud={false}
-            enabled={merged.enableWebGL}
-            {...(rawParams as Record<string, never>)}
-            className={stageClass}
-          />
-        );
-    }
-  };
-
-  // Dynamic hero headline renderer
-  const renderHeroHeadline = () => {
-    const rawParams = (pluginParams[headlinePlugin] ?? {}) as Record<
-      string,
-      unknown
-    >;
-
-    if (headlinePlugin === "kinetic-split-headline") {
+  // Persistent stage selection:
+  // 1. User-uploaded customMedia -> CustomMediaStage
+  // 2. Custom stagePlugin !== 'default' -> StagePluginRenderer
+  // 3. Default -> CustomMediaStage with museum-grade architectural twilight photography
+  const renderFilmicStage = () => {
+    if (customMedia) {
       return (
-        <KineticSplitHeadline
-          text={merged.heroTitle}
-          speed={merged.motionSpeed}
-          color="#F8F5EE"
-          showReplay={false}
-          {...(rawParams as Record<string, never>)}
-          className="!min-h-0 !bg-transparent !border-0 !p-0 text-left"
+        <CustomMediaStage
+          media={customMedia}
+          scrollProgress={scrollProgress}
+          className="h-full w-full"
         />
       );
     }
 
-    if (headlinePlugin === "scramble-decode-text") {
+    if (stagePlugin !== "default") {
       return (
-        <ScrambleDecodeText
-          text={merged.heroTitle}
-          speed={merged.motionSpeed}
+        <StagePluginRenderer
+          pluginId={stagePlugin}
           accentColor={merged.accentColor}
-          {...(rawParams as Record<string, never>)}
-          className="!min-h-0 !bg-transparent !border-0 !p-0 text-left"
-        />
-      );
-    }
-
-    if (headlinePlugin === "scroll-highlight-story") {
-      return (
-        <ScrollHighlightStory
-          text={merged.heroTitle.replace(/\n/g, " · ")}
-          accentColor={merged.accentColor}
-          progress={clamp01(0.45 + scrollProgress * 2.2)}
-          {...(rawParams as Record<string, never>)}
-          className="!min-h-0 !bg-transparent !border-0 !p-0"
+          motionSpeed={merged.motionSpeed}
+          scrollProgress={scrollProgress}
+          params={pluginParams[stagePlugin]}
+          enabled={merged.enableWebGL}
+          className="h-full w-full"
         />
       );
     }
 
     return (
-      <CjkSplitText
-        text={merged.heroTitle}
-        mode="mask-lines"
-        as="h1"
-        duration={Math.max(0.45, 0.9 / Math.max(0.4, merged.motionSpeed))}
-        stagger={0.07}
-        className="font-serif text-4xl font-light leading-[1.12] tracking-[0.04em] text-[#F8F5EE] sm:text-5xl lg:text-[4.25rem]"
+      <CustomMediaStage
+        media={DEFAULT_FILMIC_MEDIA}
+        scrollProgress={scrollProgress}
+        className="h-full w-full"
       />
     );
   };
 
-  // Dynamic primary CTA button renderer
-  const renderHeroCta = () => {
-    const rawParams = (pluginParams[buttonPlugin] ?? {}) as Record<
-      string,
-      unknown
-    >;
-
-    if (buttonPlugin === "magnetic-button") {
-      return (
-        <MagneticButton
-          label={merged.ctaText}
-          accentColor={merged.accentColor}
-          onClick={() => scrollToSection("cta")}
-          {...(rawParams as Record<string, never>)}
-        />
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        onMouseEnter={() => tactileSound.playHover()}
-        onClick={() => scrollToSection("cta")}
-        className="group inline-flex items-center gap-3 rounded-full border px-6 py-3.5 text-sm font-medium tracking-[0.12em] text-[#071726] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-        style={{
-          backgroundColor: merged.accentColor,
-          borderColor: merged.accentColor,
-          boxShadow: `0 12px 36px -10px ${merged.accentColor}88`,
-        }}
-      >
-        <span>{merged.ctaText}</span>
-        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-      </button>
-    );
-  };
-
-  // Dynamic showcase gallery renderer
-  const renderShowcaseGallery = () => {
-    const rawParams = (pluginParams[galleryPlugin] ?? {}) as Record<
-      string,
-      unknown
-    >;
-
-    if (galleryPlugin === "infinite-drag-canvas") {
-      return (
-        <InfiniteDragCanvas
-          accentColor={merged.accentColor}
-          {...(rawParams as Record<string, never>)}
-          className="min-h-[480px] sm:min-h-[540px]"
-        />
-      );
-    }
-
-    if (galleryPlugin === "card-stack-deck") {
-      return (
-        <CardStackDeck
-          {...(rawParams as Record<string, never>)}
-          className="min-h-[460px] sm:min-h-[520px]"
-        />
-      );
-    }
-
-    if (galleryPlugin === "scroll-explode-viewer") {
-      return (
-        <ScrollExplodeViewer
-          accentColor={merged.accentColor}
-          explodeProgress={clamp01((scrollProgress - 0.36) * 2.4 + 0.2)}
-          {...(rawParams as Record<string, never>)}
-          className="min-h-[480px] sm:min-h-[540px]"
-        />
-      );
-    }
-
-    if (galleryPlugin === "curtain-reveal-image") {
-      return (
-        <CurtainRevealImage
-          curtainColor={merged.accentColor}
-          imageSrc={activeArtifact.image}
-          caption={`${activeArtifact.titleZh} · ${activeArtifact.location}`}
-          {...(rawParams as Record<string, never>)}
-          className="min-h-[440px] sm:min-h-[500px]"
-        />
-      );
-    }
-
-    // Default bespoke architectural specimen exhibition over the 3D world
-    return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
-        {/* Left: Specimen selector list */}
-        <div className="flex flex-col gap-3 lg:col-span-4">
-          {SPATIAL_ARTIFACTS.map((item, idx) => {
-            const isActive = idx === activeArtifactIdx;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onMouseEnter={() => tactileSound.playHover()}
-                onClick={(e) => {
-                  if (isEditMode) return;
-                  e.stopPropagation();
-                  tactileSound.playClick();
-                  setActiveArtifactIdx(idx);
-                }}
-                className={cn(
-                  "group relative flex flex-col gap-2 rounded-2xl border p-5 text-left transition-all duration-300",
-                  isActive
-                    ? "border-white/25 bg-[#0A1F33]/80 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.85)]"
-                    : "border-white/10 bg-[#071726]/45 hover:border-white/20 hover:bg-[#0A1F33]/60"
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="font-mono text-[10px] tracking-[0.22em]"
-                    style={{
-                      color: isActive
-                        ? merged.accentColor
-                        : "rgba(248,245,238,0.48)",
-                    }}
-                  >
-                    {item.code}
-                  </span>
-                  <span className="font-mono text-[10px] text-white/40">
-                    {item.year}
-                  </span>
-                </div>
-                <h3 className="text-base font-medium tracking-wide text-[#F8F5EE]">
-                  {item.titleZh}
-                </h3>
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
-                  {item.titleEn}
-                </p>
-                <div className="mt-1 flex items-center gap-2 text-[11px] text-white/55">
-                  <MapPin className="h-3 w-3 shrink-0 opacity-70" />
-                  <span className="truncate">{item.location}</span>
-                </div>
-                {isActive && (
-                  <span
-                    className="absolute inset-y-4 left-0 w-[2px] rounded-full"
-                    style={{ backgroundColor: merged.accentColor }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right: Luminous architectural plate & optical telemetry */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#071726]/65 backdrop-blur-md lg:col-span-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeArtifact.id}
-              initial={{ opacity: 0, scale: 1.02 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.99 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="flex h-full flex-col"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activeArtifact.image}
-                  alt={activeArtifact.titleZh}
-                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071726] via-[#071726]/20 to-transparent" />
-
-                {/* Architectural frame crosshairs inside plate */}
-                <div className="pointer-events-none absolute inset-3 border border-white/10">
-                  <span className="absolute -left-[3px] -top-[3px] h-1.5 w-1.5 border-l border-t border-white/50" />
-                  <span className="absolute -right-[3px] -top-[3px] h-1.5 w-1.5 border-r border-t border-white/50" />
-                  <span className="absolute -bottom-[3px] -left-[3px] h-1.5 w-1.5 border-b border-l border-white/50" />
-                  <span className="absolute -bottom-[3px] -right-[3px] h-1.5 w-1.5 border-b border-r border-white/50" />
-                </div>
-
-                <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p
-                      className="font-mono text-[10px] tracking-[0.24em]"
-                      style={{ color: merged.accentColor }}
-                    >
-                      {activeArtifact.code} · {activeArtifact.dimensions}
-                    </p>
-                    <h4 className="mt-1 font-serif text-xl font-light text-[#F8F5EE] sm:text-2xl">
-                      {activeArtifact.titleZh}
-                    </h4>
-                  </div>
-                  <span className="rounded-full border border-white/15 bg-[#071726]/75 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-white/75">
-                    {activeArtifact.location}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
-                <p className="text-sm leading-relaxed text-white/70 sm:col-span-3">
-                  {activeArtifact.description}
-                </p>
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-                  <div className="font-mono text-[10px] tracking-[0.18em] text-white/40">
-                    MATERIAL · 材质
-                  </div>
-                  <div className="mt-1 text-xs text-white/85">
-                    {activeArtifact.material}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-                  <div className="font-mono text-[10px] tracking-[0.18em] text-white/40">
-                    OPTICS · 光场
-                  </div>
-                  <div className="mt-1 text-xs text-white/85">
-                    {activeArtifact.lighting}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-                  <div className="font-mono text-[10px] tracking-[0.18em] text-white/40">
-                    SCALE · 尺度
-                  </div>
-                  <div className="mt-1 font-mono text-xs text-white/85">
-                    {activeArtifact.dimensions}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
-    );
-  };
-
-  const preloaderStyle = (
-    (pluginParams["cinematic-preloader"] as { style?: CinematicPreloaderStyle })
-      ?.style ?? "split-curtain"
-  );
-
   return (
     <div
       ref={rootRef}
-      onClick={(e) => handleSelectSlot(e, "stage", "stage", "3D 空间舞台背景")}
+      onClick={handleStageBackdropClick}
       className={cn(
-        "relative w-full max-w-full overflow-x-clip bg-[#071726] text-[#F8F5EE] selection:bg-[#D4AF37]/30 selection:text-white",
-        embedded ? "min-h-[720px]" : "min-h-screen",
-        isEditMode && selectedSlotId === "stage"
-          ? "ring-2 ring-inset ring-[#38BDF8]"
-          : ""
+        "relative w-full max-w-full overflow-x-clip bg-[#0A0B0E] text-[#F4F1EA] selection:bg-[#C9A86A]/30 selection:text-white",
+        embedded ? "min-h-[720px]" : "min-h-screen"
       )}
     >
       {/* Optional Cinematic Preloader Opening Curtain */}
@@ -741,7 +279,7 @@ export function Spatial3DTemplate({
             <CinematicPreloader
               brandText={merged.brandName}
               style={preloaderStyle}
-              bgColor="#071726"
+              bgColor="#0A0B0E"
               accentColor={merged.accentColor}
               contained={false}
               onComplete={() => setPreloaderDone(true)}
@@ -750,625 +288,498 @@ export function Spatial3DTemplate({
         )}
 
       {/* ================================================================= */}
-      {/* SINGLE PERSISTENT FULL-VIEWPORT LIVING 3D STAGE (ANTI-PPT CORE)   */}
+      {/* PERSISTENT FULL-VIEWPORT FILMIC DEPTH STAGE                       */}
       {/* ================================================================= */}
       <div
         className={cn(
           embedded ? "absolute inset-0" : "fixed inset-0",
-          "z-0 overflow-hidden bg-[#071726]"
+          "z-0 overflow-hidden bg-[#0A0B0E]"
         )}
-        aria-hidden="true"
       >
-        {renderLivingStage()}
+        <EditableSlot
+          id="stage"
+          kind="stage"
+          label="电影景深背景"
+          className="h-full w-full"
+        >
+          {renderFilmicStage()}
+        </EditableSlot>
 
-        {/* Atmospheric sapphire depth vignette so HUD typography stays razor-legible */}
+        {/* Quiet atmospheric depth gradient for effortless typographic contrast */}
         <div
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(circle at 62% 46%, rgba(7,23,38,0.08) 0%, rgba(7,23,38,0.48) 58%, rgba(4,13,22,0.86) 100%)",
+              "linear-gradient(180deg, rgba(10,11,14,0.34) 0%, rgba(10,11,14,0.18) 38%, rgba(10,11,14,0.56) 76%, rgba(10,11,14,0.88) 100%)",
           }}
         />
       </div>
 
       {/* ================================================================= */}
-      {/* ARCHITECTURAL CROSSHAIR GRID & LIVE FOCAL TELEMETRY OVERLAY       */}
+      {/* ULTRA-CLEAN SWISS HAIRLINE FRAMING (2 GUIDE LINES + STAR MARK)    */}
       {/* ================================================================= */}
       <div
+        aria-hidden="true"
         className={cn(
           embedded ? "absolute inset-0" : "fixed inset-0",
           "pointer-events-none z-10 overflow-hidden"
         )}
-        aria-hidden="true"
       >
-        {/* Ultra-fine 1px architectural perimeter frame */}
-        <div className="absolute inset-3 border border-white/[0.07] sm:inset-5" />
-
-        {/* Vertical 1/3 alignment hairlines (pear.no signature architectural detail) */}
-        <div className="absolute inset-y-5 left-1/3 hidden w-px bg-white/[0.05] lg:block" />
-        <div className="absolute inset-y-5 left-2/3 hidden w-px bg-white/[0.05] lg:block" />
-
-        {/* Corner architectural + crosshairs */}
-        <Crosshair className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-white/30 sm:left-4 sm:top-4" />
-        <Crosshair className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-white/30 sm:right-4 sm:top-4" />
-        <Crosshair className="absolute bottom-2.5 left-2.5 h-3.5 w-3.5 text-white/30 sm:bottom-4 sm:left-4" />
-        <Crosshair className="absolute bottom-2.5 right-2.5 h-3.5 w-3.5 text-white/30 sm:bottom-4 sm:right-4" />
-
-        {/* Bottom-left live focal telemetry readout */}
-        <div className="absolute bottom-6 left-6 hidden items-center gap-3 rounded-full border border-white/10 bg-[#071726]/60 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.2em] text-white/70 backdrop-blur-md sm:flex">
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: merged.accentColor }}
+        {/* Horizontal top architectural hairline */}
+        <div className="absolute inset-x-0 top-24 border-t border-white/10" />
+        {/* Vertical left architectural hairline */}
+        <div className="absolute inset-y-0 left-6 border-l border-white/10 sm:left-12 lg:left-20" />
+        {/* Subtle 4-point star at the exact hairline intersection */}
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          className="absolute left-6 top-24 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 sm:left-12 lg:left-20"
+          style={{ color: merged.accentColor }}
+        >
+          <path
+            d="M8 1L9.2 6.8L15 8L9.2 9.2L8 15L6.8 9.2L1 8L6.8 6.8L8 1Z"
+            fill="currentColor"
+            fillOpacity="0.82"
           />
-          <span>DEPTH {depthMeters}m</span>
-          <span className="text-white/25">·</span>
-          <span>CAM ORBIT {orbitDegrees}°</span>
-          <span className="hidden text-white/25 md:inline">·</span>
-          <span className="hidden md:inline">ELEV {elevationDeg}°</span>
-        </div>
-
-        {/* Right-edge hairline orbital scroll progress rail */}
-        {!embedded && (
-          <div className="absolute right-7 top-1/2 hidden -translate-y-1/2 flex-col items-center gap-3 md:flex">
-            <span className="font-mono text-[9px] tracking-[0.2em] text-white/45">
-              0{activeSectionIdx + 1}
-            </span>
-            <div className="relative h-28 w-px bg-white/15">
-              <div
-                className="absolute left-0 top-0 w-px transition-all duration-150"
-                style={{
-                  height: `${Math.max(8, Math.round(scrollProgress * 100))}%`,
-                  backgroundColor: merged.accentColor,
-                }}
-              />
-            </div>
-            <span className="font-mono text-[9px] tracking-[0.2em] text-white/35">
-              04
-            </span>
-          </div>
-        )}
+        </svg>
       </div>
 
-      {/* Edit-mode stage badge indicator */}
-      {isEditMode && (
-        <div className="pointer-events-none fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-[#38BDF8]/60 bg-[#071726]/95 px-3 py-1 font-mono text-[11px] text-[#38BDF8] shadow-lg sm:flex">
-          <span>STAGE: {stagePlugin}</span>
-          <span className="text-white/30">·</span>
-          <span>点击空白处选中 3D 舞台</span>
-        </div>
-      )}
-
       {/* ================================================================= */}
-      {/* FLOATING ARCHITECTURAL HEADER                                     */}
+      {/* EDITORIAL CHAPTERS                                                */}
       {/* ================================================================= */}
-      <header className="sticky top-0 z-30 w-full px-4 pt-4 sm:px-8 sm:pt-6">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-full border border-white/12 bg-[#071726]/60 px-4 py-2.5 backdrop-blur-md sm:px-6">
-          {/* Brand Slot */}
-          <div
-            onClick={(e) => handleSelectSlot(e, "brand", "brand", "品牌标识")}
-            className={cn(
-              "flex min-w-0 items-center gap-2.5 px-2 py-1",
-              slotHighlightClass("brand")
-            )}
-          >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{
-                backgroundColor: merged.accentColor,
-                boxShadow: `0 0 12px ${merged.accentColor}`,
-              }}
-            />
-            <span className="truncate font-serif text-sm tracking-[0.16em] text-[#F8F5EE] sm:text-base">
-              {merged.brandName}
-            </span>
-          </div>
-
-          {/* Chapter Navigation */}
-          <nav
-            aria-label="空间章节导航"
-            className="hidden items-center gap-1 md:flex"
-          >
-            {CHAPTER_NAV_ITEMS.filter(
-              (item) => merged.enabledSections[item.id] !== false
-            ).map((item, idx) => {
-              const isCurrent = idx === activeSectionIdx;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onMouseEnter={() => tactileSound.playHover()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    scrollToSection(item.id);
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs tracking-[0.14em] transition-colors",
-                    isCurrent
-                      ? "bg-white/10 text-[#F8F5EE]"
-                      : "text-white/55 hover:text-white"
-                  )}
-                >
-                  <span
-                    className="font-mono text-[10px]"
-                    style={{
-                      color: isCurrent
-                        ? merged.accentColor
-                        : "rgba(255,255,255,0.35)",
-                    }}
-                  >
-                    {item.num}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Audio Toggle + Compact CTA */}
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleToggleSound();
-              }}
-              aria-label={soundEnabled ? "关闭微交互声效" : "开启微交互声效"}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/75 transition-colors hover:border-white/30 hover:text-white"
-            >
-              {soundEnabled ? (
-                <Volume2 className="h-3.5 w-3.5" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5" />
-              )}
-            </button>
-            <button
-              type="button"
-              onMouseEnter={() => tactileSound.playHover()}
-              onClick={(e) => {
-                e.stopPropagation();
-                scrollToSection("cta");
-              }}
-              className="hidden rounded-full border px-4 py-1.5 text-xs font-medium tracking-[0.12em] transition-colors sm:inline-flex"
-              style={{
-                borderColor: `${merged.accentColor}66`,
-                color: merged.accentColor,
-              }}
-            >
-              {merged.ctaText}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ================================================================= */}
-      {/* FLOATING EDITORIAL HUD CHAPTERS OVER LIVING 3D WORLD              */}
-      {/* ================================================================= */}
-      <main className="relative z-20 mx-auto w-full max-w-7xl px-4 sm:px-8">
-        {/* CHAPTER 1: HERO — ASYMMETRIC FLOATING HUD */}
+      <div className="relative z-20">
+        {/* --------------------------------------------------------------- */}
+        {/* CHAPTER 1: HERO                                                 */}
+        {/* --------------------------------------------------------------- */}
         {merged.enabledSections.hero !== false && (
           <section
             data-spatial-section="hero"
-            className="flex min-h-[86vh] flex-col justify-between py-12 sm:py-16 lg:py-20"
+            className="relative flex min-h-screen flex-col justify-between px-10 pb-14 pt-7 sm:px-20 lg:px-32"
           >
-            {/* Top telemetry strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#071726]/55 px-3.5 py-1.5 backdrop-blur-md">
-                <Sparkles
-                  className="h-3.5 w-3.5"
-                  style={{ color: merged.accentColor }}
-                />
-                <span className="font-mono text-[10px] tracking-[0.22em] text-white/75">
-                  SPATIAL ARCHITECTURE · 2026 EDITION
-                </span>
-              </div>
-              <div className="font-mono text-[10px] tracking-[0.22em] text-white/50">
-                STAGE · {stagePlugin.toUpperCase()}
-              </div>
-            </div>
-
-            {/* Main asymmetric editorial hero block — leaves right/center 3D monolith open */}
-            <div className="my-auto grid grid-cols-1 items-end gap-10 py-10 lg:grid-cols-12">
-              <div className="flex flex-col items-start gap-6 lg:col-span-7">
-                {/* Headline Slot */}
-                <div
-                  onClick={(e) =>
-                    handleSelectSlot(e, "headline", "headline", "主标题排版")
-                  }
-                  className={cn("w-full p-2 -m-2", slotHighlightClass("headline"))}
-                >
-                  {isEditMode && (
-                    <span className="mb-1.5 inline-block rounded bg-[#38BDF8] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#071726]">
-                      主标题 · {headlinePlugin}
-                    </span>
-                  )}
-                  {renderHeroHeadline()}
+            {/* Clean Minimal Top Header */}
+            <header className="flex h-12 items-center justify-between gap-6">
+              <EditableSlot
+                id="brand"
+                kind="brand"
+                label="品牌名称"
+                inlineTextField="brandName"
+                className="inline-flex items-center"
+              >
+                <div className="inline-flex items-center gap-3">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: merged.accentColor }}
+                  />
+                  <span className="font-serif text-sm tracking-[0.26em] text-[#F4F1EA]/95 sm:text-base">
+                    {merged.brandName}
+                  </span>
                 </div>
+              </EditableSlot>
 
-                {/* Subtitle Slot */}
-                <div
-                  onClick={(e) =>
-                    handleSelectSlot(e, "subtitle", "subtitle", "副标题导语")
-                  }
-                  className={cn(
-                    "max-w-xl rounded-2xl border border-white/10 bg-[#071726]/50 p-4 backdrop-blur-md sm:p-5",
-                    slotHighlightClass("subtitle")
-                  )}
-                >
-                  {isEditMode && (
-                    <span className="mb-1.5 inline-block rounded bg-[#38BDF8] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#071726]">
-                      副标题导语
-                    </span>
-                  )}
-                  <p className="text-sm leading-relaxed text-white/78 sm:text-base">
-                    {merged.heroSubtitle}
-                  </p>
-                </div>
-
-                {/* Primary CTA Slot */}
-                <div className="flex flex-wrap items-center gap-4 pt-1">
-                  <div
-                    onClick={(e) =>
-                      handleSelectSlot(e, "cta", "cta", "主行动按钮")
-                    }
-                    className={cn("p-1 -m-1", slotHighlightClass("cta"))}
-                  >
-                    {renderHeroCta()}
-                  </div>
-
+              <nav
+                aria-label="章节导航"
+                className="hidden items-center gap-9 text-xs tracking-[0.22em] text-[#F4F1EA]/65 sm:flex"
+              >
+                {merged.enabledSections.philosophy !== false && (
                   <button
                     type="button"
                     onMouseEnter={() => tactileSound.playHover()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      scrollToSection("chapters");
-                    }}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#071726]/50 px-5 py-3.5 text-xs tracking-[0.16em] text-white/80 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white"
+                    onClick={() => scrollToSection("philosophy")}
+                    className="transition-colors duration-300 hover:text-[#F4F1EA]"
                   >
-                    <span>进入三维轨道</span>
-                    <ArrowDown className="h-3.5 w-3.5" />
+                    理念
                   </button>
-                </div>
-              </div>
+                )}
+                {merged.enabledSections.works !== false && (
+                  <button
+                    type="button"
+                    onMouseEnter={() => tactileSound.playHover()}
+                    onClick={() => scrollToSection("works")}
+                    className="transition-colors duration-300 hover:text-[#F4F1EA]"
+                  >
+                    作品
+                  </button>
+                )}
+                {merged.enabledSections.cta !== false && (
+                  <button
+                    type="button"
+                    onMouseEnter={() => tactileSound.playHover()}
+                    onClick={() => scrollToSection("cta")}
+                    className="transition-colors duration-300 hover:text-[#F4F1EA]"
+                  >
+                    合作
+                  </button>
+                )}
+              </nav>
+            </header>
 
-              {/* Right floating orbital coordinate card */}
-              <div className="flex lg:col-span-5 lg:justify-end">
-                <div className="w-full max-w-xs rounded-2xl border border-white/12 bg-[#071726]/55 p-5 backdrop-blur-md">
-                  <div className="flex items-center justify-between text-[10px] font-mono tracking-[0.2em] text-white/50">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Compass
-                        className="h-3.5 w-3.5"
-                        style={{ color: merged.accentColor }}
-                      />
-                      LIVE TELEMETRY
-                    </span>
-                    <span>60 FPS</span>
-                  </div>
-                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
-                    <div>
-                      <div className="font-mono text-[10px] text-white/40">
-                        FOCAL DEPTH
-                      </div>
-                      <div
-                        className="mt-1 font-mono text-lg font-medium"
-                        style={{ color: merged.accentColor }}
-                      >
-                        {depthMeters}m
-                      </div>
-                    </div>
-                    <div>
-                      <div className="font-mono text-[10px] text-white/40">
-                        CAM ORBIT
-                      </div>
-                      <div className="mt-1 font-mono text-lg font-medium text-[#F8F5EE]">
-                        {orbitDegrees}°
-                      </div>
-                    </div>
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-white/55">
-                    向下滚动页面，镜头将沿空间轨道平滑环绕并深入中央黄金雕塑。
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* CHAPTER 2: 3D ORBIT NARRATIVE CHAPTERS (STAGGERED FLOATING GLASS HUD) */}
-        {merged.enabledSections.chapters !== false && (
-          <section
-            data-spatial-section="chapters"
-            className="py-16 sm:py-24 lg:py-32"
-          >
-            <div className="mb-12 flex flex-col gap-3 sm:mb-16">
-              <span
-                className="font-mono text-[11px] tracking-[0.26em]"
+            {/* Serene Left-Aligned Editorial Hero Composition */}
+            <div className="my-auto max-w-3xl py-20 sm:py-28">
+              <p
+                className="mb-7 font-mono text-[11px] uppercase tracking-[0.32em]"
                 style={{ color: merged.accentColor }}
               >
-                02 / ORBITAL NARRATIVE · 三维轨道叙事
-              </span>
-              <h2 className="font-serif text-3xl font-light tracking-wide text-[#F8F5EE] sm:text-4xl">
-                空间随视线展开，而非翻页切换
-              </h2>
+                01 · SPATIAL EDITORIAL FLAGSHIP
+              </p>
+
+              <EditableSlot
+                id="hero-headline"
+                kind="headline"
+                label="主标题"
+                inlineTextField="heroTitle"
+                className="block"
+              >
+                <HeadlinePluginRenderer
+                  pluginId={headlinePlugin}
+                  text={merged.heroTitle}
+                  accentColor={merged.accentColor}
+                  motionSpeed={merged.motionSpeed}
+                  params={pluginParams[headlinePlugin]}
+                  className="font-serif text-4xl font-light leading-[1.18] tracking-[0.04em] text-[#F4F1EA] sm:text-6xl lg:text-[4.4rem]"
+                  fallback={
+                    <CjkSplitText
+                      text={merged.heroTitle}
+                      mode="mask-lines"
+                      as="h1"
+                      duration={Math.max(
+                        0.5,
+                        0.95 / Math.max(0.4, merged.motionSpeed)
+                      )}
+                      stagger={0.07}
+                      className="font-serif text-4xl font-light leading-[1.18] tracking-[0.04em] text-[#F4F1EA] sm:text-6xl lg:text-[4.4rem]"
+                    />
+                  }
+                />
+              </EditableSlot>
+
+              <EditableSlot
+                id="hero-subtitle"
+                kind="subtitle"
+                label="副标题"
+                inlineTextField="heroSubtitle"
+                className="mt-8 block max-w-xl"
+              >
+                <p className="text-base font-light leading-[1.9] tracking-[0.03em] text-[#F4F1EA]/72 sm:text-lg">
+                  {merged.heroSubtitle}
+                </p>
+              </EditableSlot>
+
+              <div className="mt-12">
+                <EditableSlot
+                  id="hero-cta"
+                  kind="cta"
+                  label="主行动按钮"
+                  inlineTextField="ctaText"
+                  className="inline-block"
+                >
+                  <ButtonPluginRenderer
+                    pluginId={buttonPlugin}
+                    label={merged.ctaText}
+                    accentColor={merged.accentColor}
+                    onClick={() => scrollToSection("cta")}
+                    params={pluginParams[buttonPlugin]}
+                    fallback={
+                      <button
+                        type="button"
+                        onMouseEnter={() => tactileSound.playHover()}
+                        onClick={() => scrollToSection("cta")}
+                        className="group inline-flex items-center gap-3 rounded-full border border-white/25 bg-[#F4F1EA] px-7 py-3.5 text-sm font-medium tracking-[0.14em] text-[#0A0B0E] transition-all duration-300 hover:bg-white"
+                      >
+                        <span>{merged.ctaText}</span>
+                        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </button>
+                    }
+                  />
+                </EditableSlot>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-12 sm:gap-20 lg:gap-28">
-              {SPATIAL_CHAPTERS.map((chapter) => {
-                const isSelected = activeChapterId === chapter.id;
-                return (
-                  <div
-                    key={chapter.id}
-                    className={cn(
-                      "spatial-hud-reveal flex w-full",
-                      chapter.align === "right"
-                        ? "justify-end"
-                        : "justify-start"
-                    )}
+            {/* Quiet Scroll Cue */}
+            <div className="flex items-center justify-between text-[11px] tracking-[0.26em] text-[#F4F1EA]/45">
+              <span>向下滑动 · 感受空间景深</span>
+              <span className="hidden font-mono sm:inline">
+                SHANGHAI · ZÜRICH · KYOTO
+              </span>
+            </div>
+          </section>
+        )}
+
+        {/* --------------------------------------------------------------- */}
+        {/* CHAPTER 2: PHILOSOPHY (SCROLL-SCRUB ILLUMINATED STATEMENT)      */}
+        {/* --------------------------------------------------------------- */}
+        {merged.enabledSections.philosophy !== false && (
+          <section
+            data-spatial-section="philosophy"
+            className="relative px-10 py-32 sm:px-20 sm:py-44 lg:px-32"
+          >
+            <div className="mx-auto max-w-4xl text-center">
+              <p
+                className="mb-10 font-mono text-[11px] uppercase tracking-[0.32em]"
+                style={{ color: merged.accentColor }}
+              >
+                {SPATIAL_PHILOSOPHY.eyebrow}
+              </p>
+
+              <CjkSplitText
+                text={SPATIAL_PHILOSOPHY.statement}
+                mode="scroll-scrub"
+                as="h2"
+                scrubHighlightColor="#F4F1EA"
+                scrollStart="top 82%"
+                scrollEnd="center 46%"
+                className="font-serif text-2xl font-light leading-[1.65] tracking-[0.04em] text-[#F4F1EA]/90 sm:text-4xl lg:text-[2.65rem]"
+              />
+            </div>
+
+            {/* Three Quiet Architectural Pillars */}
+            <div className="mx-auto mt-24 grid max-w-5xl grid-cols-1 gap-12 sm:mt-32 md:grid-cols-3 md:gap-10">
+              {SPATIAL_PHILOSOPHY.pillars.map((pillar) => (
+                <div
+                  key={pillar.index}
+                  className="border-t border-white/12 pt-6"
+                >
+                  <span
+                    className="font-mono text-[11px] tracking-[0.24em]"
+                    style={{ color: merged.accentColor }}
                   >
-                    <article
-                      onMouseEnter={() => tactileSound.playHover()}
-                      onClick={(e) => {
-                        if (isEditMode) return;
-                        e.stopPropagation();
-                        tactileSound.playClick();
-                        setActiveChapterId(chapter.id);
-                      }}
-                      className={cn(
-                        "w-full max-w-lg rounded-3xl border p-6 backdrop-blur-md transition-all duration-300 sm:p-8",
-                        isSelected
-                          ? "border-white/25 bg-[#0A2036]/75 shadow-[0_24px_70px_-28px_rgba(0,0,0,0.85)]"
-                          : "border-white/12 bg-[#071726]/55 hover:border-white/22 hover:bg-[#0A2036]/65"
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="font-mono text-xs font-semibold tracking-[0.2em]"
-                            style={{ color: merged.accentColor }}
-                          >
-                            CH.{chapter.index}
-                          </span>
-                          <span className="font-mono text-[10px] tracking-[0.18em] text-white/50">
-                            {chapter.depthLabel} · {chapter.orbitLabel}
-                          </span>
-                        </div>
-                        <span className="font-mono text-[10px] tracking-[0.14em] text-white/40">
-                          {chapter.coordinate}
-                        </span>
-                      </div>
+                    {pillar.index}
+                  </span>
+                  <h3 className="mt-4 font-serif text-lg font-light tracking-[0.06em] text-[#F4F1EA]">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-3 text-sm font-light leading-[1.85] text-[#F4F1EA]/62">
+                    {pillar.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
-                      <h3 className="mt-5 font-serif text-2xl font-light text-[#F8F5EE] sm:text-[1.7rem]">
-                        {chapter.titleZh}
-                      </h3>
-                      <p className="mt-1 font-mono text-[11px] tracking-[0.18em] text-white/45">
-                        {chapter.titleEn}
-                      </p>
-                      <p className="mt-4 text-sm leading-relaxed text-white/75">
-                        {chapter.summary}
-                      </p>
+        {/* --------------------------------------------------------------- */}
+        {/* CHAPTER 3: WORKS (3 SPACIOUS EDITORIAL CASE FRAMES)             */}
+        {/* --------------------------------------------------------------- */}
+        {merged.enabledSections.works !== false && (
+          <section
+            data-spatial-section="works"
+            className="relative px-10 py-24 sm:px-20 sm:py-36 lg:px-32"
+          >
+            <div className="mx-auto max-w-6xl">
+              <div className="mb-14 flex flex-col justify-between gap-4 sm:mb-20 sm:flex-row sm:items-end">
+                <div>
+                  <p
+                    className="font-mono text-[11px] uppercase tracking-[0.32em]"
+                    style={{ color: merged.accentColor }}
+                  >
+                    03 · SELECTED WORKS
+                  </p>
+                  <h2 className="mt-4 font-serif text-3xl font-light tracking-[0.04em] text-[#F4F1EA] sm:text-4xl">
+                    精选空间与数字旗舰
+                  </h2>
+                </div>
+                <p className="max-w-sm text-sm font-light leading-relaxed text-[#F4F1EA]/58">
+                  每一件作品均在光影、材质与留白的平衡中完成，拒绝浮夸堆砌。
+                </p>
+              </div>
 
-                      <div className="mt-6 grid grid-cols-2 gap-3">
-                        {chapter.specs.map((spec) => (
-                          <div
-                            key={spec.label}
-                            className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
-                          >
-                            <div className="text-[10px] tracking-[0.14em] text-white/45">
-                              {spec.label}
-                            </div>
-                            <div className="mt-1 text-xs font-medium text-[#F8F5EE]">
-                              {spec.value}
+              <EditableSlot
+                id="works-gallery"
+                kind="gallery"
+                label="作品画廊"
+                className="block"
+              >
+                <GalleryPluginRenderer
+                  pluginId={galleryPlugin}
+                  accentColor={merged.accentColor}
+                  params={pluginParams[galleryPlugin]}
+                  fallback={
+                    <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8 lg:gap-10">
+                      {SPATIAL_WORKS.map((work) => (
+                        <article
+                          key={work.id}
+                          onMouseEnter={() => tactileSound.playHover()}
+                          onClick={() => {
+                            if (isEditMode) return;
+                            tactileSound.playClick();
+                            setSelectedWork(work);
+                          }}
+                          className={cn(
+                            "group flex flex-col",
+                            !isEditMode && "cursor-pointer"
+                          )}
+                        >
+                          <div className="relative aspect-[4/5] w-full overflow-hidden border border-white/10 bg-[#111318]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={work.image}
+                              alt={work.title}
+                              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A0B0E]/65 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-45" />
+                            <div className="absolute left-4 top-4 font-mono text-[10px] tracking-[0.26em] text-[#F4F1EA]/75">
+                              {work.index} · {work.category}
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    </article>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
 
-        {/* CHAPTER 3: DIGITAL SCULPTURE SHOWCASE / LIVE GALLERY PLUGIN SLOT */}
-        {merged.enabledSections.showcase !== false && (
-          <section
-            data-spatial-section="showcase"
-            className="py-16 sm:py-24 lg:py-28"
-          >
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <span
-                  className="font-mono text-[11px] tracking-[0.26em]"
-                  style={{ color: merged.accentColor }}
-                >
-                  03 / SPATIAL GALLERY · 数字雕塑展厅
-                </span>
-                <h2 className="mt-2 font-serif text-3xl font-light tracking-wide text-[#F8F5EE] sm:text-4xl">
-                  建筑光场与材质图谱
-                </h2>
-              </div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#071726]/60 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.18em] text-white/65 backdrop-blur-md">
-                <Layers
-                  className="h-3.5 w-3.5"
-                  style={{ color: merged.accentColor }}
+                          <div className="mt-5 flex items-baseline justify-between gap-4 border-b border-white/10 pb-4">
+                            <h3 className="font-serif text-lg font-light tracking-[0.03em] text-[#F4F1EA] transition-colors duration-300 group-hover:text-white">
+                              {work.title}
+                            </h3>
+                            <span className="shrink-0 font-mono text-[11px] tracking-[0.16em] text-[#F4F1EA]/48">
+                              {work.location} · {work.year}
+                            </span>
+                          </div>
+
+                          <p className="mt-3 text-sm font-light leading-[1.8] text-[#F4F1EA]/58">
+                            {work.description}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                  }
                 />
-                <span>
-                  GALLERY:{" "}
-                  {galleryPlugin === "default"
-                    ? "ARCHITECTURAL PLATES"
-                    : galleryPlugin.toUpperCase()}
-                </span>
-              </div>
-            </div>
-
-            {/* Editable Gallery Plugin Slot */}
-            <div
-              onClick={(e) =>
-                handleSelectSlot(e, "gallery", "gallery", "雕塑展厅插件槽")
-              }
-              className={cn(
-                "rounded-3xl border border-white/12 bg-[#071726]/50 p-4 backdrop-blur-md sm:p-6",
-                slotHighlightClass("gallery")
-              )}
-            >
-              {isEditMode && (
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="inline-block rounded bg-[#38BDF8] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#071726]">
-                    展厅插件槽 · {galleryPlugin}
-                  </span>
-                  <span className="font-mono text-[10px] text-[#38BDF8]">
-                    点击切换画廊动效插件
-                  </span>
-                </div>
-              )}
-              {renderShowcaseGallery()}
+              </EditableSlot>
             </div>
           </section>
         )}
 
-        {/* CHAPTER 4: PRIVATE SALON RESERVATION & ARCHITECTURAL FOOTER */}
+        {/* --------------------------------------------------------------- */}
+        {/* CHAPTER 4: CTA & MINIMALIST FOOTER                              */}
+        {/* --------------------------------------------------------------- */}
         {merged.enabledSections.cta !== false && (
           <section
             data-spatial-section="cta"
-            className="pb-16 pt-16 sm:pb-24 sm:pt-24"
+            className="relative px-10 pb-12 pt-28 sm:px-20 sm:pt-40 lg:px-32"
           >
-            <div className="spatial-hud-reveal rounded-3xl border border-white/15 bg-[#071726]/68 p-6 backdrop-blur-md sm:p-10 lg:p-12">
-              <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-5">
+            <div className="mx-auto max-w-4xl border-t border-white/12 pt-20 text-center sm:pt-24">
+              <p
+                className="font-mono text-[11px] uppercase tracking-[0.32em]"
+                style={{ color: merged.accentColor }}
+              >
+                04 · INQUIRIES
+              </p>
+
+              <h2 className="mt-6 font-serif text-3xl font-light leading-[1.3] tracking-[0.05em] text-[#F4F1EA] sm:text-5xl">
+                让品牌在静谧中拥有力量
+              </h2>
+
+              <p className="mx-auto mt-6 max-w-lg text-sm font-light leading-[1.9] text-[#F4F1EA]/64 sm:text-base">
+                我们每季度仅承接少量先锋品牌与空间策展数字委托，确保每一帧光影都经得起时间凝视。
+              </p>
+
+              <div className="mt-12 flex flex-col items-center justify-center gap-4">
+                {inquirySent ? (
+                  <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.06] px-6 py-3 text-sm tracking-[0.12em] text-[#F4F1EA]">
+                    <Check
+                      className="h-4 w-4"
+                      style={{ color: merged.accentColor }}
+                    />
+                    <span>已收到合作意向，我们将在 24 小时内与您联络</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onMouseEnter={() => tactileSound.playHover()}
+                    onClick={() => {
+                      if (isEditMode) return;
+                      tactileSound.playChime();
+                      setInquirySent(true);
+                    }}
+                    className="group inline-flex items-center gap-3 rounded-full px-8 py-4 text-sm font-medium tracking-[0.16em] text-[#0A0B0E] transition-all duration-300 hover:opacity-92"
+                    style={{ backgroundColor: merged.accentColor }}
+                  >
+                    <span>{merged.ctaText}</span>
+                    <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </button>
+                )}
+
+                <span className="font-mono text-[11px] tracking-[0.22em] text-[#F4F1EA]/42">
+                  studio@jingyu-spatial.cn
+                </span>
+              </div>
+            </div>
+
+            {/* Minimalist Footer */}
+            <footer className="mx-auto mt-28 flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs tracking-[0.18em] text-[#F4F1EA]/45 sm:mt-36 sm:flex-row">
+              <span className="font-serif text-[#F4F1EA]/75">
+                {merged.brandName}
+              </span>
+              <span>© 2026 {merged.brandName} · 保留所有权利</span>
+              <button
+                type="button"
+                onMouseEnter={() => tactileSound.playHover()}
+                onClick={scrollToTop}
+                className="inline-flex items-center gap-1.5 transition-colors duration-300 hover:text-[#F4F1EA]"
+              >
+                <span>返回顶部</span>
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+            </footer>
+          </section>
+        )}
+      </div>
+
+      {/* Minimalist Work Detail Lightbox (Preview Mode Only) */}
+      <AnimatePresence>
+        {selectedWork && !isEditMode && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setSelectedWork(null)}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0A0B0E]/86 p-6 backdrop-blur-md"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-3xl overflow-hidden border border-white/12 bg-[#0F1116]"
+            >
+              <button
+                type="button"
+                aria-label="关闭作品详情"
+                onClick={() => setSelectedWork(null)}
+                className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#0A0B0E]/75 text-[#F4F1EA]/80 transition-colors hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <div className="aspect-[16/10] w-full overflow-hidden bg-[#0A0B0E]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selectedWork.image}
+                  alt={selectedWork.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+
+              <div className="p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
                     className="font-mono text-[11px] tracking-[0.26em]"
                     style={{ color: merged.accentColor }}
                   >
-                    04 / PRIVATE VIEWING · 私人空间品鉴
+                    {selectedWork.index} · {selectedWork.subtitle}
                   </span>
-                  <h2 className="mt-3 font-serif text-3xl font-light leading-snug text-[#F8F5EE] sm:text-4xl">
-                    步入真实光场
-                    <br />
-                    预约专属建筑策展导览
-                  </h2>
-                  <p className="mt-4 text-sm leading-relaxed text-white/70">
-                    选择您所在城市的境域光场展厅。每次品鉴仅接待一组宾客，由空间建筑师全程演示实时三维光影装置与定制方案。
-                  </p>
+                  <span className="font-mono text-[11px] tracking-[0.18em] text-[#F4F1EA]/48">
+                    {selectedWork.location} · {selectedWork.year}
+                  </span>
                 </div>
-
-                <div className="flex flex-col gap-3 lg:col-span-7">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {SPATIAL_SALONS.map((salon) => {
-                      const isSelected = salon.id === activeSalonId;
-                      return (
-                        <button
-                          key={salon.id}
-                          type="button"
-                          onMouseEnter={() => tactileSound.playHover()}
-                          onClick={(e) => {
-                            if (isEditMode) return;
-                            e.stopPropagation();
-                            tactileSound.playClick();
-                            setActiveSalonId(salon.id);
-                            setBookedSalonId(null);
-                          }}
-                          className={cn(
-                            "flex flex-col justify-between rounded-2xl border p-4 text-left transition-all",
-                            isSelected
-                              ? "border-white/30 bg-white/[0.08]"
-                              : "border-white/10 bg-white/[0.02] hover:border-white/20"
-                          )}
-                        >
-                          <div>
-                            <div
-                              className="font-mono text-[10px] tracking-[0.16em]"
-                              style={{
-                                color: isSelected
-                                  ? merged.accentColor
-                                  : "rgba(255,255,255,0.45)",
-                              }}
-                            >
-                              {salon.cityEn}
-                            </div>
-                            <div className="mt-1.5 text-sm font-medium text-[#F8F5EE]">
-                              {salon.cityZh}
-                            </div>
-                            <div className="mt-1 text-xs text-white/55">
-                              {salon.venue}
-                            </div>
-                          </div>
-                          <div className="mt-3 border-t border-white/10 pt-2 font-mono text-[10px] text-white/45">
-                            本周余席 {salon.slotsLeft}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Confirmation bar */}
-                  <div className="mt-2 flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:px-5">
-                    <div className="min-w-0">
-                      <div className="font-mono text-[10px] tracking-[0.18em] text-white/45">
-                        {activeSalon.coordinate} · {activeSalon.schedule}
-                      </div>
-                      <div className="mt-1 truncate text-sm text-[#F8F5EE]">
-                        {activeSalon.cityZh} — {activeSalon.venue}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onMouseEnter={() => tactileSound.playHover()}
-                      onClick={(e) => {
-                        if (isEditMode) return;
-                        e.stopPropagation();
-                        tactileSound.playChime();
-                        setBookedSalonId(activeSalon.id);
-                      }}
-                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-6 py-3 text-xs font-semibold tracking-[0.14em] text-[#071726] transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                      style={{ backgroundColor: merged.accentColor }}
-                    >
-                      {bookedSalonId === activeSalon.id ? (
-                        <>
-                          <Check className="h-4 w-4" />
-                          <span>已登记品鉴邀请</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>{merged.ctaText}</span>
-                          <ArrowUpRight className="h-4 w-4" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                <h3 className="mt-3 font-serif text-2xl font-light tracking-[0.04em] text-[#F4F1EA]">
+                  {selectedWork.title}
+                </h3>
+                <p className="mt-3 text-sm font-light leading-[1.85] text-[#F4F1EA]/68">
+                  {selectedWork.description}
+                </p>
               </div>
-
-              {/* Minimal Architectural Footer */}
-              <footer className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
-                <div className="flex flex-wrap items-center gap-3 text-xs text-white/50">
-                  <span className="font-serif tracking-[0.16em] text-white/80">
-                    {merged.brandName}
-                  </span>
-                  <span className="text-white/20">·</span>
-                  <span className="font-mono text-[10px] tracking-[0.18em]">
-                    DEPTH {depthMeters}m · ORBIT {orbitDegrees}°
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    if (isEditMode) return;
-                    e.stopPropagation();
-                    tactileSound.playClick();
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.18em] text-white/60 transition-colors hover:text-white"
-                >
-                  <span>返回轨道起点</span>
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-              </footer>
-            </div>
-          </section>
+            </motion.div>
+          </motion.div>
         )}
-      </main>
+      </AnimatePresence>
     </div>
   );
 }

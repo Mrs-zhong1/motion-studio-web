@@ -3,54 +3,54 @@ import type { TemplateConfig, TemplateSectionSpec } from "@/lib/motion";
 export const PITCH_SECTIONS: TemplateSectionSpec[] = [
   {
     id: "hero",
-    label: "融资封面 Hero",
-    description: "Series B 互动路演首屏、核心增长指标条与投资者行动入口",
+    label: "企划封面 Hero",
+    description: "董事会级年度企划首屏、核心财务指标条与交流预约入口",
     defaultEnabled: true,
   },
   {
-    id: "globe",
-    label: "全球节点叙事",
-    description: "滚动驱动 4 阶融资里程碑与 3D 全球算力枢纽联动舞台",
+    id: "thesis",
+    label: "核心增长论点",
+    description: "双栏滚动叙事：4 项核心商业论点联动多曲线增长图表",
     defaultEnabled: true,
   },
   {
-    id: "metrics",
-    label: "ARR / ROI 测算器",
-    description: "实时拖拽增长与留存参数，动态推演 8 季度营收柱状图与盈亏平衡点",
+    id: "model",
+    label: "增长与盈亏测算",
+    description: "3 组情景预设与实时参数滑块，动态推演 8 季度 ARR 与盈亏平衡点",
     defaultEnabled: true,
   },
   {
     id: "roadmap",
     label: "资金规划与路线图",
-    description: "本轮 $60M 资金分配比例与 18 个月关键产品交付里程碑",
+    description: "资金配置结构与 18 个月关键业务交付里程碑表",
     defaultEnabled: true,
   },
   {
     id: "cta",
-    label: "数据室与路演预约",
-    description: "机构投资者数据室权限申请、创始人路演预约与机密页脚",
+    label: "预约深度交流",
+    description: "投资委员会及战略伙伴深度沟通入口与机密页脚",
     defaultEnabled: true,
   },
 ];
 
 export const DEFAULT_PITCH_CONFIG: TemplateConfig = {
-  brandName: "星图智算 · ORBITA",
-  heroTitle: "全球 AI 算力调度网络\n2026 Series B 互动融资 BP",
+  brandName: "星图资本 · 年度企划",
+  heroTitle: "用清晰的增长叙事，赢得关键决策",
   heroSubtitle:
-    "以跨洲低延迟光网与异构推理内核，为出海 AI 企业构筑零门槛全球算力底座。滑动浏览核心增长叙事，或直接拖拽 3D 全球枢纽与实时 ARR 测算器。",
-  accentColor: "#38BDF8",
+    "摒弃冗长静态文档。通过交互式核心指标与实时测算模型，在一页之内讲清商业逻辑。",
+  accentColor: "#2563EB",
   motionSpeed: 1,
   enableWebGL: true,
   enabledSections: {
     hero: true,
-    globe: true,
-    metrics: true,
+    thesis: true,
+    model: true,
     roadmap: true,
     cta: true,
   },
-  ctaText: "获取完整数据室",
+  ctaText: "预约深度交流",
   plugins: {
-    stagePlugin: "interactive-globe-3d",
+    stagePlugin: "default",
     headlinePlugin: "default",
     buttonPlugin: "default",
     galleryPlugin: "default",
@@ -59,6 +59,38 @@ export const DEFAULT_PITCH_CONFIG: TemplateConfig = {
     pluginParams: {},
   },
 };
+
+export interface HeroMetricItem {
+  id: string;
+  value: string;
+  label: string;
+  footnote: string;
+  delta: string;
+}
+
+export const HERO_METRICS: HeroMetricItem[] = [
+  {
+    id: "arr",
+    value: "¥4,280 万",
+    label: "年度经常性收入",
+    footnote: "同比 +184% · 连续 6 季加速增长",
+    delta: "+184% YoY",
+  },
+  {
+    id: "ndr",
+    value: "146%",
+    label: "净收入留存",
+    footnote: "头部企业客户持续增购驱动负流失",
+    delta: "+14 pts",
+  },
+  {
+    id: "ltv-cac",
+    value: "6.8x",
+    label: "LTV/CAC",
+    footnote: "获客成本回收周期缩短至 9.2 个月",
+    delta: "9.2 月回本",
+  },
+];
 
 export interface PitchMilestone {
   index: string;
@@ -69,73 +101,96 @@ export interface PitchMilestone {
   metricValue: string;
   secondaryLabel: string;
   secondaryValue: string;
-  hubFocus: string;
-  latencyReadout: string;
-  throughputReadout: string;
-  arcTint: string;
+  /** Index into THESIS_CHART_SERIES (0..7) highlighted when this chapter is active */
+  focusQuarterIndex: number;
+  /** Range of quarters [start, end] emphasized on the chart */
+  highlightSpan: [number, number];
+  chartAnnotation: string;
+  chartSubnote: string;
 }
 
 export const PITCH_MILESTONES: PitchMilestone[] = [
   {
     index: "01",
-    tag: "MARKET INFLECTION",
-    title: "01 行业拐点 · AI 算力出海",
+    tag: "MARKET SHIFT",
+    title: "企业级经营决策的实时化重构",
     summary:
-      "全球多模态实时推理请求在 18 个月内暴涨 11.4 倍。中国头部 AI 应用与模型厂商出海正面临跨洲延迟波动、合规节点碎片化、以及异构 GPU 集群平均 42% 闲置率三大结构性瓶颈。",
-    metricLabel: "多模态推理增速",
-    metricValue: "11.4x",
-    secondaryLabel: "闲置算力回收",
-    secondaryValue: "+58%",
-    hubFocus: "上海 ⇄ 硅谷 · 跨洋主干道",
-    latencyReadout: "21.6 ms",
-    throughputReadout: "1.84M req/s",
-    arcTint: "#38BDF8",
+      "中大型企业正从按月汇编的静态报表转向按日乃至实时联动的经营驾驶舱。过去 18 个月，核心行业客户在数据中台与智能预测软件上的预算占比提升至 31%，替代周期明显提速。",
+    metricLabel: "行业渗透增速",
+    metricValue: "3.4x",
+    secondaryLabel: "标杆客户签约周期",
+    secondaryValue: "38 天",
+    focusQuarterIndex: 1,
+    highlightSpan: [0, 2],
+    chartAnnotation: "25Q2 · 产品市场契合拐点",
+    chartSubnote: "首批 42 家头部企业完成核心产线部署",
   },
   {
     index: "02",
-    tag: "GLOBAL INFRASTRUCTURE",
-    title: "02 全球节点 · 6 大核心枢纽",
+    tag: "PRODUCT MOAT",
+    title: "标准化内核叠加高毛利交付",
     summary:
-      "星图自研 Orbita Mesh 异构调度引擎已完成上海、北京、深圳、东京、硅谷、伦敦 6 大核心算力枢纽互联，实现毫秒级动态路由、本地数据合规驻留与 99.99% 企业级 SLA 保障。",
-    metricLabel: "全球核心枢纽",
-    metricValue: "6 Hubs",
-    secondaryLabel: "跨洲中位延迟",
-    secondaryValue: "18.4 ms",
-    hubFocus: "全网 6 枢纽 · 智能光网路由",
-    latencyReadout: "18.4 ms",
-    throughputReadout: "3.42M req/s",
-    arcTint: "#818CF8",
+      "通过自研指标语义层与零代码测算引擎，单个企业客户上线周期由传统 14 周压缩至 12 天，软件订阅毛利率稳定在 82.4%，形成显著优于定制外包的规模经济效应。",
+    metricLabel: "订阅毛利率",
+    metricValue: "82.4%",
+    secondaryLabel: "平均上线周期",
+    secondaryValue: "12 天",
+    focusQuarterIndex: 3,
+    highlightSpan: [2, 4],
+    chartAnnotation: "25Q4 · 标准化交付成熟",
+    chartSubnote: "单客实施成本下降 64%，毛利率站稳 82%+",
   },
   {
     index: "03",
-    tag: "GROWTH FLYWHEEL",
-    title: "03 增长飞轮 · 340% YoY",
+    tag: "COMPOUNDING GROWTH",
+    title: "存量增购驱动 146% 净收入留存",
     summary:
-      "过去 6 个季度公司 ARR 从 $9.7M 跃升至 $42.8M，同比增长 340%。前 50 大出海 AI 企业客户净美元留存率 (NDR) 连续 4 季度稳定在 146% 以上，LTV / CAC 达到 6.8x。",
+      "客户首年通常从单一财务或供应链部门切入，次年向集团全域与多子公司扩展。近 4 个季度存量客户增购贡献了 48% 的新增 ARR，推动整体 ARR 突破 ¥4,280 万。",
     metricLabel: "年度经常性收入",
-    metricValue: "$42.8M",
-    secondaryLabel: "净美元留存 NDR",
+    metricValue: "¥4,280 万",
+    secondaryLabel: "净收入留存 NDR",
     secondaryValue: "146%",
-    hubFocus: "东京 · 硅谷 · 伦敦 商业化高增",
-    latencyReadout: "16.9 ms",
-    throughputReadout: "4.90M req/s",
-    arcTint: "#34D399",
+    focusQuarterIndex: 5,
+    highlightSpan: [4, 6],
+    chartAnnotation: "26Q2 · ARR 跨越 ¥4,280 万",
+    chartSubnote: "存量增购占比达 48%，LTV/CAC 达 6.8x",
   },
   {
     index: "04",
-    tag: "SERIES B ALLOCATION",
-    title: "04 本轮融资 · 资金规划",
+    tag: "PATH TO PROFITABILITY",
+    title: "清晰的规模化盈利与现金流拐点",
     summary:
-      "本轮拟募集 $60M Series B，其中 45% 投入下一代低延迟推理调度内核与国产/海外异构芯片适配，35% 用于扩建欧亚美 6 个新边缘节点，20% 加速全球大客户交付与生态合作。",
-    metricLabel: "本轮目标融资",
-    metricValue: "$60M",
-    secondaryLabel: "目标盈亏平衡",
-    secondaryValue: "Q3 2027",
-    hubFocus: "全球 12 节点扩张计划",
-    latencyReadout: "14.2 ms",
-    throughputReadout: "8.20M req/s",
-    arcTint: "#F59E0B",
+      "随着销售人效提升与研发投入边际摊薄，预计在 2027 年第 2 季度实现单季经营现金流转正，全年 ARR 冲刺 ¥1.12 亿，具备独立造血与长期复利能力。",
+    metricLabel: "预计盈亏平衡",
+    metricValue: "2027 Q2",
+    secondaryLabel: "27 年目标 ARR",
+    secondaryValue: "¥1.12 亿",
+    focusQuarterIndex: 7,
+    highlightSpan: [6, 7],
+    chartAnnotation: "27Q2 · 经营现金流转正",
+    chartSubnote: "规模效应全面释放，净利率进入正向通道",
   },
+];
+
+export interface ThesisChartPoint {
+  quarter: string;
+  /** Total ARR in 万元 */
+  totalArr: number;
+  /** Expansion ARR from existing cohort in 万元 */
+  expansionArr: number;
+  /** Gross profit annualized run-rate in 万元 */
+  grossProfit: number;
+}
+
+export const THESIS_CHART_SERIES: ThesisChartPoint[] = [
+  { quarter: "25Q1", totalArr: 960, expansionArr: 210, grossProfit: 710 },
+  { quarter: "25Q2", totalArr: 1420, expansionArr: 360, grossProfit: 1100 },
+  { quarter: "25Q3", totalArr: 2040, expansionArr: 610, grossProfit: 1620 },
+  { quarter: "25Q4", totalArr: 2860, expansionArr: 980, grossProfit: 2310 },
+  { quarter: "26Q1", totalArr: 3520, expansionArr: 1380, grossProfit: 2890 },
+  { quarter: "26Q2", totalArr: 4280, expansionArr: 1920, grossProfit: 3530 },
+  { quarter: "26Q4", totalArr: 7450, expansionArr: 3640, grossProfit: 6220 },
+  { quarter: "27Q2", totalArr: 11200, expansionArr: 5820, grossProfit: 9410 },
 ];
 
 export interface FundAllocationItem {
@@ -149,57 +204,57 @@ export interface FundAllocationItem {
 export const FUND_ALLOCATION: FundAllocationItem[] = [
   {
     id: "rnd",
-    label: "异构调度内核与芯片编译适配",
+    label: "核心产品研发与指标引擎升级",
     percent: 45,
-    amount: "$27.0M",
-    detail: "自研 KV-Cache 跨区预取引擎、FP8/FP4 量化推理栈及多云无感故障转移",
-  },
-  {
-    id: "infra",
-    label: "全球 12 枢纽边缘集群扩容",
-    percent: 35,
-    amount: "$21.0M",
-    detail: "新增法兰克福、新加坡、圣保罗、迪拜等 6 大合规边缘算力节点",
+    amount: "¥5,400 万",
+    detail: "下一代多维实时计算引擎、企业级权限合规底座与自动归因分析能力",
   },
   {
     id: "gtm",
-    label: "全球企业级 GTM 与生态伙伴",
+    label: "重点行业拓展与标杆客户交付",
+    percent: 35,
+    amount: "¥4,200 万",
+    detail: "深化高端制造、消费连锁与金融服务三大垂直行业的直销与解决方案团队",
+  },
+  {
+    id: "ecosystem",
+    label: "生态伙伴体系与客户成功中心",
     percent: 20,
-    amount: "$12.0M",
-    detail: "建立硅谷与伦敦解决方案架构团队，深化头部基座模型与云厂商联合交付",
+    amount: "¥2,400 万",
+    detail: "建设区域实施认证伙伴网络，持续巩固 140%+ 净收入留存优势",
   },
 ];
 
 export interface RoadmapItem {
   quarter: string;
   title: string;
-  detail: string;
+  deliverable: string;
   status: "done" | "active" | "planned";
 }
 
 export const ROADMAP_ITEMS: RoadmapItem[] = [
   {
-    quarter: "2026 Q3",
-    title: "6 大核心枢纽全网贯通",
-    detail: "完成上海、北京、深圳、东京、硅谷、伦敦骨干互联，ARR 突破 $35M。",
+    quarter: "2026 Q1",
+    title: "实时经营测算引擎 3.0 交付",
+    deliverable: "支持十亿级行数据亚秒级切片，标杆客户增购率提升至 48%",
     status: "done",
   },
   {
-    quarter: "2026 Q4",
-    title: "Orbita Mesh 3.0 推理调度内核发布",
-    detail: "跨洲推理尾延迟降低 38%，ARR 达 $42.8M，启动 $60M Series B 路演。",
+    quarter: "2026 Q2",
+    title: "ARR 突破 ¥4,280 万并启动年度企划",
+    deliverable: "签约中大型企业客户达 152 家，LTV/CAC 稳定在 6.8x",
     status: "active",
   },
   {
-    quarter: "2027 Q2",
-    title: "欧洲与中东合规节点上线",
-    detail: "新增法兰克福、新加坡、迪拜节点，支持金融与主权 AI 级数据隔离。",
+    quarter: "2026 Q4",
+    title: "华东与华南区域生态网络成形",
+    deliverable: "发展 24 家认证实施伙伴，年度经常性收入突破 ¥7,400 万",
     status: "planned",
   },
   {
-    quarter: "2027 Q4",
-    title: "规模化盈利与 $120M+ ARR 冲刺",
-    detail: "企业级大客户突破 450 家，实现季度经营现金流转正与 IPO 财务就绪。",
+    quarter: "2027 Q2",
+    title: "单季经营现金流转正与规模盈利",
+    deliverable: "ARR 迈过 ¥1.12 亿里程碑，订阅毛利率维持 84% 以上",
     status: "planned",
   },
 ];
@@ -222,5 +277,5 @@ export function hexToRgbString(hex: string): string {
     const b = parseInt(cleaned.slice(4, 6), 16);
     return `${r}, ${g}, ${b}`;
   }
-  return "56, 189, 248";
+  return "37, 99, 235";
 }

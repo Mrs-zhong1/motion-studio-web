@@ -16,12 +16,18 @@ import type {
 } from "@/lib/motion/types";
 import { tactileSound } from "@/lib/motion/TactileSoundEngine";
 import {
+  normalizeCustomMedia,
+  normalizeNodeTransform,
+  normalizeNodeTransforms,
   normalizePluginBindings,
   normalizeTemplateConfig,
+  type CustomMediaConfig,
+  type NodeTransform,
   type NormalizedTemplateConfig,
   type PendingLabPluginPayload,
   type SelectedSlotInfo,
   type WhiteboardMode,
+  type WhiteboardSnapshot,
   type WhiteboardToast,
 } from "./types";
 
@@ -30,9 +36,9 @@ export const DRAFT_STORAGE_KEY_PREFIX = "motion-studio-whiteboard-draft:";
 export const MAX_HISTORY_ENTRIES = 30;
 
 interface HistoryState {
-  past: NormalizedTemplateConfig[];
-  present: NormalizedTemplateConfig;
-  future: NormalizedTemplateConfig[];
+  past: WhiteboardSnapshot[];
+  present: WhiteboardSnapshot;
+  future: WhiteboardSnapshot[];
 }
 
 export interface WhiteboardContextValue {
@@ -50,6 +56,13 @@ export interface WhiteboardContextValue {
     pluginId: string,
     params: Record<string, unknown>
   ) => void;
+  nodeTransforms: Record<string, NodeTransform>;
+  getNodeTransform: (slotId: string) => NodeTransform;
+  updateNodeTransform: (slotId: string, patch: Partial<NodeTransform>) => void;
+  resetNodeTransform: (slotId: string) => void;
+  customMedia: CustomMediaConfig | null;
+  setCustomMedia: (media: CustomMediaConfig | null) => void;
+  updateCustomMedia: (patch: Partial<CustomMediaConfig>) => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -71,6 +84,16 @@ const WhiteboardContext = createContext<WhiteboardContextValue | null>(null);
 
 function getDraftStorageKey(templateId: TemplateId): string {
   return `${DRAFT_STORAGE_KEY_PREFIX}${templateId}`;
+}
+
+function createDefaultSnapshot(
+  config: NormalizedTemplateConfig
+): WhiteboardSnapshot {
+  return {
+    config,
+    nodeTransforms: {},
+    customMedia: null,
+  };
 }
 
 function isValidPendingPayload(value: unknown): value is PendingLabPluginPayload {
@@ -123,38 +146,68 @@ export function clearPendingLabPlugin(): void {
   }
 }
 
-function readDraftConfig(
+function readDraftSnapshot(
   templateId: TemplateId,
   fallback: NormalizedTemplateConfig
-): NormalizedTemplateConfig | null {
+): WhiteboardSnapshot | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(getDraftStorageKey(templateId));
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
-    return normalizeTemplateConfig(parsed as TemplateConfig, fallback);
+
+    const candidate = parsed as Record<string, unknown>;
+    if (candidate.config && typeof candidate.config === "object") {
+      return {
+        config: normalizeTemplateConfig(
+          candidate.config as TemplateConfig,
+          fallback
+        ),
+        nodeTransforms: normalizeNodeTransforms(
+          candidate.nodeTransforms as
+            | Record<string, Partial<NodeTransform>>
+            | undefined
+        ),
+        customMedia: normalizeCustomMedia(
+          candidate.customMedia as Partial<CustomMediaConfig> | null | undefined
+        ),
+      };
+    }
+
+    // Legacy draft format stored TemplateConfig directly.
+    return {
+      config: normalizeTemplateConfig(parsed as TemplateConfig, fallback),
+      nodeTransforms: {},
+      customMedia: null,
+    };
   } catch {
     return null;
   }
 }
 
-function writeDraftConfig(
+function writeDraftSnapshot(
   templateId: TemplateId,
-  config: NormalizedTemplateConfig
+  snapshot: WhiteboardSnapshot
 ): void {
   if (typeof window === "undefined") return;
+  const key = getDraftStorageKey(templateId);
   try {
-    window.localStorage.setItem(
-      getDraftStorageKey(templateId),
-      JSON.stringify(config)
-    );
+    window.localStorage.setItem(key, JSON.stringify(snapshot));
   } catch {
-    // Ignore quota or storage restriction errors.
+    // If embedded media dataUrl exceeds localStorage quota, persist config & transforms without media.
+    try {
+      window.localStorage.setItem(
+        key,
+        JSON.stringify({ ...snapshot, customMedia: null })
+      );
+    } catch {
+      // Ignore quota or storage restriction errors.
+    }
   }
 }
 
-function removeDraftConfig(templateId: TemplateId): void {
+function removeDraftSnapshot(templateId: TemplateId): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(getDraftStorageKey(templateId));
@@ -224,7 +277,7 @@ export function WhiteboardProvider({
   const [toast, setToast] = useState<WhiteboardToast | null>(null);
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
-    present: normalizedDefault,
+    present: createDefaultSnapshot(normalizedDefault),
     future: [],
   }));
 
@@ -260,13 +313,16 @@ export function WhiteboardProvider({
 
   // Hydrate per-template localStorage draft and consume any pending Motion Lab plugin handoff.
   useEffect(() => {
-    const draft = readDraftConfig(templateId, normalizedDefault);
-    let initialConfig = draft ?? normalizedDefault;
+    const draft = readDraftSnapshot(templateId, normalizedDefault);
+    let initialSnapshot = draft ?? createDefaultSnapshot(normalizedDefault);
 
     const pending = readPendingLabPlugin();
     if (pending) {
       clearPendingLabPlugin();
-      initialConfig = applyPendingPluginToConfig(initialConfig, pending);
+      initialSnapshot = {
+        ...initialSnapshot,
+        config: applyPendingPluginToConfig(initialSnapshot.config, pending),
+      };
       setModeState("edit");
       showToast(
         `已应用动效插件「${pending.pluginId}」到当前白板`,
@@ -280,7 +336,7 @@ export function WhiteboardProvider({
     setSelectedSlot(null);
     setHistory({
       past: [],
-      present: initialConfig,
+      present: initialSnapshot,
       future: [],
     });
     hydratedTemplateRef.current = templateId;
@@ -289,13 +345,13 @@ export function WhiteboardProvider({
   // Persist draft edits per templateId after initial hydration.
   useEffect(() => {
     if (hydratedTemplateRef.current !== templateId) return;
-    writeDraftConfig(templateId, history.present);
+    writeDraftSnapshot(templateId, history.present);
   }, [templateId, history.present]);
 
   // Keep tactile sound engine synced with current config.
   useEffect(() => {
-    tactileSound.setEnabled(history.present.plugins.soundEnabled);
-  }, [history.present.plugins.soundEnabled]);
+    tactileSound.setEnabled(history.present.config.plugins.soundEnabled);
+  }, [history.present.config.plugins.soundEnabled]);
 
   const setMode = useCallback((nextMode: WhiteboardMode) => {
     setModeState(nextMode);
@@ -323,8 +379,8 @@ export function WhiteboardProvider({
     }
   }, []);
 
-  const commitConfig = useCallback(
-    (updater: (current: NormalizedTemplateConfig) => NormalizedTemplateConfig) => {
+  const commitSnapshot = useCallback(
+    (updater: (current: WhiteboardSnapshot) => WhiteboardSnapshot) => {
       setHistory((prev) => {
         const nextPresent = updater(prev.present);
         const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
@@ -336,6 +392,16 @@ export function WhiteboardProvider({
       });
     },
     []
+  );
+
+  const commitConfig = useCallback(
+    (updater: (current: NormalizedTemplateConfig) => NormalizedTemplateConfig) => {
+      commitSnapshot((current) => ({
+        ...current,
+        config: updater(current.config),
+      }));
+    },
+    [commitSnapshot]
   );
 
   const updateConfig = useCallback(
@@ -393,6 +459,85 @@ export function WhiteboardProvider({
     [commitConfig]
   );
 
+  const getNodeTransform = useCallback(
+    (slotId: string): NodeTransform =>
+      normalizeNodeTransform(history.present.nodeTransforms[slotId]),
+    [history.present.nodeTransforms]
+  );
+
+  const updateNodeTransform = useCallback(
+    (slotId: string, patch: Partial<NodeTransform>) => {
+      if (!slotId) return;
+      commitSnapshot((current) => {
+        const existing = normalizeNodeTransform(current.nodeTransforms[slotId]);
+        const nextTransform = normalizeNodeTransform({
+          ...existing,
+          ...patch,
+        });
+        return {
+          ...current,
+          nodeTransforms: {
+            ...current.nodeTransforms,
+            [slotId]: nextTransform,
+          },
+        };
+      });
+    },
+    [commitSnapshot]
+  );
+
+  const resetNodeTransform = useCallback((slotId: string) => {
+    if (!slotId) return;
+    setHistory((prev) => {
+      if (!(slotId in prev.present.nodeTransforms)) return prev;
+      const nextTransforms = { ...prev.present.nodeTransforms };
+      delete nextTransforms[slotId];
+      const nextPresent: WhiteboardSnapshot = {
+        ...prev.present,
+        nodeTransforms: nextTransforms,
+      };
+      const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
+      return {
+        past: nextPast,
+        present: nextPresent,
+        future: [],
+      };
+    });
+  }, []);
+
+  const setCustomMedia = useCallback(
+    (media: CustomMediaConfig | null) => {
+      const normalized = normalizeCustomMedia(media);
+      commitSnapshot((current) => ({
+        ...current,
+        customMedia: normalized,
+      }));
+    },
+    [commitSnapshot]
+  );
+
+  const updateCustomMedia = useCallback(
+    (patch: Partial<CustomMediaConfig>) => {
+      setHistory((prev) => {
+        const base = prev.present.customMedia;
+        const candidate = base ? { ...base, ...patch } : patch;
+        const nextMedia = normalizeCustomMedia(candidate);
+        if (!nextMedia) return prev;
+        const nextPresent: WhiteboardSnapshot = {
+          ...prev.present,
+          customMedia: nextMedia,
+        };
+        const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
+        return {
+          past: nextPast,
+          present: nextPresent,
+          future: [],
+        };
+      });
+    },
+    []
+  );
+
   const undo = useCallback(() => {
     setHistory((prev) => {
       if (prev.past.length === 0) return prev;
@@ -426,12 +571,12 @@ export function WhiteboardProvider({
   }, []);
 
   const resetToDefault = useCallback(() => {
-    removeDraftConfig(templateId);
+    removeDraftSnapshot(templateId);
     setSelectedSlot(null);
-    commitConfig(() => normalizedDefault);
+    commitSnapshot(() => createDefaultSnapshot(normalizedDefault));
     showToast("已重置为模板默认配置");
     tactileSound.playChime();
-  }, [templateId, normalizedDefault, commitConfig, showToast]);
+  }, [templateId, normalizedDefault, commitSnapshot, showToast]);
 
   const value = useMemo<WhiteboardContextValue>(
     () => ({
@@ -439,13 +584,20 @@ export function WhiteboardProvider({
       mode,
       setMode,
       toggleMode,
-      config: history.present,
+      config: history.present.config,
       defaultConfig: normalizedDefault,
       selectedSlot,
       selectSlot,
       updateConfig,
       updatePlugins,
       updatePluginParams,
+      nodeTransforms: history.present.nodeTransforms,
+      getNodeTransform,
+      updateNodeTransform,
+      resetNodeTransform,
+      customMedia: history.present.customMedia,
+      setCustomMedia,
+      updateCustomMedia,
       undo,
       redo,
       canUndo: history.past.length > 0,
@@ -460,7 +612,9 @@ export function WhiteboardProvider({
       mode,
       setMode,
       toggleMode,
-      history.present,
+      history.present.config,
+      history.present.nodeTransforms,
+      history.present.customMedia,
       history.past.length,
       history.future.length,
       normalizedDefault,
@@ -469,6 +623,11 @@ export function WhiteboardProvider({
       updateConfig,
       updatePlugins,
       updatePluginParams,
+      getNodeTransform,
+      updateNodeTransform,
+      resetNodeTransform,
+      setCustomMedia,
+      updateCustomMedia,
       undo,
       redo,
       resetToDefault,
@@ -489,7 +648,9 @@ export function WhiteboardProvider({
         >
           <span
             className="h-2 w-2 shrink-0 rounded-full"
-            style={{ backgroundColor: history.present.accentColor || "#38BDF8" }}
+            style={{
+              backgroundColor: history.present.config.accentColor || "#38BDF8",
+            }}
           />
           <span className="font-medium tracking-tight">{toast.message}</span>
           <button

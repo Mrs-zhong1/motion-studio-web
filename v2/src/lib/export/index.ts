@@ -2,6 +2,9 @@ export {
   buildTemplateDomesticPrompt,
   buildTemplateDeveloperPrompt,
   buildComponentDomesticPrompt,
+  type WhiteboardExportExtras,
+  type WhiteboardNodeTransformExport,
+  type WhiteboardCustomMediaExport,
 } from "./domestic-prompt-builder";
 
 export { generateStandaloneTemplateHtml } from "./standalone-html";

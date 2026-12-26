@@ -42,19 +42,19 @@ const IMMERSIVE_TEMPLATES: TemplateMenuItem[] = [
   {
     id: "spatial-3d",
     shortName: "穹境空间",
-    subtitle: "3D 摄影机雕塑漫游",
+    subtitle: "3D 空间摄影机漫游",
     dotColor: "#38BDF8",
   },
   {
     id: "infinite-portfolio",
-    shortName: "异维工坊",
-    subtitle: "2.5D 无限拖拽画布",
+    shortName: "林屿展墙",
+    subtitle: "2.5D 无限画布作品集",
     dotColor: "#A78BFA",
   },
   {
     id: "interactive-pitch",
-    shortName: "星图纪元",
-    subtitle: "3D 飞线地球数据 BP",
+    shortName: "星图企划",
+    subtitle: "交互式数据叙事简报",
     dotColor: "#34D399",
   },
 ];
@@ -116,7 +116,7 @@ const ALL_TEMPLATES: TemplateMenuItem[] = [
 ];
 
 export interface WhiteboardTopBarProps {
-  /** Optional className for outer positioning container */
+  /** Optional className for outer bar container */
   className?: string;
 }
 
@@ -127,6 +127,8 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
     setMode,
     toggleMode,
     config,
+    nodeTransforms,
+    customMedia,
     updatePlugins,
     undo,
     redo,
@@ -151,26 +153,54 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
         setExportOpen(false);
       }
     };
-    const handleEsc = (e: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSwitcherOpen(false);
         setExportOpen(false);
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if (isEditable || mode !== "edit") return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          redo();
+        } else {
+          undo();
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
       }
     };
+
     document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleEsc);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEsc);
+      document.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [mode, undo, redo]);
 
   const currentTemplate =
     ALL_TEMPLATES.find((item) => item.id === templateId) ?? ALL_TEMPLATES[0];
 
+  const exportExtras = { nodeTransforms, customMedia };
+
   const handleDownloadStandaloneHtml = () => {
     try {
-      const html = generateStandaloneTemplateHtml(templateId, config);
+      const html = generateStandaloneTemplateHtml(
+        templateId,
+        config,
+        exportExtras
+      );
       if (typeof html === "string" && html.length > 0) {
         downloadTextFile(
           `motion-studio-${templateId}.html`,
@@ -178,30 +208,38 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
           "text/html;charset=utf-8"
         );
         tactileSound.playChime();
-        showToast("已下载双击即跑独立 HTML 文件");
+        showToast("已导出独立 HTML 文件，双击即可在浏览器运行");
         setExportOpen(false);
         return;
       }
       throw new Error("empty html");
     } catch {
-      const prompt = buildTemplateDomesticPrompt(templateId, config);
+      const prompt = buildTemplateDomesticPrompt(
+        templateId,
+        config,
+        exportExtras
+      );
       downloadTextFile(
         `motion-studio-${templateId}-prompt.md`,
         prompt,
         "text/markdown;charset=utf-8"
       );
-      showToast("已导出当前模板的单文件生成 Prompt");
+      showToast("已导出当前模板的 AI 提示词文档");
       setExportOpen(false);
     }
   };
 
-  const handleCopyDomesticPrompt = async () => {
-    const prompt = buildTemplateDomesticPrompt(templateId, config);
+  const handleCopyAiPrompt = async () => {
+    const prompt = buildTemplateDomesticPrompt(
+      templateId,
+      config,
+      exportExtras
+    );
     const ok = await copyToClipboard(prompt);
     if (ok) {
       setCopiedPrompt(true);
       tactileSound.playChime();
-      showToast("已复制豆包 / WorkBuddy 单文件 HTML Prompt");
+      showToast("已复制当前白板的 AI 提示词");
       window.setTimeout(() => setCopiedPrompt(false), 2200);
     } else {
       showToast("复制失败，请检查浏览器剪贴板权限");
@@ -213,12 +251,12 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
     setZipBusy(true);
     try {
       const blob = await exportReactProjectZip(templateId, config);
-      downloadBlob(`motion-studio-${templateId}-vite-react.zip`, blob);
+      downloadBlob(`motion-studio-${templateId}-project.zip`, blob);
       tactileSound.playChime();
-      showToast("已打包下载 Vite + React 工程 Zip");
+      showToast("已导出工程源码压缩包");
       setExportOpen(false);
     } catch {
-      showToast("Zip 导出失败，请稍后重试");
+      showToast("工程源码导出失败，请稍后重试");
     } finally {
       setZipBusy(false);
     }
@@ -226,12 +264,12 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
 
   return (
     <>
-      {/* Clean top-center toast notification */}
+      {/* Clean toast notification positioned safely below the 48px top studio bar */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 left-1/2 z-[90] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/15 bg-[#0C101A]/95 px-4 py-2 text-xs font-medium text-white shadow-[0_14px_40px_rgba(0,0,0,0.5)]"
+          className="fixed top-14 left-1/2 z-[90] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/15 bg-[#0C101A]/96 px-4 py-2 text-xs font-medium text-white shadow-[0_14px_40px_rgba(0,0,0,0.5)]"
         >
           <span
             className="h-2 w-2 shrink-0 rounded-full"
@@ -249,153 +287,152 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
         </div>
       )}
 
-      {/* Floating Top-Right Whiteboard Bar */}
-      <div
+      {/* Dedicated Full-Width Top Studio Bar (h-12, paired with pt-12 wrapper) */}
+      <header
         ref={barRef}
         className={cn(
-          "fixed top-4 right-4 z-[80] flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-end gap-1.5",
+          "fixed top-0 inset-x-0 z-[80] h-12 border-b border-white/10 bg-[#0B0C10]/92 text-white backdrop-blur-md",
           className
         )}
       >
-        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-[#0B0F19]/92 p-1 text-white shadow-[0_14px_40px_rgba(0,0,0,0.45)]">
-          {/* Return to platform */}
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">返回平台</span>
-          </Link>
-
-          <span className="h-4 w-px bg-white/12" aria-hidden="true" />
-
-          {/* 11-Template Dropdown Switcher */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                tactileSound.playClick();
-                setExportOpen(false);
-                setSwitcherOpen((v) => !v);
-              }}
-              aria-expanded={switcherOpen}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-white/90 transition hover:bg-white/10"
+        <div className="mx-auto flex h-full w-full items-center justify-between gap-2 px-3 sm:px-4">
+          {/* Left: Return + 11-Template Switcher */}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Link
+              href="/"
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
             >
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: currentTemplate.dotColor }}
-              />
-              <span className="max-w-[92px] truncate sm:max-w-[120px]">
-                {currentTemplate.shortName}
-              </span>
-              <ChevronDown
-                className={cn(
-                  "h-3.5 w-3.5 text-white/60 transition-transform",
-                  switcherOpen && "rotate-180"
-                )}
-              />
-            </button>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>返回</span>
+            </Link>
 
-            {switcherOpen && (
-              <div className="absolute top-[calc(100%+8px)] right-0 z-[85] max-h-[65vh] w-[min(288px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-white/15 bg-[#0B0F19]/98 p-2 text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
-                <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-[#38BDF8]">
-                  沉浸新标杆 3 套
-                </div>
-                <div className="space-y-0.5">
-                  {IMMERSIVE_TEMPLATES.map((item) => {
-                    const active = item.id === templateId;
-                    return (
-                      <Link
-                        key={item.id}
-                        href={`/templates/${item.id}`}
-                        onClick={() => {
-                          tactileSound.playClick();
-                          setSwitcherOpen(false);
-                        }}
-                        className={cn(
-                          "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition",
-                          active
-                            ? "bg-[#38BDF8]/15 text-white"
-                            : "text-white/80 hover:bg-white/10 hover:text-white"
-                        )}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: item.dotColor }}
-                          />
-                          <div className="min-w-0">
-                            <div className="truncate font-medium">
-                              {item.shortName}
-                            </div>
-                            <div className="truncate text-[11px] text-white/50">
-                              {item.subtitle}
+            <span className="h-4 w-px bg-white/12" aria-hidden="true" />
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  tactileSound.playClick();
+                  setExportOpen(false);
+                  setSwitcherOpen((v) => !v);
+                }}
+                aria-expanded={switcherOpen}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-white/90 transition hover:bg-white/10"
+              >
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: currentTemplate.dotColor }}
+                />
+                <span className="max-w-[92px] truncate sm:max-w-[140px]">
+                  {currentTemplate.shortName}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 text-white/60 transition-transform",
+                    switcherOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              {switcherOpen && (
+                <div className="absolute top-[calc(100%+8px)] left-0 z-[85] max-h-[70vh] w-[min(288px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-white/15 bg-[#0B0F19]/98 p-2 text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+                  <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-[#38BDF8]">
+                    沉浸交互 3 套
+                  </div>
+                  <div className="space-y-0.5">
+                    {IMMERSIVE_TEMPLATES.map((item) => {
+                      const active = item.id === templateId;
+                      return (
+                        <Link
+                          key={item.id}
+                          href={`/templates/${item.id}`}
+                          onClick={() => {
+                            tactileSound.playClick();
+                            setSwitcherOpen(false);
+                          }}
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition",
+                            active
+                              ? "bg-[#38BDF8]/15 text-white"
+                              : "text-white/80 hover:bg-white/10 hover:text-white"
+                          )}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: item.dotColor }}
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate font-medium">
+                                {item.shortName}
+                              </div>
+                              <div className="truncate text-[11px] text-white/50">
+                                {item.subtitle}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        {active && (
-                          <Check className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
-                        )}
-                      </Link>
-                    );
-                  })}
-                </div>
+                          {active && (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
 
-                <div className="my-2 h-px bg-white/10" />
+                  <div className="my-2 h-px bg-white/10" />
 
-                <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-white/50">
-                  经典行业旗舰 8 套
-                </div>
-                <div className="space-y-0.5">
-                  {CLASSIC_TEMPLATES.map((item) => {
-                    const active = item.id === templateId;
-                    return (
-                      <Link
-                        key={item.id}
-                        href={`/templates/${item.id}`}
-                        onClick={() => {
-                          tactileSound.playClick();
-                          setSwitcherOpen(false);
-                        }}
-                        className={cn(
-                          "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition",
-                          active
-                            ? "bg-[#38BDF8]/15 text-white"
-                            : "text-white/80 hover:bg-white/10 hover:text-white"
-                        )}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: item.dotColor }}
-                          />
-                          <div className="min-w-0">
-                            <div className="truncate font-medium">
-                              {item.shortName}
-                            </div>
-                            <div className="truncate text-[11px] text-white/50">
-                              {item.subtitle}
+                  <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-white/50">
+                    经典行业旗舰 8 套
+                  </div>
+                  <div className="space-y-0.5">
+                    {CLASSIC_TEMPLATES.map((item) => {
+                      const active = item.id === templateId;
+                      return (
+                        <Link
+                          key={item.id}
+                          href={`/templates/${item.id}`}
+                          onClick={() => {
+                            tactileSound.playClick();
+                            setSwitcherOpen(false);
+                          }}
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition",
+                            active
+                              ? "bg-[#38BDF8]/15 text-white"
+                              : "text-white/80 hover:bg-white/10 hover:text-white"
+                          )}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: item.dotColor }}
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate font-medium">
+                                {item.shortName}
+                              </div>
+                              <div className="truncate text-[11px] text-white/50">
+                                {item.subtitle}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        {active && (
-                          <Check className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
-                        )}
-                      </Link>
-                    );
-                  })}
+                          {active && (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
-          <span className="h-4 w-px bg-white/12" aria-hidden="true" />
-
-          {/* Prominent Segmented Mode Toggle: 浏览 | ✨ 编辑白板 */}
+          {/* Center: Prominent Segmented Mode Toggle (浏览 | ✨ 编辑白板) */}
           <div
             role="group"
             aria-label="白板模式切换"
-            className="inline-flex items-center rounded-xl bg-white/[0.06] p-0.5"
+            className="inline-flex shrink-0 items-center rounded-xl border border-white/10 bg-white/[0.05] p-0.5"
           >
             <button
               type="button"
@@ -405,7 +442,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               }}
               aria-pressed={mode === "preview"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1 text-xs font-medium transition",
+                "inline-flex items-center gap-1 rounded-[9px] px-2.5 py-1 text-xs font-medium transition",
                 mode === "preview"
                   ? "bg-white text-[#080B12] shadow-sm"
                   : "text-white/70 hover:text-white"
@@ -422,7 +459,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               }}
               aria-pressed={mode === "edit"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1 text-xs font-semibold transition",
+                "inline-flex items-center gap-1 rounded-[9px] px-2.5 py-1 text-xs font-semibold transition",
                 mode === "edit"
                   ? "bg-[#38BDF8] text-[#050811] shadow-sm"
                   : "text-white/85 hover:text-white"
@@ -433,149 +470,143 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
             </button>
           </div>
 
-          {/* Edit-mode compact action buttons */}
-          {mode === "edit" && (
-            <>
-              <span className="h-4 w-px bg-white/12" aria-hidden="true" />
+          {/* Right: Undo / Redo / Sound / Export */}
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!canUndo}
+              title="撤销 (Ctrl+Z)"
+              aria-label="撤销"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+            </button>
 
-              <button
-                type="button"
-                onClick={undo}
-                disabled={!canUndo}
-                title="撤销"
-                aria-label="撤销"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <Undo2 className="h-3.5 w-3.5" />
-              </button>
+            <button
+              type="button"
+              onClick={redo}
+              disabled={!canRedo}
+              title="重做 (Ctrl+Shift+Z)"
+              aria-label="重做"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Redo2 className="h-3.5 w-3.5" />
+            </button>
 
-              <button
-                type="button"
-                onClick={redo}
-                disabled={!canRedo}
-                title="重做"
-                aria-label="重做"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-xl text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <Redo2 className="h-3.5 w-3.5" />
-              </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !config.plugins.soundEnabled;
+                tactileSound.setEnabled(next);
+                if (next) tactileSound.playChime();
+                updatePlugins({ soundEnabled: next });
+              }}
+              title={config.plugins.soundEnabled ? "音效已开启" : "音效已静音"}
+              aria-label="切换微交互音效"
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-lg transition",
+                config.plugins.soundEnabled
+                  ? "bg-emerald-400/15 text-emerald-300"
+                  : "text-white/65 hover:bg-white/10 hover:text-white"
+              )}
+            >
+              {config.plugins.soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </button>
 
+            <span className="mx-0.5 h-4 w-px bg-white/12" aria-hidden="true" />
+
+            {/* Export Popover */}
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => {
-                  const next = !config.plugins.soundEnabled;
-                  tactileSound.setEnabled(next);
-                  if (next) tactileSound.playChime();
-                  updatePlugins({ soundEnabled: next });
+                  tactileSound.playClick();
+                  setSwitcherOpen(false);
+                  setExportOpen((v) => !v);
                 }}
-                title={config.plugins.soundEnabled ? "音效已开启" : "音效已静音"}
-                aria-label="切换微交互音效"
-                className={cn(
-                  "inline-flex h-7 w-7 items-center justify-center rounded-xl transition",
-                  config.plugins.soundEnabled
-                    ? "bg-emerald-400/15 text-emerald-300"
-                    : "text-white/65 hover:bg-white/10 hover:text-white"
-                )}
+                aria-expanded={exportOpen}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/12 px-3 text-xs font-medium text-white transition hover:bg-white/20"
               >
-                {config.plugins.soundEnabled ? (
-                  <Volume2 className="h-3.5 w-3.5" />
-                ) : (
-                  <VolumeX className="h-3.5 w-3.5" />
-                )}
+                <Download className="h-3.5 w-3.5 text-[#38BDF8]" />
+                <span>导出</span>
               </button>
 
-              {/* Export / Doubao Prompt Popover */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    tactileSound.playClick();
-                    setSwitcherOpen(false);
-                    setExportOpen((v) => !v);
-                  }}
-                  aria-expanded={exportOpen}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/12 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#38BDF8]" />
-                  <span>导出 / 豆包 Prompt</span>
-                </button>
-
-                {exportOpen && (
-                  <div className="absolute top-[calc(100%+8px)] right-0 z-[85] w-[min(320px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-[#0B0F19]/98 p-2.5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.68)]">
-                    <div className="mb-2 flex items-center justify-between px-1">
-                      <span className="text-xs font-semibold text-white">
-                        国内零配置导出
-                      </span>
-                      <span className="rounded-full bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-medium text-[#38BDF8]">
-                        已含当前白板积木
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <button
-                        type="button"
-                        onClick={handleDownloadStandaloneHtml}
-                        className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10"
-                      >
-                        <FileCode2 className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" />
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-white">
-                            ① 下载双击即跑独立 HTML
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-white/55">
-                            无需 Node / npm，本地浏览器直接打开运行
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleCopyDomesticPrompt}
-                        className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10"
-                      >
-                        {copiedPrompt ? (
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                        ) : (
-                          <Copy className="mt-0.5 h-4 w-4 shrink-0 text-[#A78BFA]" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-white">
-                            {copiedPrompt
-                              ? "已复制豆包 / WorkBuddy Prompt"
-                              : "② 复制豆包 / WorkBuddy 单文件 HTML Prompt"}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-white/55">
-                            粘贴到豆包、WorkBuddy、DeepSeek 直接出片
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleDownloadReactZip}
-                        disabled={zipBusy}
-                        className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10 disabled:opacity-50"
-                      >
-                        <FolderArchive className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-white">
-                            {zipBusy
-                              ? "正在打包 Vite + React 工程..."
-                              : "③ 下载 Vite + React Zip"}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-white/55">
-                            完整 TypeScript + Tailwind + GSAP 工程源码
-                          </div>
-                        </div>
-                      </button>
-                    </div>
+              {exportOpen && (
+                <div className="absolute top-[calc(100%+8px)] right-0 z-[85] w-[min(308px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-[#0B0F19]/98 p-2.5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.68)]">
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <span className="text-xs font-semibold text-white">
+                      导出当前作品
+                    </span>
+                    <span className="rounded-full bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-medium text-[#38BDF8]">
+                      含白板排版与背景
+                    </span>
                   </div>
-                )}
-              </div>
-            </>
-          )}
+
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={handleDownloadStandaloneHtml}
+                      className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10"
+                    >
+                      <FileCode2 className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white">
+                          导出独立 HTML
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-white/55">
+                          单文件零构建，本地浏览器双击直接打开
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyAiPrompt}
+                      className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10"
+                    >
+                      {copiedPrompt ? (
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      ) : (
+                        <Copy className="mt-0.5 h-4 w-4 shrink-0 text-[#A78BFA]" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white">
+                          {copiedPrompt ? "已复制 AI 提示词" : "复制 AI 提示词"}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-white/55">
+                          含完整排版坐标、配色与动效规格，可直接二创
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDownloadReactZip}
+                      disabled={zipBusy}
+                      className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10 disabled:opacity-50"
+                    >
+                      <FolderArchive className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white">
+                          {zipBusy ? "正在打包工程源码..." : "导出工程源码"}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-white/55">
+                          完整 Vite + React + TypeScript + Tailwind 项目包
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      </header>
     </>
   );
 }

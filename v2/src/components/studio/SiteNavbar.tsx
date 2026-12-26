@@ -4,13 +4,13 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, X, Sparkles, ArrowUpRight, Layers } from "lucide-react";
+import { Menu, X, ArrowUpRight, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/", label: "首页", matchPrefix: "/" },
-  { href: "/components", label: "22 大动效插件", matchPrefix: "/components" },
-  { href: "/#templates", label: "11 套沉浸标杆", matchPrefix: "/templates" },
+  { href: "/#templates", label: "精选模板", matchPrefix: "/templates" },
+  { href: "/components", label: "动效库", matchPrefix: "/components" },
 ] as const;
 
 export function SiteNavbar() {
@@ -45,7 +45,7 @@ export function SiteNavbar() {
           className={cn(
             "pointer-events-auto mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border px-3.5 sm:px-5 transition-all duration-300",
             scrolled
-              ? "border-white/12 bg-[#0B0D14]/82 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+              ? "border-white/12 bg-[#0B0D14]/84 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl"
               : "border-white/[0.08] bg-[#0B0D14]/60 backdrop-blur-lg"
           )}
         >
@@ -54,20 +54,11 @@ export function SiteNavbar() {
             href="/"
             className="group inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight text-white shrink-0"
           >
-            <span className="relative flex h-8 w-8 items-center justify-center rounded-xl border border-sky-400/35 bg-gradient-to-br from-sky-400/20 via-indigo-500/20 to-fuchsia-500/15 text-sky-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-transform duration-300 group-hover:scale-105">
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-sky-300 transition-transform duration-300 group-hover:scale-105">
               <Layers className="h-4 w-4" />
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="font-semibold tracking-tight text-white">
-                Motion Studio
-              </span>
-              <span className="rounded-md border border-sky-400/30 bg-sky-400/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
-                V3
-              </span>
-              <span className="hidden sm:inline text-white/30">·</span>
-              <span className="hidden sm:inline text-slate-300 font-medium">
-                活体白板工坊
-              </span>
+            <span className="font-semibold tracking-tight text-white">
+              Motion Studio
             </span>
           </Link>
 
@@ -113,14 +104,10 @@ export function SiteNavbar() {
           <div className="flex items-center gap-2">
             <Link
               href={pathname === "/components" ? "/#templates" : "/components"}
-              data-cursor-magnetic
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-400/12 px-3.5 py-1.5 text-xs font-medium text-sky-200 transition-all hover:border-sky-300/50 hover:bg-sky-400/20 hover:text-white"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-slate-100 transition-all hover:border-white/25 hover:bg-white/[0.12] hover:text-white"
             >
-              <Sparkles className="h-3.5 w-3.5 text-sky-300" />
-              <span>
-                {pathname === "/components" ? "浏览 11 套沉浸标杆" : "调试 22 大插件"}
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
+              <span>{pathname === "/components" ? "浏览模板" : "动效库"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-75" />
             </Link>
 
             <button
@@ -185,9 +172,8 @@ export function SiteNavbar() {
                 })}
               </div>
 
-              <div className="mt-3 border-t border-white/[0.08] pt-3 px-2 pb-1 flex items-center justify-between text-[11px] text-slate-400">
-                <span>零遮罩活体白板 · 国内 AI 直出</span>
-                <span className="font-mono text-sky-300/90">V3.0</span>
+              <div className="mt-3 border-t border-white/[0.08] pt-3 px-2 pb-1 text-[11px] text-slate-400">
+                Motion Studio · 交互动效网页工坊
               </div>
             </motion.nav>
           </motion.div>

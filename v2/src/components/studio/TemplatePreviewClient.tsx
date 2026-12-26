@@ -11,6 +11,7 @@ import {
   WhiteboardTopBar,
   FloatingInspector,
   StagePluginRenderer,
+  CustomMediaStage,
 } from "@/components/whiteboard";
 import { CinematicPreloader } from "@/components/registry";
 import {
@@ -165,10 +166,12 @@ const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
 };
 
 function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
-  const { config } = useWhiteboard();
+  const { config, customMedia } = useWhiteboard();
   const stagePluginId = config.plugins.stagePlugin;
+  const hasClassicCustomMedia = !entry.isV3Native && Boolean(customMedia);
   const hasAmbientStagePlugin =
     !entry.isV3Native &&
+    !hasClassicCustomMedia &&
     Boolean(stagePluginId) &&
     stagePluginId !== "default" &&
     config.enableWebGL;
@@ -205,8 +208,16 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
 
   return (
     <div className="relative min-h-screen w-full overflow-x-clip">
-      {/* Zero-Blur Direct Manipulation Whiteboard Top Bar */}
+      {/* Dedicated Full-Width Studio Top Bar (h-12) */}
       <WhiteboardTopBar />
+
+      {/* Custom Uploaded Media Stage Overlay for Classic 8 Templates */}
+      {hasClassicCustomMedia && customMedia && (
+        <CustomMediaStage
+          media={customMedia}
+          className="fixed inset-0 z-[5] pointer-events-none"
+        />
+      )}
 
       {/* Ambient Stage Plugin Overlay for Classic 8 Templates when swapped in Whiteboard */}
       {hasAmbientStagePlugin && (
@@ -238,8 +249,8 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
         />
       )}
 
-      {/* Full-Bleed Live Flagship Template */}
-      {renderTemplate()}
+      {/* Full-Bleed Live Template Viewport with pt-12 top offset below WhiteboardTopBar */}
+      <div className="relative pt-12">{renderTemplate()}</div>
 
       {/* Zero-Blur Floating Whiteboard Inspector (only visible in edit mode) */}
       <FloatingInspector sections={entry.sections} />
