@@ -102,6 +102,27 @@ const ACCENT_PRESETS: Record<TemplateId, { label: string; hex: string }[]> = {
     { label: "展墙石板", hex: "#475569" },
     { label: "画廊徽墨", hex: "#111827" },
   ],
+  "spatial-3d": [
+    { label: "曜金星芒", hex: "#D4AF37" },
+    { label: "深海冰蓝", hex: "#38BDF8" },
+    { label: "量子紫晶", hex: "#A78BFA" },
+    { label: "极光翡翠", hex: "#34D399" },
+    { label: "熔岩朱砂", hex: "#F97316" },
+  ],
+  "infinite-portfolio": [
+    { label: "工坊翠绿", hex: "#22C55E" },
+    { label: "冰川天蓝", hex: "#38BDF8" },
+    { label: "电光紫罗兰", hex: "#A78BFA" },
+    { label: "暖砂琥珀", hex: "#F59E0B" },
+    { label: "霓虹洋红", hex: "#EC4899" },
+  ],
+  "interactive-pitch": [
+    { label: "星图天蓝", hex: "#38BDF8" },
+    { label: "增长翡翠", hex: "#10B981" },
+    { label: "资本靛蓝", hex: "#818CF8" },
+    { label: "旗舰琥珀", hex: "#F59E0B" },
+    { label: "极简纯白", hex: "#F8FAFC" },
+  ],
 };
 
 export function LightCustomizerDrawer({

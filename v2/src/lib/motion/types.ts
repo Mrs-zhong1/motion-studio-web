@@ -41,6 +41,14 @@ export interface ComponentParamSpec {
   description?: string;
 }
 
+export type MotionSlotTarget =
+  | "stage"
+  | "headline"
+  | "button"
+  | "gallery"
+  | "preloader"
+  | "widget";
+
 export interface MotionComponentMeta {
   /** Unique kebab-case identifier (e.g. "aurora-fluid-shader") */
   id: string;
@@ -52,6 +60,8 @@ export interface MotionComponentMeta {
   category: MotionCategory;
   /** Localized category badge label */
   categoryLabel: string;
+  /** Optional whiteboard slot target this component can bind to */
+  slotTarget?: MotionSlotTarget;
   /** Concise description of the motion effect and best use case */
   description: string;
   /** Search / filter tags */
@@ -76,7 +86,10 @@ export type TemplateId =
   | "architecture"
   | "cinematic"
   | "fashion"
-  | "gallery";
+  | "gallery"
+  | "spatial-3d"
+  | "infinite-portfolio"
+  | "interactive-pitch";
 
 export interface TemplateSectionSpec {
   /** Stable section key matching TemplateConfig.enabledSections */
@@ -87,6 +100,23 @@ export interface TemplateSectionSpec {
   description?: string;
   /** Default visibility state */
   defaultEnabled: boolean;
+}
+
+export interface WhiteboardPluginBindings {
+  /** Stage / hero background plugin id (e.g. 'default' | 'spatial-camera-3d' | 'interactive-globe-3d' | 'aurora-fluid-shader' | 'silk-wave-shader' | 'chromatic-blob-shader' | 'liquid-glass-grid' | 'particle-field-3d') */
+  stagePlugin: string;
+  /** Headline typography plugin id (e.g. 'default' | 'kinetic-split-headline' | 'scramble-decode-text' | 'scroll-highlight-story') */
+  headlinePlugin: string;
+  /** Primary button plugin id (e.g. 'default' | 'magnetic-button') */
+  buttonPlugin: string;
+  /** Gallery / showcase plugin id (e.g. 'default' | 'infinite-drag-canvas' | 'card-stack-deck' | 'curtain-reveal-image' | 'scroll-explode-viewer') */
+  galleryPlugin: string;
+  /** Enable opening preloader curtain sequence */
+  enablePreloader: boolean;
+  /** Enable tactile Web Audio micro-interaction sound effects */
+  soundEnabled: boolean;
+  /** Per-plugin tuned parameter overrides keyed by component id */
+  pluginParams?: Record<string, Record<string, unknown>>;
 }
 
 export interface TemplateConfig {
@@ -106,6 +136,8 @@ export interface TemplateConfig {
   enabledSections: Record<string, boolean>;
   /** Primary call-to-action button text */
   ctaText: string;
+  /** Optional whiteboard plugin bindings (defaults applied at runtime if omitted) */
+  plugins?: WhiteboardPluginBindings;
 }
 
 export type ExportFormat =

@@ -172,6 +172,24 @@ const INDEX_CSS_THEME: Record<
     fontFamily:
       '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
   },
+  "spatial-3d": {
+    bg: "#0A0B0D",
+    fg: "#F4F2ED",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "infinite-portfolio": {
+    bg: "#EFECE6",
+    fg: "#141413",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "interactive-pitch": {
+    bg: "#07090F",
+    fg: "#F8FAFC",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
 };
 
 function buildIndexCss(templateId: TemplateId, config: TemplateConfig): string {
@@ -1706,8 +1724,8 @@ export default function App() {
 `;
   }
 
-  // gallery
-  return `import { useEffect, useRef, useState } from "react";
+  if (templateId === "gallery") {
+    return `import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -1954,6 +1972,526 @@ export default function App() {
   );
 }
 `;
+  }
+
+  if (templateId === "spatial-3d") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const RIGS = [
+  { id: "ortho", label: "正交立面 50mm", lens: "50mm", pitch: 0.25 },
+  { id: "axon", label: "轴测鸟瞰 35mm", lens: "35mm", pitch: 0.8 },
+  { id: "low", label: "广角低机位 24mm", lens: "24mm", pitch: -0.45 },
+] as const;
+
+const CHAPTERS = [
+  { code: "CH.01 · Z = -12.0m", title: "序幕 · 静默体量", desc: "全屏常驻 3D 摄影机雕塑空间，滚动驱动 Z 轴景深推拉。" },
+  { code: "CH.02 · Z = -24.5m", title: "折射 · 空间切面", desc: "四角建筑十字星标 HUD 实时追踪视点坐标与镜头焦段。" },
+  { code: "CH.03 · Z = -38.0m", title: "声场 · 材质共鸣", desc: "深空石墨基底搭配品牌强调色地平光束，兼顾 60fps 与低功耗。" },
+  { code: "CH.04 · Z = -52.0m", title: "边界 · 无限透视", desc: "滚动抵达最深景深后平滑衔接多机位雕塑展陈。" },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [rigIdx, setRigIdx] = useState(0);
+  const [depthMeters, setDepthMeters] = useState(12.0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    const onScroll = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      setDepthMeters(12 + p * 40);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return () => window.removeEventListener("scroll", onScroll);
+    }
+    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 110,
+        opacity: 0,
+        duration: 0.9 / speed,
+        stagger: 0.042 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const activeRig = RIGS[rigIdx];
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#0A0B0D] text-[#F4F2ED]">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/15 bg-[#0A0B0D]/70 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-bold tracking-widest">
+          <span className="inline-block h-2 w-2" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <div className="font-mono text-xs text-neutral-400">
+          CAM Z: -{depthMeters.toFixed(1)}m · {activeRig.lens}
+        </div>
+      </header>
+
+      {enabled("hero") && (
+        <section className="mx-auto flex min-h-screen max-w-6xl flex-col justify-end px-6 pb-20 pt-28 md:px-12">
+          <p className="mb-4 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+            SPATIAL CAMERA ENGINE · 00 / ENTRANCE
+          </p>
+          <h1 className="max-w-4xl text-4xl font-bold leading-tight md:text-7xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
+            <p className="max-w-xl text-base leading-relaxed text-neutral-400">{CONFIG.heroSubtitle}</p>
+            <a
+              href="#cta"
+              className="inline-flex items-center gap-3 px-7 py-4 text-sm font-bold text-[#0A0B0D]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </a>
+          </div>
+        </section>
+      )}
+
+      {enabled("chapters") && (
+        <section id="chapters" className="border-t border-white/15 px-6 py-24 md:px-12">
+          <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-2">
+            {CHAPTERS.map((ch) => (
+              <article key={ch.code} className="border border-white/15 bg-white/[0.02] p-8">
+                <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>{ch.code}</div>
+                <h2 className="mt-3 text-2xl font-bold">{ch.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-neutral-400">{ch.desc}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {enabled("showcase") && (
+        <section id="showcase" className="border-t border-white/15 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+              <h2 className="text-3xl font-bold md:text-5xl">雕塑机位切换</h2>
+              <div className="flex flex-wrap gap-2">
+                {RIGS.map((r, i) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setRigIdx(i)}
+                    className="border px-4 py-2 font-mono text-xs"
+                    style={{
+                      borderColor: rigIdx === i ? CONFIG.accentColor : "rgba(255,255,255,0.16)",
+                      color: rigIdx === i ? CONFIG.accentColor : "#A3A3A3",
+                    }}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="border border-white/15 p-10 font-mono text-sm text-neutral-300">
+              当前激活机位：{activeRig.label}（俯仰角 {activeRig.pitch} rad · 实时景深 -{depthMeters.toFixed(1)}m）
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/15 px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-8 text-3xl font-bold md:text-5xl">开启品牌三维空间雕塑体验</h2>
+            <button
+              type="button"
+              className="px-8 py-4 text-sm font-bold text-[#0A0B0D]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-16 flex justify-between border-t border-white/15 pt-6 font-mono text-xs text-neutral-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>Exported from Motion Studio V3</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "infinite-portfolio") {
+    return `import { useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const WORKS = [
+  { id: 0, cat: "spatial", title: "Gufram 精神 · 可玩雕塑展厅", tag: "WebGL 物理材质 / 2026", x: 60, y: 40 },
+  { id: 1, cat: "object", title: "声律 SL-01 工业声学控制台", tag: "3D 硬件交互 / 2026", x: 380, y: 30 },
+  { id: 2, cat: "editorial", title: "器物志 · 中文排印互动季刊", tag: "Intl.Segmenter / 2025", x: 700, y: 80 },
+  { id: 3, cat: "spatial", title: "筑境空间 · 瑞士三层图纸漫游", tag: "建筑可视化 / 2025", x: 200, y: 310 },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState({ x: 20, y: 20 });
+  const [scale, setScale] = useState(1);
+  const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 110,
+        opacity: 0,
+        duration: 0.85 / speed,
+        stagger: 0.04 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#EFECE6] text-[#141413]">
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-black/15 bg-[#EFECE6]/90 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-bold tracking-wider">
+          <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <div className="flex items-center gap-2 font-mono text-xs">
+          <button type="button" onClick={() => setScale((s) => Math.max(0.6, +(s - 0.15).toFixed(2)))} className="border border-black/20 px-2.5 py-1">−</button>
+          <span>{Math.round(scale * 100)}%</span>
+          <button type="button" onClick={() => setScale((s) => Math.min(1.6, +(s + 0.15).toFixed(2)))} className="border border-black/20 px-2.5 py-1">+</button>
+          <button type="button" onClick={() => { setOffset({ x: 20, y: 20 }); setScale(1); }} className="border border-black/20 px-2.5 py-1">复位</button>
+        </div>
+      </header>
+
+      {enabled("canvas") && (
+        <section className="border-b border-black/15 px-6 py-10 md:px-12">
+          <h1 className="max-w-4xl text-3xl font-bold leading-tight md:text-5xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm text-neutral-600">{CONFIG.heroSubtitle}</p>
+          <div
+            onPointerDown={(e) => setDragStart({ x: e.clientX - offset.x, y: e.clientY - offset.y })}
+            onPointerMove={(e) => { if (dragStart) setOffset({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y }); }}
+            onPointerUp={() => setDragStart(null)}
+            onPointerLeave={() => setDragStart(null)}
+            className="relative mt-6 h-[520px] cursor-grab overflow-hidden border border-black/15 bg-[#FAF8F4] select-none active:cursor-grabbing"
+          >
+            <div
+              className="absolute left-0 top-0 h-[620px] w-[1040px] origin-top-left"
+              style={{ transform: \`translate3d(\${offset.x}px,\${offset.y}px,0) scale(\${scale})\` }}
+            >
+              {WORKS.map((w) => (
+                <article
+                  key={w.id}
+                  style={{ left: w.x, top: w.y }}
+                  className="absolute w-64 border border-black/15 bg-white p-4 shadow-md"
+                >
+                  <div className="mb-3 h-32 p-3 font-mono text-xs text-white" style={{ background: \`linear-gradient(135deg,#18181B,\${CONFIG.accentColor})\` }}>
+                    0{w.id + 1} / {w.cat.toUpperCase()}
+                  </div>
+                  <h3 className="font-semibold">{w.title}</h3>
+                  <p className="mt-1 text-xs text-neutral-500">{w.tag}</p>
+                </article>
+              ))}
+            </div>
+            <div className="pointer-events-none absolute bottom-3 left-3 bg-black/80 px-3 py-1 font-mono text-xs text-white">
+              X: {Math.round(offset.x)} · Y: {Math.round(offset.y)} · 按住拖拽画布
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("dossier") && (
+        <section id="dossier" className="border-b border-black/15 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">触感互动简历与能力矩阵</h2>
+            <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
+              专注 Awwwards 级非 PPT 交互画布、WebGL 实时空间与中文排印工程，兼顾视觉辨识度与 60fps 流畅度。
+            </p>
+          </div>
+        </section>
+      )}
+
+      {enabled("contact") && (
+        <section id="contact" className="px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">一起打造真正好玩的作品集体验</h2>
+            <button
+              type="button"
+              className="px-7 py-3.5 text-sm font-semibold text-white"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-black/15 pt-6 font-mono text-xs text-neutral-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>Exported from Motion Studio V3</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  // interactive-pitch
+  return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const SCENARIOS = {
+  conservative: { label: "保守情景", arr: "¥2.65 亿", gm: "78.2%", cust: "1,080 家" },
+  base: { label: "基准情景", arr: "¥3.60 亿", gm: "81.4%", cust: "1,420 家" },
+  hyper: { label: "爆发增长", arr: "¥4.85 亿", gm: "84.6%", cust: "1,960 家" },
+} as const;
+
+type ScenarioKey = keyof typeof SCENARIOS;
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [scenario, setScenario] = useState<ScenarioKey>("base");
+  const [region, setRegion] = useState<"global" | "apac" | "west">("global");
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 110,
+        opacity: 0,
+        duration: 0.85 / speed,
+        stagger: 0.04 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const words = segmentChinese(CONFIG.heroTitle);
+  const activeSc = SCENARIOS[scenario];
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#07090F] text-[#F8FAFC]">
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-800 bg-[#07090F]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-bold tracking-wider">
+          <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <nav className="hidden gap-6 text-xs text-slate-400 md:flex">
+          {enabled("globe") && <a href="#globe">3D 飞线地球</a>}
+          {enabled("metrics") && <a href="#metrics">多情景指标</a>}
+          {enabled("roadmap") && <a href="#roadmap">路线图</a>}
+          {enabled("cta") && <a href="#cta">投资人预约</a>}
+        </nav>
+      </header>
+
+      {enabled("hero") && (
+        <section className="mx-auto max-w-6xl px-6 pb-20 pt-28 md:px-12">
+          <p className="mb-4 font-mono text-xs tracking-[0.18em]" style={{ color: CONFIG.accentColor }}>
+            INTERACTIVE DATA STORY &amp; PITCH DECK
+          </p>
+          <h1 className="max-w-4xl text-4xl font-bold leading-tight md:text-6xl">
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden align-bottom">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </h1>
+          <p className="mt-6 max-w-2xl text-base leading-relaxed text-slate-400">{CONFIG.heroSubtitle}</p>
+        </section>
+      )}
+
+      {enabled("globe") && (
+        <section id="globe" className="border-t border-slate-800 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-3xl font-bold">全球边缘脉冲网络</h2>
+              <div className="flex gap-2">
+                {(["global", "apac", "west"] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRegion(r)}
+                    className="border px-4 py-2 text-xs"
+                    style={{
+                      borderColor: region === r ? CONFIG.accentColor : "rgba(148,163,184,0.2)",
+                      color: region === r ? CONFIG.accentColor : "#94A3B8",
+                    }}
+                  >
+                    {r === "global" ? "全球总览" : r === "apac" ? "亚太核心" : "欧美枢纽"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="border border-slate-800 bg-[#0D121E] p-8 font-mono text-sm text-slate-300">
+              当前区域视图：{region.toUpperCase()} · 42 城实时脉冲飞线在线 · 跨洲平均延迟 34.2 ms
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("metrics") && (
+        <section id="metrics" className="border-t border-slate-800 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-3xl font-bold">多情景财务模型</h2>
+              <div className="flex gap-2">
+                {(Object.keys(SCENARIOS) as ScenarioKey[]).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setScenario(k)}
+                    className="border px-4 py-2 text-xs"
+                    style={{
+                      borderColor: scenario === k ? CONFIG.accentColor : "rgba(148,163,184,0.2)",
+                      color: scenario === k ? CONFIG.accentColor : "#94A3B8",
+                    }}
+                  >
+                    {SCENARIOS[k].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="border border-slate-800 bg-[#0D121E] p-6">
+                <div className="text-xs text-slate-400">2027E 预计 ARR</div>
+                <div className="mt-2 font-mono text-3xl font-bold" style={{ color: CONFIG.accentColor }}>{activeSc.arr}</div>
+              </div>
+              <div className="border border-slate-800 bg-[#0D121E] p-6">
+                <div className="text-xs text-slate-400">毛利率</div>
+                <div className="mt-2 font-mono text-3xl font-bold">{activeSc.gm}</div>
+              </div>
+              <div className="border border-slate-800 bg-[#0D121E] p-6">
+                <div className="text-xs text-slate-400">付费企业客户</div>
+                <div className="mt-2 font-mono text-3xl font-bold">{activeSc.cust}</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("roadmap") && (
+        <section id="roadmap" className="border-t border-slate-800 px-6 py-20 md:px-12">
+          <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-4">
+            {["Q1 2026 · 引擎 v3 发布", "Q2 2026 · 亚太 12 城扩容", "Q3 2026 · 金融级私有化", "Q4 2026 · 海外生态伙伴"].map((m) => (
+              <div key={m} className="border border-slate-800 bg-[#0D121E] p-5 text-sm font-semibold">{m}</div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-slate-800 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">预约投资人数据室与一对一路演</h2>
+            <button
+              type="button"
+              className="px-7 py-3.5 text-sm font-bold text-[#07090F]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} →
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-slate-800 pt-6 font-mono text-xs text-slate-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>Exported from Motion Studio V3</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
 }
 
 const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
@@ -1965,18 +2503,25 @@ const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
   cinematic: "暗房影业 35mm 宽银幕电影站 (Cinematic)",
   fashion: "素序高定 极简奢华时装站 (Fashion)",
   gallery: "白盒美术馆 当代艺术策展站 (Gallery)",
+  "spatial-3d": "穹境空间 3D 摄影机雕塑漫游旗舰站 (Spatial 3D)",
+  "infinite-portfolio": "异维工坊 2.5D 无限拖拽画布作品集 (Infinite Portfolio)",
+  "interactive-pitch": "星图纪元 3D 脉冲飞线地球数据叙事 BP (Interactive Pitch)",
 };
 
 function buildReadme(templateId: TemplateId, config: TemplateConfig): string {
   const modeName = README_TEMPLATE_NAMES[templateId];
-  return `# ${config.brandName} — Motion Studio V2 独立工程包
+  const pluginsSection = config.plugins
+    ? `\n## 白板已挂载动效积木组合\n\n- **舞台/背景积木**：\`${config.plugins.stagePlugin}\`\n- **主标题动效积木**：\`${config.plugins.headlinePlugin}\`\n- **主按钮交互积木**：\`${config.plugins.buttonPlugin}\`\n- **画廊/展示区积木**：\`${config.plugins.galleryPlugin}\`\n- **电影开场帷幕**：\`${config.plugins.enablePreloader}\`\n- **Web Audio 触感音效**：\`${config.plugins.soundEnabled}\`\n`
+    : "";
 
-本项目由 **Motion Studio V2** 自动导出，基于 \`Vite + React 19 + TypeScript + Tailwind CSS + GSAP + Lenis\` 构建。
+  return `# ${config.brandName} — Motion Studio 独立工程包
+
+本项目由 **Motion Studio** 自动导出，基于 \`Vite + React 19 + TypeScript + Tailwind CSS + GSAP + Lenis\` 构建。
 
 - **模板类型**：${modeName}
 - **品牌强调色**：\`${config.accentColor}\`
 - **动效倍率**：\`${config.motionSpeed}x\`
-
+${pluginsSection}
 ## 快速开始（国内环境推荐）
 
 \`\`\`bash

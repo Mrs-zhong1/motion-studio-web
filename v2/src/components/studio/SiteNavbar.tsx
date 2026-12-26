@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/", label: "首页", matchPrefix: "/" },
-  { href: "/components", label: "动效积木实验室", matchPrefix: "/components" },
-  { href: "/#templates", label: "8 大旗舰模板", matchPrefix: "/templates" },
+  { href: "/components", label: "22 大动效插件", matchPrefix: "/components" },
+  { href: "/#templates", label: "11 套沉浸标杆", matchPrefix: "/templates" },
 ] as const;
 
 export function SiteNavbar() {
@@ -61,8 +61,13 @@ export function SiteNavbar() {
               <span className="font-semibold tracking-tight text-white">
                 Motion Studio
               </span>
-              <span className="text-white/30">·</span>
-              <span className="text-slate-300 font-medium">动效工坊</span>
+              <span className="rounded-md border border-sky-400/30 bg-sky-400/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                V3
+              </span>
+              <span className="hidden sm:inline text-white/30">·</span>
+              <span className="hidden sm:inline text-slate-300 font-medium">
+                活体白板工坊
+              </span>
             </span>
           </Link>
 
@@ -113,7 +118,7 @@ export function SiteNavbar() {
             >
               <Sparkles className="h-3.5 w-3.5 text-sky-300" />
               <span>
-                {pathname === "/components" ? "浏览 8 大旗舰模板" : "立即调试积木"}
+                {pathname === "/components" ? "浏览 11 套沉浸标杆" : "调试 22 大插件"}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
             </Link>
@@ -181,8 +186,8 @@ export function SiteNavbar() {
               </div>
 
               <div className="mt-3 border-t border-white/[0.08] pt-3 px-2 pb-1 flex items-center justify-between text-[11px] text-slate-400">
-                <span>零构建单文件 HTML · 国内 AI 直出</span>
-                <span className="font-mono text-sky-300/90">V2.0</span>
+                <span>零遮罩活体白板 · 国内 AI 直出</span>
+                <span className="font-mono text-sky-300/90">V3.0</span>
               </div>
             </motion.nav>
           </motion.div>

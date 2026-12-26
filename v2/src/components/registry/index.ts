@@ -16,6 +16,12 @@ import { ScrambleDecodeText } from "./ScrambleDecodeText";
 import { CircularTextOrbit } from "./CircularTextOrbit";
 import { CardStackDeck } from "./CardStackDeck";
 import { CurtainRevealImage } from "./CurtainRevealImage";
+import { SpatialCamera3DStage } from "./SpatialCamera3DStage";
+import { InteractiveGlobe3D } from "./InteractiveGlobe3D";
+import { CinematicPreloader } from "./CinematicPreloader";
+import { InfiniteDragCanvas } from "./InfiniteDragCanvas";
+import { ScrollExplodeViewer } from "./ScrollExplodeViewer";
+import { TactileSoundPad } from "./TactileSoundPad";
 
 export { AuroraFluidShader } from "./AuroraFluidShader";
 export type { AuroraFluidShaderProps } from "./AuroraFluidShader";
@@ -71,6 +77,27 @@ export type {
   CurtainRevealImageProps,
 } from "./CurtainRevealImage";
 
+export { SpatialCamera3DStage } from "./SpatialCamera3DStage";
+export type { SpatialCamera3DStageProps } from "./SpatialCamera3DStage";
+
+export { InteractiveGlobe3D } from "./InteractiveGlobe3D";
+export type { InteractiveGlobe3DProps } from "./InteractiveGlobe3D";
+
+export { CinematicPreloader } from "./CinematicPreloader";
+export type {
+  CinematicPreloaderStyle,
+  CinematicPreloaderProps,
+} from "./CinematicPreloader";
+
+export { InfiniteDragCanvas } from "./InfiniteDragCanvas";
+export type { InfiniteDragCanvasProps } from "./InfiniteDragCanvas";
+
+export { ScrollExplodeViewer } from "./ScrollExplodeViewer";
+export type { ScrollExplodeViewerProps } from "./ScrollExplodeViewer";
+
+export { TactileSoundPad } from "./TactileSoundPad";
+export type { TactileSoundPadProps } from "./TactileSoundPad";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "aurora-fluid-shader": AuroraFluidShader,
@@ -89,4 +116,10 @@ export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "circular-text-orbit": CircularTextOrbit,
   "card-stack-deck": CardStackDeck,
   "curtain-reveal-image": CurtainRevealImage,
+  "spatial-camera-3d": SpatialCamera3DStage,
+  "interactive-globe-3d": InteractiveGlobe3D,
+  "cinematic-preloader": CinematicPreloader,
+  "infinite-drag-canvas": InfiniteDragCanvas,
+  "scroll-explode-viewer": ScrollExplodeViewer,
+  "tactile-sound-pad": TactileSoundPad,
 };

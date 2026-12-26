@@ -279,6 +279,69 @@ function buildInlineWebGLScript(
         col = mix(col, uAccent, clamp(tint * 0.09, 0.0, 0.12));
         gl_FragColor = vec4(col, 1.0);
       }`,
+    "spatial-3d": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.28;
+        vec2 m = (uMouse - 0.5) * 0.45;
+        float r = length(p - m * 0.6);
+        float horizon = exp(-4.2 * abs(p.y + 0.12 * sin(p.x * 1.4 + t) - m.y * 0.3));
+        float rings = 0.5 + 0.5 * sin(r * 10.0 - t * 2.0);
+        float vault = exp(-1.6 * r) * (0.55 + 0.45 * rings);
+        vec3 abyss = vec3(0.039, 0.043, 0.051);
+        vec3 stone = vec3(0.11, 0.118, 0.135);
+        vec3 col = mix(abyss, stone, clamp(vault * 0.72, 0.0, 1.0));
+        col += uAccent * (horizon * 0.22 + exp(-2.8 * r) * 0.18);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "infinite-portfolio": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.2;
+        vec2 m = (uMouse - 0.5) * 0.4;
+        float wave = sin(p.x * 1.5 + t) * cos(p.y * 1.3 - t * 0.7);
+        float spot = exp(-2.0 * length(p - m * 0.8));
+        vec3 desk = vec3(0.937, 0.925, 0.902);
+        vec3 warm = vec3(0.898, 0.882, 0.851);
+        vec3 col = mix(desk, warm, smoothstep(-0.7, 0.8, wave) * 0.55);
+        col = mix(col, uAccent, clamp(spot * 0.10, 0.0, 0.14));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "interactive-pitch": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.34;
+        vec2 c = vec2(0.32, 0.05) + (uMouse - 0.5) * 0.25;
+        float d = length(p - c);
+        float pulse = exp(-2.4 * abs(d - mod(t * 0.45, 1.35))) * exp(-1.2 * d);
+        float atmo = exp(-1.5 * d);
+        vec3 night = vec3(0.027, 0.035, 0.059);
+        vec3 orbit = vec3(0.065, 0.095, 0.165);
+        vec3 col = mix(night, orbit, clamp(atmo * 0.85, 0.0, 1.0));
+        col += uAccent * (pulse * 0.28 + atmo * 0.14);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
   };
   const fragShader = shaderMap[mode];
 
@@ -5150,32 +5213,1568 @@ function buildGalleryStandaloneHtml(config: TemplateConfig): string {
 </html>`;
 }
 
+function buildSpatial3DStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "穹境空间 / VAULT 3D");
+  const title = escapeHtml(
+    config.heroTitle || "在三维光影深处，漫游建筑雕塑世界"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "全屏常驻 3D 摄影机雕塑空间：滚动驱动 Z 轴景深推拉，四角建筑十字星标 HUD 实时追踪视点坐标与镜头焦段。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约空间装置委托");
+  const accent = sanitizeColor(config.accentColor, "#E8C547");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showChapters = isEnabled(config.enabledSections, "chapters");
+  const showShowcase = isEnabled(config.enabledSections, "showcase");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  const heroHtml = showHero
+    ? `
+    <section class="sp-hero" id="hero">
+      <div class="container sp-hero-inner">
+        <div class="sp-kicker">SPATIAL CAMERA ENGINE · 00 / ENTRANCE</div>
+        <h1 class="sp-title js-cjk-reveal">${title}</h1>
+        <div class="sp-hero-foot">
+          <p class="sp-sub">${subtitle}</p>
+          <a href="#${showChapters ? "chapters" : showShowcase ? "showcase" : "cta"}" class="sp-btn js-magnetic">
+            <span>${cta}</span><span>↗</span>
+          </a>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const chaptersHtml = showChapters
+    ? `
+    <section class="sp-chapters" id="chapters">
+      <div class="container">
+        <div class="sp-kicker">01 / SCROLL DEPTH CHOREOGRAPHY</div>
+        <div class="chapter-stack">
+          <article class="chapter-card" data-depth="1.0">
+            <span class="ch-idx">CH.01 · Z = -12.0m</span>
+            <h2>序幕 · 静默体量</h2>
+            <p>摆脱传统上下翻页 PPT。随着滚轮推进，虚拟摄影机沿 Z 轴缓慢推入中央多面体建筑体量，光影在棱面间实时折射。</p>
+          </article>
+          <article class="chapter-card" data-depth="1.45">
+            <span class="ch-idx">CH.02 · Z = -24.5m</span>
+            <h2>折射 · 空间切面</h2>
+            <p>建筑十字星标 HUD 实时回报焦距、俯仰与视口比例，让观者像操控专业电影摄影机一样审视品牌空间。</p>
+          </article>
+          <article class="chapter-card" data-depth="1.85">
+            <span class="ch-idx">CH.03 · Z = -38.0m</span>
+            <h2>声场 · 材质共鸣</h2>
+            <p>克制的深空石墨基底配合品牌强调色地平光束，移动端自动限制 DPR 并在离屏时休眠渲染循环。</p>
+          </article>
+          <article class="chapter-card" data-depth="2.2">
+            <span class="ch-idx">CH.04 · Z = -52.0m</span>
+            <h2>边界 · 无限透视</h2>
+            <p>当滚动抵达最深景深，雕塑结构展开为全景轴测阵列，平滑衔接下方交互式机位展陈。</p>
+          </article>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const showcaseHtml = showShowcase
+    ? `
+    <section class="sp-showcase" id="showcase">
+      <div class="container">
+        <div class="sp-showcase-head">
+          <div>
+            <div class="sp-kicker">02 / CAMERA RIG &amp; SPATIAL ARCHIVE</div>
+            <h2 class="sp-h2">雕塑机位切换与空间档案</h2>
+          </div>
+          <div class="rig-tabs" role="tablist">
+            <button type="button" class="rig-tab is-active" data-rig="ortho">正交立面 50mm</button>
+            <button type="button" class="rig-tab" data-rig="axon">轴测鸟瞰 35mm</button>
+            <button type="button" class="rig-tab" data-rig="low">广角低机位 24mm</button>
+          </div>
+        </div>
+        <div class="rig-grid">
+          <article class="work-tile" data-work="0">
+            <div class="work-code">ARCHIVE · 01</div>
+            <h3>光穹展厅 · 声学悬挑体量</h3>
+            <p>上海西岸 · 2026 · 实时空间装置</p>
+            <span class="work-open">查看空间档案 ↗</span>
+          </article>
+          <article class="work-tile" data-work="1">
+            <div class="work-code">ARCHIVE · 02</div>
+            <h3>黑曜棱镜 · 数字品牌旗舰</h3>
+            <p>东京表参道 · 2026 · WebGL 摄影机漫游</p>
+            <span class="work-open">查看空间档案 ↗</span>
+          </article>
+          <article class="work-tile" data-work="2">
+            <div class="work-code">ARCHIVE · 03</div>
+            <h3>静默回廊 · 建筑双年展数字馆</h3>
+            <p>威尼斯 / 北京 · 2026 · 互动光影叙事</p>
+            <span class="work-open">查看空间档案 ↗</span>
+          </article>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const ctaHtml = showCta
+    ? `
+    <section class="sp-cta" id="cta">
+      <div class="container sp-cta-inner">
+        <div class="sp-kicker">03 / COMMISSION</div>
+        <h2 class="sp-h2">为你的品牌构建一座全屏常驻的数字空间雕塑</h2>
+        <button type="button" class="sp-btn js-magnetic" id="sp-cta-btn">
+          <span>${cta}</span><span>↗</span>
+        </button>
+        <footer class="sp-footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>31.2304° N, 121.4737° E · Motion Studio V3</span>
+        </footer>
+      </div>
+    </section>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 3D 摄影机雕塑空间</title>
+  <style>
+    :root {
+      --bg: #0A0B0D;
+      --fg: #F4F2ED;
+      --muted: rgba(244, 242, 237, 0.58);
+      --line: rgba(244, 242, 237, 0.14);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--fg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+    .stage-fixed {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+      background: radial-gradient(circle at 60% 35%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%), #0A0B0D;
+    }
+    #ambient-webgl, #sculpture-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #sculpture-canvas { z-index: 2; }
+    /* Architectural HUD */
+    .hud-layer { position: fixed; inset: 0; z-index: 30; pointer-events: none; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .hud-cross { position: absolute; width: 18px; height: 18px; }
+    .hud-cross::before, .hud-cross::after { content: ""; position: absolute; background: rgba(244,242,237,0.45); }
+    .hud-cross::before { left: 8px; top: 0; width: 1px; height: 18px; }
+    .hud-cross::after { top: 8px; left: 0; height: 1px; width: 18px; }
+    .hud-tl { top: 18px; left: 18px; }
+    .hud-tr { top: 18px; right: 18px; }
+    .hud-bl { bottom: 18px; left: 18px; }
+    .hud-br { bottom: 18px; right: 18px; }
+    .hud-readout { position: absolute; bottom: 20px; left: 48px; display: flex; gap: 18px; letter-spacing: 0.12em; }
+    .hud-readout strong { color: var(--accent); font-weight: 600; }
+    @media (max-width: 767px) { .hud-readout { display: none; } }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px clamp(44px, 5vw, 64px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(10, 11, 13, 0.58); backdrop-filter: blur(10px);
+    }
+    .brand { font-weight: 700; font-size: 14px; letter-spacing: 0.1em; display: inline-flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 8px; height: 8px; background: var(--accent); display: inline-block; }
+    .nav { display: flex; gap: 24px; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+    .nav a:hover { color: var(--fg); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    main { position: relative; z-index: 10; }
+    .sp-hero { min-height: 100svh; display: flex; align-items: flex-end; padding: 120px 0 88px; }
+    .sp-hero-inner { width: 100%; }
+    .sp-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 18px; }
+    .sp-title { margin: 0; font-size: clamp(36px, 6.4vw, 88px); line-height: 1.08; letter-spacing: -0.025em; max-width: 16ch; }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .sp-hero-foot { margin-top: 36px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px; }
+    .sp-sub { margin: 0; max-width: 48ch; color: var(--muted); line-height: 1.75; font-size: 16px; }
+    .sp-btn {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 15px 28px; border: 1px solid var(--accent); background: var(--accent); color: #0A0B0D;
+      font-weight: 700; font-size: 14px; letter-spacing: 0.06em; cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease; will-change: transform;
+    }
+    .sp-btn:hover { background: transparent; color: var(--fg); }
+
+    .sp-chapters { padding: 80px 0 120px; }
+    .chapter-stack { display: grid; gap: 28px; max-width: 560px; }
+    .chapter-card {
+      padding: 32px; border: 1px solid var(--line);
+      background: rgba(10, 11, 13, 0.72); backdrop-filter: blur(12px);
+      transition: border-color 0.25s ease;
+    }
+    .chapter-card:hover { border-color: var(--accent); }
+    .ch-idx { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--accent); }
+    .chapter-card h2 { margin: 12px 0 10px; font-size: 26px; }
+    .chapter-card p { margin: 0; color: var(--muted); line-height: 1.75; font-size: 14px; }
+
+    .sp-showcase { padding: 96px 0; border-top: 1px solid var(--line); background: rgba(10,11,13,0.78); backdrop-filter: blur(10px); }
+    .sp-showcase-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px; margin-bottom: 40px; }
+    .sp-h2 { margin: 0; font-size: clamp(28px, 4vw, 48px); line-height: 1.15; }
+    .rig-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rig-tab {
+      padding: 10px 16px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+      font-family: var(--font-mono); font-size: 12px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .rig-tab.is-active, .rig-tab:hover { border-color: var(--accent); color: var(--accent); }
+    .rig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+    .work-tile {
+      padding: 28px; border: 1px solid var(--line); background: rgba(255,255,255,0.02);
+      cursor: pointer; transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+    .work-tile:hover { border-color: var(--accent); transform: translateY(-4px); }
+    .work-code { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.16em; }
+    .work-tile h3 { margin: 14px 0 8px; font-size: 20px; }
+    .work-tile p { margin: 0 0 20px; font-size: 13px; color: var(--muted); }
+    .work-open { font-size: 12px; color: var(--fg); border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+
+    .sp-cta { padding: 110px 0 64px; border-top: 1px solid var(--line); background: rgba(10,11,13,0.88); }
+    .sp-cta-inner { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; }
+    .sp-footer {
+      width: 100%; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80; background: rgba(5,6,8,0.82); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box {
+      width: min(560px, 100%); border: 1px solid var(--line); background: #101216; padding: 32px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .modal-close { border: 1px solid var(--line); background: transparent; color: var(--fg); padding: 6px 12px; font-family: var(--font-mono); cursor: pointer; }
+    .modal-body { margin-top: 18px; color: var(--muted); line-height: 1.8; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="stage-fixed" aria-hidden="true">
+    ${webglCanvas}
+    <canvas id="sculpture-canvas"></canvas>
+  </div>
+  <div class="hud-layer" aria-hidden="true">
+    <span class="hud-cross hud-tl"></span>
+    <span class="hud-cross hud-tr"></span>
+    <span class="hud-cross hud-bl"></span>
+    <span class="hud-cross hud-br"></span>
+    <div class="hud-readout">
+      <span>CAM Z: <strong id="hud-z">-12.0m</strong></span>
+      <span>LENS: <strong id="hud-lens">50mm</strong></span>
+      <span>XY: <strong id="hud-xy">0.50 / 0.50</strong></span>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>${brand}</div>
+    <nav class="nav">
+      ${showChapters ? `<a href="#chapters">DEPTH 章节</a>` : ""}
+      ${showShowcase ? `<a href="#showcase">ARCHIVE 展陈</a>` : ""}
+      ${showCta ? `<a href="#cta">COMMISSION 委托</a>` : ""}
+    </nav>
+  </header>
+  <main>
+    ${heroHtml}
+    ${chaptersHtml}
+    ${showcaseHtml}
+    ${ctaHtml}
+  </main>
+  <div class="modal-backdrop" id="sp-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div class="sp-kicker" id="sp-modal-code">ARCHIVE</div>
+          <h3 id="sp-modal-title" style="margin:0;font-size:22px;"></h3>
+        </div>
+        <button type="button" class="modal-close" id="sp-modal-close">ESC</button>
+      </div>
+      <p class="modal-body" id="sp-modal-desc"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      var ACCENT = ${JSON.stringify(accent)};
+      ${config.enableWebGL ? buildInlineWebGLScript("spatial-3d", accent, speed) : ""}
+
+      // Persistent 3D Wireframe Architectural Sculpture Engine (Canvas 2D perspective projection)
+      var sc = document.getElementById("sculpture-canvas");
+      var ctx = sc ? sc.getContext("2d") : null;
+      var rigMode = "ortho";
+      var mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+      var scrollProgress = 0;
+
+      var hudZ = document.getElementById("hud-z");
+      var hudLens = document.getElementById("hud-lens");
+      var hudXY = document.getElementById("hud-xy");
+
+      window.addEventListener("pointermove", function (e) {
+        mouse.tx = e.clientX / Math.max(window.innerWidth, 1);
+        mouse.ty = e.clientY / Math.max(window.innerHeight, 1);
+        if (hudXY) hudXY.textContent = mouse.tx.toFixed(2) + " / " + mouse.ty.toFixed(2);
+      }, { passive: true });
+
+      window.addEventListener("scroll", function () {
+        var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        if (hudZ) hudZ.textContent = "-" + (12 + scrollProgress * 40).toFixed(1) + "m";
+      }, { passive: true });
+
+      if (sc && ctx) {
+        var verts = [];
+        var edges = [];
+        // Nested octahedron + architectural cube frame
+        var s1 = 1.0, s2 = 1.75;
+        verts.push(
+          [-s1,-s1,-s1],[s1,-s1,-s1],[s1,s1,-s1],[-s1,s1,-s1],
+          [-s1,-s1,s1],[s1,-s1,s1],[s1,s1,s1],[-s1,s1,s1],
+          [0,s2,0],[0,-s2,0],[s2,0,0],[-s2,0,0],[0,0,s2],[0,0,-s2]
+        );
+        edges.push(
+          [0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7],
+          [8,10],[8,11],[8,12],[8,13],[9,10],[9,11],[9,12],[9,13],[10,12],[12,11],[11,13],[13,10]
+        );
+
+        function resizeSc() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          sc.width = Math.floor(window.innerWidth * dpr);
+          sc.height = Math.floor(window.innerHeight * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resizeSc();
+        window.addEventListener("resize", resizeSc);
+
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var t0 = performance.now();
+        function drawSculpture(now) {
+          requestAnimationFrame(drawSculpture);
+          if (document.hidden) return;
+          mouse.x += (mouse.tx - mouse.x) * 0.06;
+          mouse.y += (mouse.ty - mouse.y) * 0.06;
+          var t = reduced ? 0 : ((now - t0) / 1000) * 0.35 * SPEED;
+          var w = window.innerWidth, h = window.innerHeight;
+          ctx.clearRect(0, 0, w, h);
+
+          var rigY = rigMode === "axon" ? 0.8 : rigMode === "low" ? -0.45 : 0.25;
+          var rigScale = rigMode === "low" ? 1.25 : rigMode === "axon" ? 0.92 : 1.0;
+          var ay = t + scrollProgress * 2.4 + (mouse.x - 0.5) * 0.9;
+          var ax = rigY + scrollProgress * 0.6 + (mouse.y - 0.5) * 0.6;
+          var camZ = 4.8 - scrollProgress * 1.6;
+          var fov = Math.min(w, h) * 0.58 * rigScale;
+          var cx = w * (w >= 900 ? 0.66 : 0.5);
+          var cy = h * 0.5;
+
+          var proj = verts.map(function (v) {
+            var x = v[0], y = v[1], z = v[2];
+            var x1 = x * Math.cos(ay) - z * Math.sin(ay);
+            var z1 = x * Math.sin(ay) + z * Math.cos(ay);
+            var y2 = y * Math.cos(ax) - z1 * Math.sin(ax);
+            var z2 = y * Math.sin(ax) + z1 * Math.cos(ax);
+            var scale = fov / Math.max(0.8, camZ + z2);
+            return [cx + x1 * scale, cy + y2 * scale, z2];
+          });
+
+          ctx.lineWidth = 1;
+          edges.forEach(function (e, idx) {
+            var p1 = proj[e[0]], p2 = proj[e[1]];
+            ctx.beginPath();
+            ctx.moveTo(p1[0], p1[1]);
+            ctx.lineTo(p2[0], p2[1]);
+            ctx.strokeStyle = idx >= 12 ? ACCENT : "rgba(244,242,237,0.34)";
+            ctx.globalAlpha = idx >= 12 ? 0.68 : 0.45;
+            ctx.stroke();
+          });
+          ctx.globalAlpha = 1;
+          proj.forEach(function (p, i) {
+            ctx.fillStyle = i >= 8 ? ACCENT : "#F4F2ED";
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], i >= 8 ? 3 : 2, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        requestAnimationFrame(drawSculpture);
+      }
+
+      // Rig tabs
+      document.querySelectorAll(".rig-tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".rig-tab").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          rigMode = btn.getAttribute("data-rig") || "ortho";
+          if (hudLens) hudLens.textContent = rigMode === "axon" ? "35mm" : rigMode === "low" ? "24mm" : "50mm";
+        });
+      });
+
+      // Modal
+      var works = [
+        { code: "ARCHIVE · 01", title: "光穹展厅 · 声学悬挑体量", desc: "以 28 米无柱悬挑结构承载实时光影与空间声场，网页端通过滚轮景深推拉还原从入口暗廊步入穹顶中庭的建筑压迫感与释怀感。" },
+        { code: "ARCHIVE · 02", title: "黑曜棱镜 · 数字品牌旗舰", desc: "围绕核心多面体雕塑建立常驻 3D 摄影机轨迹，替代传统平铺图文页，访客平均停留时长提升 2.8 倍。" },
+        { code: "ARCHIVE · 03", title: "静默回廊 · 建筑双年展数字馆", desc: "融合瑞士十字星标 HUD 与三机位实时切换，将实体建筑展陈完整转译为 60fps 浏览器零构建空间体验。" }
+      ];
+      var modal = document.getElementById("sp-modal");
+      var mCode = document.getElementById("sp-modal-code");
+      var mTitle = document.getElementById("sp-modal-title");
+      var mDesc = document.getElementById("sp-modal-desc");
+      function closeModal() { if (modal) modal.classList.remove("is-open"); }
+      document.querySelectorAll(".work-tile").forEach(function (tile) {
+        tile.addEventListener("click", function () {
+          var w = works[Number(tile.getAttribute("data-work") || 0)] || works[0];
+          if (mCode) mCode.textContent = w.code;
+          if (mTitle) mTitle.textContent = w.title;
+          if (mDesc) mDesc.textContent = w.desc;
+          if (modal) modal.classList.add("is-open");
+        });
+      });
+      var closeBtn = document.getElementById("sp-modal-close");
+      if (closeBtn) closeBtn.addEventListener("click", closeModal);
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+      // Magnetic buttons
+      document.querySelectorAll(".js-magnetic").forEach(function (el) {
+        el.addEventListener("pointermove", function (e) {
+          var r = el.getBoundingClientRect();
+          var dx = (e.clientX - (r.left + r.width / 2)) * 0.24;
+          var dy = (e.clientY - (r.top + r.height / 2)) * 0.24;
+          el.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)";
+        });
+        el.addEventListener("pointerleave", function () { el.style.transform = "translate(0,0)"; });
+      });
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.9 / SPEED, stagger: 0.042 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildInfinitePortfolioStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "异维工坊 / DERIVA LAB");
+  const title = escapeHtml(
+    config.heroTitle || "打破垂直翻页，自由拖拽探索的 2.5D 作品画布"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "按住画布任意拖拽平移，使用缩放按钮或滚轮缩放视角，点击散落在工作台上的作品卡片即可展开完整策展档案。"
+  );
+  const cta = escapeHtml(config.ctaText || "发起合作或下载简历");
+  const accent = sanitizeColor(config.accentColor, "#D94E28");
+  const speed = clampSpeed(config.motionSpeed);
+  const showCanvas = isEnabled(config.enabledSections, "canvas");
+  const showDossier = isEnabled(config.enabledSections, "dossier");
+  const showContact = isEnabled(config.enabledSections, "contact");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  const canvasHtml = showCanvas
+    ? `
+    <section class="ip-stage-wrap" id="canvas">
+      ${webglCanvas}
+      <div class="ip-overlay-head">
+        <div>
+          <div class="ip-kicker">2.5D INFINITE WORKSPACE · DRAG &amp; ZOOM</div>
+          <h1 class="ip-title js-cjk-reveal">${title}</h1>
+          <p class="ip-sub">${subtitle}</p>
+        </div>
+        <div class="ip-controls">
+          <div class="ip-filters">
+            <button type="button" class="ip-chip is-active" data-cat="all">全部作品</button>
+            <button type="button" class="ip-chip" data-cat="spatial">空间交互</button>
+            <button type="button" class="ip-chip" data-cat="object">器物硬件</button>
+            <button type="button" class="ip-chip" data-cat="editorial">出版视觉</button>
+          </div>
+          <div class="ip-zoom-bar">
+            <button type="button" id="zoom-out">−</button>
+            <span id="zoom-readout">100%</span>
+            <button type="button" id="zoom-in">+</button>
+            <button type="button" id="zoom-reset">复位</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ip-viewport" id="ip-viewport">
+        <div class="ip-world" id="ip-world">
+          <article class="ip-card" data-cat="spatial" data-idx="0" style="left:80px;top:60px;transform:rotate(-2deg);">
+            <div class="ip-thumb" style="background:linear-gradient(135deg,#1A1918,${accent});"><span>01 / SPATIAL</span></div>
+            <h3>Gufram 精神 · 可玩雕塑展厅</h3>
+            <p>WebGL 物理材质 / 2026</p>
+          </article>
+          <article class="ip-card" data-cat="object" data-idx="1" style="left:410px;top:30px;transform:rotate(1.8deg);">
+            <div class="ip-thumb" style="background:linear-gradient(135deg,#25282B,#586068);"><span>02 / OBJECT</span></div>
+            <h3>声律 SL-01 工业声学控制台</h3>
+            <p>3D 硬件交互 / 2026</p>
+          </article>
+          <article class="ip-card" data-cat="editorial" data-idx="2" style="left:740px;top:95px;transform:rotate(-1.2deg);">
+            <div class="ip-thumb" style="background:linear-gradient(135deg,#2E2722,#9B7E62);"><span>03 / EDITORIAL</span></div>
+            <h3>器物志 · 中文排印互动季刊</h3>
+            <p>Intl.Segmenter / 2025</p>
+          </article>
+          <article class="ip-card" data-cat="spatial" data-idx="3" style="left:210px;top:340px;transform:rotate(1.4deg);">
+            <div class="ip-thumb" style="background:linear-gradient(135deg,#121822,#2B4C7E);"><span>04 / SPATIAL</span></div>
+            <h3>筑境空间 · 瑞士三层图纸漫游</h3>
+            <p>建筑可视化 / 2025</p>
+          </article>
+          <article class="ip-card" data-cat="object" data-idx="4" style="left:570px;top:360px;transform:rotate(-2.2deg);">
+            <div class="ip-thumb" style="background:linear-gradient(135deg,#1C1C1E,${accent});"><span>05 / OBJECT</span></div>
+            <h3>触感合成器 · 浏览器微音效引擎</h3>
+            <p>Web Audio API / 2026</p>
+          </article>
+        </div>
+        <div class="ip-hud" id="ip-hud">X: 0 · Y: 0 · 按住拖拽画布</div>
+      </div>
+    </section>`
+    : "";
+
+  const dossierHtml = showDossier
+    ? `
+    <section class="ip-dossier" id="dossier">
+      <div class="container">
+        <div class="ip-kicker">02 / PLAYABLE DOSSIER &amp; EXPERIENCE</div>
+        <h2 class="ip-h2">触感互动简历与能力坐标</h2>
+        <div class="dossier-grid">
+          <div class="timeline-list" id="timeline-list">
+            <button type="button" class="tl-item is-active" data-tl="0">
+              <span>2024 — 2026</span><strong>首席创意技术总监 · 异维工坊</strong>
+            </button>
+            <button type="button" class="tl-item" data-tl="1">
+              <span>2022 — 2024</span><strong>高级动效工程师 · 光影数字旗舰</strong>
+            </button>
+            <button type="button" class="tl-item" data-tl="2">
+              <span>2019 — 2022</span><strong>交互设计师 · 独立出版与空间实验室</strong>
+            </button>
+          </div>
+          <div class="dossier-detail" id="dossier-detail">
+            <div class="ip-kicker" id="tl-period">2024 — 2026</div>
+            <h3 id="tl-role">首席创意技术总监 · 异维工坊</h3>
+            <p id="tl-desc">主导 Awwwards 级非 PPT 交互画布与 WebGL 实时空间站研发，沉淀中文分词动效引擎与单文件零构建交付体系。</p>
+            <div class="skill-pills">
+              <span>WebGL / GLSL</span><span>GSAP + Lenis</span><span>2.5D Canvas</span><span>Web Audio 合成</span><span>中文排版工程</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const contactHtml = showContact
+    ? `
+    <section class="ip-contact" id="contact">
+      <div class="container ip-contact-box">
+        <div class="ip-kicker">03 / STUDIO DISPATCH</div>
+        <h2 class="ip-h2">让我们一起做一件真正好玩、能被记住的网页</h2>
+        <div class="ip-contact-actions">
+          <button type="button" class="ip-btn js-magnetic" id="ip-cta-btn"><span>${cta}</span><span>↗</span></button>
+          <button type="button" class="ip-btn-ghost" id="copy-mail">复制邮箱：studio@deriva.design</button>
+        </div>
+        <footer class="ip-footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>Infinite 2.5D Portfolio · Motion Studio V3</span>
+        </footer>
+      </div>
+    </section>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 2.5D 无限画布作品集</title>
+  <style>
+    :root {
+      --bg: #EFECE6;
+      --card: #FAF8F4;
+      --ink: #141413;
+      --muted: #5F5B54;
+      --line: rgba(20, 20, 19, 0.14);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px clamp(20px, 4vw, 48px);
+      background: rgba(239, 236, 230, 0.86); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 700; font-size: 14px; letter-spacing: 0.06em; display: inline-flex; align-items: center; gap: 9px; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .nav { display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+    .nav a:hover { color: var(--ink); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .ip-stage-wrap { position: relative; padding: 32px clamp(20px, 4vw, 48px) 48px; border-bottom: 1px solid var(--line); overflow: hidden; }
+    #ambient-webgl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0.7; }
+    .ip-overlay-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; }
+    .ip-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--accent); margin-bottom: 10px; }
+    .ip-title { margin: 0; font-size: clamp(28px, 4.2vw, 54px); line-height: 1.1; max-width: 18ch; }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .ip-sub { margin: 12px 0 0; max-width: 52ch; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .ip-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .ip-filters, .ip-zoom-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ip-chip, .ip-zoom-bar button {
+      padding: 7px 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      font-size: 12px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .ip-chip.is-active, .ip-chip:hover, .ip-zoom-bar button:hover { border-color: var(--accent); background: var(--accent); color: #fff; }
+    #zoom-readout { font-family: var(--font-mono); font-size: 12px; min-width: 48px; text-align: center; }
+
+    .ip-viewport {
+      position: relative; z-index: 2; height: min(68vh, 620px); min-height: 440px;
+      border: 1px solid var(--line); background-color: rgba(250, 248, 244, 0.72);
+      background-image: radial-gradient(rgba(20,20,19,0.18) 1px, transparent 1px);
+      background-size: 24px 24px; overflow: hidden; cursor: grab; touch-action: none; user-select: none;
+    }
+    .ip-viewport:active { cursor: grabbing; }
+    .ip-world { position: absolute; left: 0; top: 0; width: 1120px; height: 680px; transform-origin: 0 0; will-change: transform; }
+    .ip-card {
+      position: absolute; width: 270px; padding: 14px; background: var(--card);
+      border: 1px solid var(--line); box-shadow: 0 14px 32px rgba(20,20,19,0.08);
+      cursor: pointer; transition: box-shadow 0.25s ease, opacity 0.25s ease;
+    }
+    .ip-card:hover { box-shadow: 0 22px 44px rgba(20,20,19,0.16); border-color: var(--accent); }
+    .ip-card.is-dimmed { opacity: 0.22; }
+    .ip-thumb {
+      height: 150px; display: flex; align-items: flex-end; padding: 12px;
+      color: rgba(255,255,255,0.88); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em;
+    }
+    .ip-card h3 { margin: 12px 0 4px; font-size: 16px; }
+    .ip-card p { margin: 0; font-size: 12px; color: var(--muted); }
+    .ip-hud {
+      position: absolute; left: 14px; bottom: 14px; padding: 6px 12px;
+      background: rgba(20,20,19,0.84); color: #FAF8F4; font-family: var(--font-mono); font-size: 11px;
+      pointer-events: none;
+    }
+
+    .ip-dossier { padding: 88px 0; border-bottom: 1px solid var(--line); }
+    .ip-h2 { margin: 0 0 32px; font-size: clamp(26px, 3.6vw, 44px); }
+    .dossier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
+    .timeline-list { display: flex; flex-direction: column; gap: 10px; }
+    .tl-item {
+      display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; text-align: left;
+      border: 1px solid var(--line); background: var(--card); cursor: pointer; transition: all 0.2s ease;
+    }
+    .tl-item span { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .tl-item.is-active, .tl-item:hover { border-color: var(--accent); transform: translateX(4px); }
+    .dossier-detail { padding: 28px; border: 1px solid var(--line); background: var(--card); }
+    .dossier-detail h3 { margin: 6px 0 12px; font-size: 22px; }
+    .dossier-detail p { margin: 0 0 20px; color: var(--muted); line-height: 1.8; font-size: 14px; }
+    .skill-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .skill-pills span { padding: 6px 12px; border: 1px solid var(--line); font-size: 12px; background: var(--bg); }
+
+    .ip-contact { padding: 88px 0 56px; }
+    .ip-contact-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .ip-btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 15px 28px;
+      border: 1px solid var(--ink); background: var(--ink); color: #FAF8F4;
+      font-weight: 600; font-size: 14px; cursor: pointer; will-change: transform;
+    }
+    .ip-btn:hover { background: var(--accent); border-color: var(--accent); }
+    .ip-btn-ghost { padding: 15px 22px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; cursor: pointer; }
+    .ip-footer {
+      margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(20,20,19,0.72); display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box { width: min(520px, 100%); background: var(--card); border: 1px solid var(--line); padding: 28px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>${brand}</div>
+    <nav class="nav">
+      ${showCanvas ? `<a href="#canvas">2.5D 画布</a>` : ""}
+      ${showDossier ? `<a href="#dossier">互动履历</a>` : ""}
+      ${showContact ? `<a href="#contact">联系合作</a>` : ""}
+    </nav>
+  </header>
+  <main>
+    ${canvasHtml}
+    ${dossierHtml}
+    ${contactHtml}
+  </main>
+  <div class="modal-backdrop" id="ip-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <div class="ip-kicker" id="ip-m-tag">PROJECT</div>
+          <h3 id="ip-m-title" style="margin:0;font-size:22px;"></h3>
+        </div>
+        <button type="button" id="ip-m-close" style="border:1px solid var(--line);background:transparent;padding:6px 10px;cursor:pointer;">ESC</button>
+      </div>
+      <p id="ip-m-desc" style="margin:16px 0 0;color:var(--muted);line-height:1.8;font-size:14px;"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      ${config.enableWebGL ? buildInlineWebGLScript("infinite-portfolio", accent, speed) : ""}
+
+      // 2.5D Infinite Drag & Zoom Canvas
+      var viewport = document.getElementById("ip-viewport");
+      var world = document.getElementById("ip-world");
+      var hud = document.getElementById("ip-hud");
+      var zoomLabel = document.getElementById("zoom-readout");
+      var state = { x: 24, y: 16, scale: 1, dragging: false, sx: 0, sy: 0, moved: false };
+
+      function applyTransform() {
+        if (world) world.style.transform = "translate3d(" + state.x.toFixed(1) + "px," + state.y.toFixed(1) + "px,0) scale(" + state.scale.toFixed(2) + ")";
+        if (hud) hud.textContent = "X: " + Math.round(state.x) + " · Y: " + Math.round(state.y) + " · ZOOM " + Math.round(state.scale * 100) + "%";
+        if (zoomLabel) zoomLabel.textContent = Math.round(state.scale * 100) + "%";
+      }
+      applyTransform();
+
+      if (viewport) {
+        viewport.addEventListener("pointerdown", function (e) {
+          state.dragging = true; state.moved = false;
+          state.sx = e.clientX - state.x; state.sy = e.clientY - state.y;
+          viewport.setPointerCapture && viewport.setPointerCapture(e.pointerId);
+        });
+        viewport.addEventListener("pointermove", function (e) {
+          if (!state.dragging) return;
+          var nx = e.clientX - state.sx, ny = e.clientY - state.sy;
+          if (Math.hypot(nx - state.x, ny - state.y) > 4) state.moved = true;
+          state.x = nx; state.y = ny;
+          applyTransform();
+        });
+        viewport.addEventListener("pointerup", function () { state.dragging = false; });
+        viewport.addEventListener("wheel", function (e) {
+          if (!e.ctrlKey && !e.metaKey) return;
+          e.preventDefault();
+          state.scale = Math.max(0.6, Math.min(1.6, state.scale - e.deltaY * 0.0015));
+          applyTransform();
+        }, { passive: false });
+      }
+      var zIn = document.getElementById("zoom-in");
+      var zOut = document.getElementById("zoom-out");
+      var zReset = document.getElementById("zoom-reset");
+      if (zIn) zIn.addEventListener("click", function () { state.scale = Math.min(1.6, state.scale + 0.15); applyTransform(); });
+      if (zOut) zOut.addEventListener("click", function () { state.scale = Math.max(0.6, state.scale - 0.15); applyTransform(); });
+      if (zReset) zReset.addEventListener("click", function () { state.x = 24; state.y = 16; state.scale = 1; applyTransform(); });
+
+      // Category filter
+      document.querySelectorAll(".ip-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          document.querySelectorAll(".ip-chip").forEach(function (c) { c.classList.remove("is-active"); });
+          chip.classList.add("is-active");
+          var cat = chip.getAttribute("data-cat");
+          document.querySelectorAll(".ip-card").forEach(function (card) {
+            var match = cat === "all" || card.getAttribute("data-cat") === cat;
+            card.classList.toggle("is-dimmed", !match);
+          });
+        });
+      });
+
+      // Card detail modal
+      var projects = [
+        { tag: "01 / SPATIAL", title: "Gufram 精神 · 可玩雕塑展厅", desc: "打破垂直滚动惯性，在浏览器工作台上以 2.5D 自由散落的方式陈列雕塑作品，支持任意拖拽与缩放检视。" },
+        { tag: "02 / OBJECT", title: "声律 SL-01 工业声学控制台", desc: "受博朗工业设计启发，融合金属拉丝饰面实时切换与声学频响读数联动。" },
+        { tag: "03 / EDITORIAL", title: "器物志 · 中文排印互动季刊", desc: "基于 Intl.Segmenter 原生中文分词与象牙纸面排印，为当代手工艺打造沉浸式数字刊物。" },
+        { tag: "04 / SPATIAL", title: "筑境空间 · 瑞士三层图纸漫游", desc: "以 1px 精密制图坐标与三层建筑平面交互切换，呈现清水混凝土空间的日照韵律。" },
+        { tag: "05 / OBJECT", title: "触感合成器 · 浏览器微音效引擎", desc: "零外部音频文件，纯 Web Audio API 实时合成清脆物理按压与阻尼微音效。" }
+      ];
+      var modal = document.getElementById("ip-modal");
+      document.querySelectorAll(".ip-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          if (state.moved) return;
+          var p = projects[Number(card.getAttribute("data-idx") || 0)] || projects[0];
+          document.getElementById("ip-m-tag").textContent = p.tag;
+          document.getElementById("ip-m-title").textContent = p.title;
+          document.getElementById("ip-m-desc").textContent = p.desc;
+          modal.classList.add("is-open");
+        });
+      });
+      var mClose = document.getElementById("ip-m-close");
+      if (mClose) mClose.addEventListener("click", function () { modal.classList.remove("is-open"); });
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) modal.classList.remove("is-open"); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal) modal.classList.remove("is-open"); });
+
+      // Interactive dossier timeline
+      var timeline = [
+        { period: "2024 — 2026", role: "首席创意技术总监 · 异维工坊", desc: "主导 Awwwards 级非 PPT 交互画布与 WebGL 实时空间站研发，沉淀中文分词动效引擎与单文件零构建交付体系。" },
+        { period: "2022 — 2024", role: "高级动效工程师 · 光影数字旗舰", desc: "负责 12+ 国际与本土品牌旗舰网站上线，建立 GSAP ScrollTrigger + Lenis 严苛 60fps 动效工程规范。" },
+        { period: "2019 — 2022", role: "交互设计师 · 独立出版与空间实验室", desc: "探索印刷网格与数字屏幕的跨界语言，作品入选多项国际数字设计年度展。" }
+      ];
+      document.querySelectorAll(".tl-item").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".tl-item").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          var t = timeline[Number(btn.getAttribute("data-tl") || 0)] || timeline[0];
+          document.getElementById("tl-period").textContent = t.period;
+          document.getElementById("tl-role").textContent = t.role;
+          document.getElementById("tl-desc").textContent = t.desc;
+        });
+      });
+
+      var copyBtn = document.getElementById("copy-mail");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText("studio@deriva.design").catch(function () {});
+          copyBtn.textContent = "已复制：studio@deriva.design";
+          setTimeout(function () { copyBtn.textContent = "复制邮箱：studio@deriva.design"; }, 2000);
+        });
+      }
+
+      document.querySelectorAll(".js-magnetic").forEach(function (el) {
+        el.addEventListener("pointermove", function (e) {
+          var r = el.getBoundingClientRect();
+          el.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * 0.22).toFixed(1) + "px," + ((e.clientY - r.top - r.height / 2) * 0.22).toFixed(1) + "px)";
+        });
+        el.addEventListener("pointerleave", function () { el.style.transform = "translate(0,0)"; });
+      });
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.85 / SPEED, stagger: 0.038 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildInteractivePitchStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "星图纪元 / ATLAS PITCH");
+  const title = escapeHtml(
+    config.heroTitle || "以实时 3D 飞线地球与数据叙事，重塑融资路演与年报"
+  );
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "告别静态 PDF 幻灯片：拖拽旋转全球节点脉冲飞线，实时切换多情景财务模型与季度里程碑，让投资人直接交互验证增长逻辑。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约投资人私享路演");
+  const accent = sanitizeColor(config.accentColor, "#38BDF8");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showGlobe = isEnabled(config.enabledSections, "globe");
+  const showMetrics = isEnabled(config.enabledSections, "metrics");
+  const showRoadmap = isEnabled(config.enabledSections, "roadmap");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglCanvas = config.enableWebGL
+    ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+    : "";
+
+  const heroHtml = showHero
+    ? `
+    <section class="pt-hero" id="hero">
+      ${webglCanvas}
+      <div class="container pt-hero-inner">
+        <div class="pt-badge">SERIES B · INTERACTIVE DATA STORY &amp; ANNUAL REPORT</div>
+        <h1 class="pt-title js-cjk-reveal">${title}</h1>
+        <p class="pt-sub">${subtitle}</p>
+        <div class="pt-hero-kpis">
+          <div><span>ARR 年化经常性收入</span><strong>¥1.84 亿</strong></div>
+          <div><span>净美元留存率 NDR</span><strong>138%</strong></div>
+          <div><span>全球实时边缘节点</span><strong>42 城</strong></div>
+        </div>
+        <a href="#${showGlobe ? "globe" : showMetrics ? "metrics" : "cta"}" class="pt-btn js-magnetic">
+          <span>${cta}</span><span>→</span>
+        </a>
+      </div>
+    </section>`
+    : "";
+
+  const globeHtml = showGlobe
+    ? `
+    <section class="pt-globe" id="globe">
+      <div class="container">
+        <div class="pt-sec-head">
+          <div>
+            <div class="pt-kicker">01 / GLOBAL PULSE NETWORK</div>
+            <h2 class="pt-h2">3D 脉冲飞线地球（拖拽旋转）</h2>
+          </div>
+          <div class="pt-tabs">
+            <button type="button" class="pt-tab is-active" data-region="global">全球总览</button>
+            <button type="button" class="pt-tab" data-region="apac">亚太核心</button>
+            <button type="button" class="pt-tab" data-region="west">欧美枢纽</button>
+          </div>
+        </div>
+        <div class="globe-layout">
+          <div class="globe-stage">
+            <canvas id="pitch-globe" width="520" height="520"></canvas>
+            <span class="globe-hint">按住鼠标左右拖拽旋转地球</span>
+          </div>
+          <div class="globe-stats" id="globe-stats">
+            <div class="stat-row"><span>当前监测区域</span><strong id="g-region">全球 42 边缘核心节点</strong></div>
+            <div class="stat-row"><span>日均跨区调度请求</span><strong id="g-req">18.6 亿次 / 日</strong></div>
+            <div class="stat-row"><span>平均跨洲飞线延迟</span><strong id="g-lat">34.2 ms</strong></div>
+            <div class="stat-row"><span>主力核心节点</span><strong id="g-nodes">上海 · 新加坡 · 东京 · 法兰克福 · 旧金山</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const metricsHtml = showMetrics
+    ? `
+    <section class="pt-metrics" id="metrics">
+      <div class="container">
+        <div class="pt-sec-head">
+          <div>
+            <div class="pt-kicker">02 / SCENARIO FINANCIAL MODEL</div>
+            <h2 class="pt-h2">多情景增长预测看板</h2>
+          </div>
+          <div class="pt-tabs">
+            <button type="button" class="sc-tab" data-sc="conservative">保守情景</button>
+            <button type="button" class="sc-tab is-active" data-sc="base">基准情景</button>
+            <button type="button" class="sc-tab" data-sc="hyper">爆发增长</button>
+          </div>
+        </div>
+        <div class="metrics-cards">
+          <div class="m-card"><span>2027E 预计 ARR</span><strong id="m-arr">¥3.60 亿</strong></div>
+          <div class="m-card"><span>毛利率 Gross Margin</span><strong id="m-gm">81.4%</strong></div>
+          <div class="m-card"><span>付费企业客户</span><strong id="m-cust">1,420 家</strong></div>
+        </div>
+        <div class="bar-chart" id="bar-chart">
+          <div class="bar-col"><div class="bar-fill" data-bar="0" style="height:34%"></div><span>2024</span></div>
+          <div class="bar-col"><div class="bar-fill" data-bar="1" style="height:52%"></div><span>2025</span></div>
+          <div class="bar-col"><div class="bar-fill" data-bar="2" style="height:74%"></div><span>2026</span></div>
+          <div class="bar-col"><div class="bar-fill" data-bar="3" style="height:92%"></div><span>2027E</span></div>
+        </div>
+      </div>
+    </section>`
+    : "";
+
+  const roadmapHtml = showRoadmap
+    ? `
+    <section class="pt-roadmap" id="roadmap">
+      <div class="container">
+        <div class="pt-kicker">03 / EXECUTION ROADMAP</div>
+        <h2 class="pt-h2">季度演进路线图</h2>
+        <div class="rm-grid">
+          <button type="button" class="rm-node is-active" data-rm="0"><span>Q1 2026</span><strong>多模态数据引擎 v3 发布</strong></button>
+          <button type="button" class="rm-node" data-rm="1"><span>Q2 2026</span><strong>亚太 12 城边缘集群扩容</strong></button>
+          <button type="button" class="rm-node" data-rm="2"><span>Q3 2026</span><strong>金融级合规与私有化交付</strong></button>
+          <button type="button" class="rm-node" data-rm="3"><span>Q4 2026</span><strong>海外生态伙伴计划上线</strong></button>
+        </div>
+        <p class="rm-detail" id="rm-detail">完成核心实时渲染与数据流编排引擎升级，单集群吞吐量提升 3.4 倍，支撑千万级并发交互查询。</p>
+      </div>
+    </section>`
+    : "";
+
+  const ctaHtml = showCta
+    ? `
+    <section class="pt-cta" id="cta">
+      <div class="container pt-cta-box">
+        <div class="pt-kicker">04 / INVESTOR RELATIONS</div>
+        <h2 class="pt-h2">获取完整数据室权限与创始人一对一路演</h2>
+        <button type="button" class="pt-btn js-magnetic" id="pt-cta-btn"><span>${cta}</span><span>→</span></button>
+        <footer class="pt-footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>Interactive Data Pitch · Motion Studio V3</span>
+        </footer>
+      </div>
+    </section>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 互动数据叙事与 3D 飞线地球</title>
+  <style>
+    :root {
+      --bg: #07090F;
+      --panel: #0D121E;
+      --fg: #F8FAFC;
+      --muted: #94A3B8;
+      --line: rgba(148, 163, 184, 0.16);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1200px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px clamp(20px, 4vw, 48px);
+      background: rgba(7, 9, 15, 0.84); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 700; font-size: 14px; letter-spacing: 0.08em; display: inline-flex; align-items: center; gap: 9px; }
+    .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .nav { display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+    .nav a:hover { color: var(--fg); }
+    @media (max-width: 767px) { .nav { display: none; } }
+
+    .pt-hero { position: relative; padding: 112px 0 88px; overflow: hidden; border-bottom: 1px solid var(--line); }
+    #ambient-webgl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .pt-hero-inner { position: relative; z-index: 2; }
+    .pt-badge {
+      display: inline-block; padding: 6px 12px; border: 1px solid var(--line);
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--accent); margin-bottom: 20px;
+    }
+    .pt-title { margin: 0; font-size: clamp(34px, 5.5vw, 72px); line-height: 1.1; max-width: 18ch; }
+    .cjk-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+    .cjk-word { display: inline-block; will-change: transform, opacity; }
+    .pt-sub { margin: 20px 0 32px; max-width: 56ch; color: var(--muted); line-height: 1.75; font-size: 16px; }
+    .pt-hero-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+      margin-bottom: 34px; max-width: 760px;
+    }
+    .pt-hero-kpis > div { padding: 18px; border: 1px solid var(--line); background: rgba(13,18,30,0.72); }
+    .pt-hero-kpis span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .pt-hero-kpis strong { font-size: 26px; color: var(--fg); font-family: var(--font-mono); }
+    .pt-btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 15px 28px;
+      border: 1px solid var(--accent); background: var(--accent); color: #07090F;
+      font-weight: 700; font-size: 14px; cursor: pointer; will-change: transform;
+    }
+
+    .pt-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 10px; }
+    .pt-h2 { margin: 0; font-size: clamp(26px, 3.6vw, 42px); }
+    .pt-sec-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 18px; margin-bottom: 36px; }
+    .pt-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pt-tab, .sc-tab {
+      padding: 9px 16px; border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+      font-size: 13px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .pt-tab.is-active, .sc-tab.is-active, .pt-tab:hover, .sc-tab:hover { border-color: var(--accent); color: var(--accent); }
+
+    .pt-globe, .pt-metrics, .pt-roadmap { padding: 88px 0; border-bottom: 1px solid var(--line); }
+    .globe-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 32px; align-items: center; }
+    .globe-stage {
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; border: 1px solid var(--line); background: var(--panel);
+    }
+    #pitch-globe { width: min(100%, 420px); height: auto; cursor: grab; touch-action: none; }
+    #pitch-globe:active { cursor: grabbing; }
+    .globe-hint { margin-top: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .globe-stats { display: flex; flex-direction: column; gap: 14px; }
+    .stat-row { padding: 18px 20px; border: 1px solid var(--line); background: var(--panel); }
+    .stat-row span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat-row strong { font-size: 18px; }
+
+    .metrics-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .m-card { padding: 22px; border: 1px solid var(--line); background: var(--panel); }
+    .m-card span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .m-card strong { font-size: 28px; font-family: var(--font-mono); color: var(--accent); }
+    .bar-chart {
+      height: 220px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-items: end;
+      padding: 24px; border: 1px solid var(--line); background: var(--panel);
+    }
+    .bar-col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; }
+    .bar-fill { width: min(64px, 70%); background: linear-gradient(180deg, var(--accent), rgba(56,189,248,0.22)); transition: height 0.45s cubic-bezier(0.22,1,0.36,1); }
+    .bar-col span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+    .rm-grid { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .rm-node {
+      padding: 18px; text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+      cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color 0.2s ease;
+    }
+    .rm-node span { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+    .rm-node.is-active, .rm-node:hover { border-color: var(--accent); }
+    .rm-detail { margin: 22px 0 0; padding: 22px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); line-height: 1.8; font-size: 14px; }
+
+    .pt-cta { padding: 88px 0 56px; }
+    .pt-cta-box { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+    .pt-footer {
+      width: 100%; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>${brand}</div>
+    <nav class="nav">
+      ${showGlobe ? `<a href="#globe">3D 飞线地球</a>` : ""}
+      ${showMetrics ? `<a href="#metrics">多情景指标</a>` : ""}
+      ${showRoadmap ? `<a href="#roadmap">路线图</a>` : ""}
+      ${showCta ? `<a href="#cta">投资人预约</a>` : ""}
+    </nav>
+  </header>
+  <main>
+    ${heroHtml}
+    ${globeHtml}
+    ${metricsHtml}
+    ${roadmapHtml}
+    ${ctaHtml}
+  </main>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      var ACCENT = ${JSON.stringify(accent)};
+      ${config.enableWebGL ? buildInlineWebGLScript("interactive-pitch", accent, speed) : ""}
+
+      // Interactive 3D Pulse Arc Globe (Canvas 2D orthographic sphere projection)
+      var gc = document.getElementById("pitch-globe");
+      var gctx = gc ? gc.getContext("2d") : null;
+      var rotY = 0.4, targetRotY = 0.4, dragging = false, lastX = 0;
+
+      if (gc && gctx) {
+        gc.addEventListener("pointerdown", function (e) { dragging = true; lastX = e.clientX; });
+        window.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          targetRotY += (e.clientX - lastX) * 0.008;
+          lastX = e.clientX;
+        });
+        window.addEventListener("pointerup", function () { dragging = false; });
+
+        var cities = [
+          { lat: 31.2, lon: 121.5 }, { lat: 35.7, lon: 139.7 }, { lat: 1.3, lon: 103.8 },
+          { lat: 50.1, lon: 8.7 }, { lat: 37.8, lon: -122.4 }, { lat: 40.7, lon: -74.0 }
+        ];
+        var arcs = [[0,1],[0,2],[0,3],[1,4],[3,5],[2,3]];
+
+        function to3D(lat, lon, r) {
+          var phi = (90 - lat) * Math.PI / 180;
+          var theta = (lon + 180) * Math.PI / 180 + rotY;
+          return {
+            x: -r * Math.sin(phi) * Math.cos(theta),
+            y: r * Math.cos(phi),
+            z: r * Math.sin(phi) * Math.sin(theta)
+          };
+        }
+
+        var t0 = performance.now();
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function renderGlobe(now) {
+          requestAnimationFrame(renderGlobe);
+          if (document.hidden) return;
+          if (!dragging && !reduced) targetRotY += 0.003 * SPEED;
+          rotY += (targetRotY - rotY) * 0.08;
+          var w = gc.width, h = gc.height, cx = w / 2, cy = h / 2, r = w * 0.36;
+          gctx.clearRect(0, 0, w, h);
+
+          // Sphere outline & graticule
+          gctx.beginPath(); gctx.arc(cx, cy, r, 0, Math.PI * 2);
+          gctx.strokeStyle = "rgba(148,163,184,0.28)"; gctx.lineWidth = 1.5; gctx.stroke();
+
+          for (var lat = -60; lat <= 60; lat += 30) {
+            gctx.beginPath();
+            for (var lon = -180; lon <= 180; lon += 10) {
+              var pt = to3D(lat, lon, r);
+              if (lon === -180) gctx.moveTo(cx + pt.x, cy - pt.y);
+              else gctx.lineTo(cx + pt.x, cy - pt.y);
+            }
+            gctx.strokeStyle = "rgba(148,163,184,0.12)"; gctx.lineWidth = 1; gctx.stroke();
+          }
+
+          var pulse = ((now - t0) / 1400 * SPEED) % 1;
+          arcs.forEach(function (pair, idx) {
+            var a = to3D(cities[pair[0]].lat, cities[pair[0]].lon, r);
+            var b = to3D(cities[pair[1]].lat, cities[pair[1]].lon, r);
+            var mx = (a.x + b.x) * 0.5 * 1.28, my = (a.y + b.y) * 0.5 * 1.28;
+            gctx.beginPath();
+            gctx.moveTo(cx + a.x, cy - a.y);
+            gctx.quadraticCurveTo(cx + mx, cy - my, cx + b.x, cy - b.y);
+            gctx.strokeStyle = ACCENT;
+            gctx.globalAlpha = 0.45;
+            gctx.lineWidth = 1.6;
+            gctx.stroke();
+
+            var tt = (pulse + idx * 0.16) % 1;
+            var px = (1 - tt) * (1 - tt) * a.x + 2 * (1 - tt) * tt * mx + tt * tt * b.x;
+            var py = (1 - tt) * (1 - tt) * a.y + 2 * (1 - tt) * tt * my + tt * tt * b.y;
+            gctx.globalAlpha = 1;
+            gctx.fillStyle = "#FFFFFF";
+            gctx.beginPath(); gctx.arc(cx + px, cy - py, 3, 0, Math.PI * 2); gctx.fill();
+          });
+
+          cities.forEach(function (c) {
+            var p = to3D(c.lat, c.lon, r);
+            if (p.z < -r * 0.25) return;
+            gctx.fillStyle = ACCENT;
+            gctx.beginPath(); gctx.arc(cx + p.x, cy - p.y, 4.5, 0, Math.PI * 2); gctx.fill();
+          });
+        }
+        requestAnimationFrame(renderGlobe);
+      }
+
+      // Region tabs
+      var regions = {
+        global: { rot: 0.4, region: "全球 42 边缘核心节点", req: "18.6 亿次 / 日", lat: "34.2 ms", nodes: "上海 · 新加坡 · 东京 · 法兰克福 · 旧金山" },
+        apac: { rot: -0.6, region: "亚太 18 边缘核心节点", req: "11.2 亿次 / 日", lat: "18.4 ms", nodes: "上海 · 北京 · 深圳 · 新加坡 · 东京" },
+        west: { rot: 2.1, region: "欧美 24 边缘核心节点", req: "7.4 亿次 / 日", lat: "29.1 ms", nodes: "法兰克福 · 伦敦 · 旧金山 · 纽约" }
+      };
+      document.querySelectorAll(".pt-tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".pt-tab").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          var r = regions[btn.getAttribute("data-region") || "global"];
+          targetRotY = r.rot;
+          document.getElementById("g-region").textContent = r.region;
+          document.getElementById("g-req").textContent = r.req;
+          document.getElementById("g-lat").textContent = r.lat;
+          document.getElementById("g-nodes").textContent = r.nodes;
+        });
+      });
+
+      // Scenario model switcher
+      var scenarios = {
+        conservative: { arr: "¥2.65 亿", gm: "78.2%", cust: "1,080 家", bars: [34, 48, 62, 72] },
+        base: { arr: "¥3.60 亿", gm: "81.4%", cust: "1,420 家", bars: [34, 52, 74, 92] },
+        hyper: { arr: "¥4.85 亿", gm: "84.6%", cust: "1,960 家", bars: [34, 58, 84, 100] }
+      };
+      document.querySelectorAll(".sc-tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".sc-tab").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          var s = scenarios[btn.getAttribute("data-sc") || "base"];
+          document.getElementById("m-arr").textContent = s.arr;
+          document.getElementById("m-gm").textContent = s.gm;
+          document.getElementById("m-cust").textContent = s.cust;
+          document.querySelectorAll(".bar-fill").forEach(function (bar, i) {
+            bar.style.height = (s.bars[i] || 50) + "%";
+          });
+        });
+      });
+
+      // Roadmap nodes
+      var rmTexts = [
+        "完成核心实时渲染与数据流编排引擎升级，单集群吞吐量提升 3.4 倍，支撑千万级并发交互查询。",
+        "在亚太 12 个核心枢纽城市部署新一代低延迟节点，跨境数据同步 P99 降至 18ms 以内。",
+        "通过 ISO 27001 与等保三级认证，面向金融与头部制造客户提供全栈私有化部署能力。",
+        "启动北美与欧洲渠道伙伴计划，海外 ARR 占比预计于年底突破 35%。"
+      ];
+      document.querySelectorAll(".rm-node").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".rm-node").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          var d = document.getElementById("rm-detail");
+          if (d) d.textContent = rmTexts[Number(btn.getAttribute("data-rm") || 0)] || rmTexts[0];
+        });
+      });
+
+      document.querySelectorAll(".js-magnetic").forEach(function (el) {
+        el.addEventListener("pointermove", function (e) {
+          var r = el.getBoundingClientRect();
+          el.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * 0.22).toFixed(1) + "px," + ((e.clientY - r.top - r.height / 2) * 0.22).toFixed(1) + "px)";
+        });
+        el.addEventListener("pointerleave", function () { el.style.transform = "translate(0,0)"; });
+      });
+
+      function segmentChinese(text) {
+        if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+          var seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+          return Array.from(seg.segment(text), function (s) { return s.segment; });
+        }
+        return Array.from(text);
+      }
+
+      window.__initMotionRuntime = function () {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasGsap = typeof window.gsap !== "undefined";
+        var hasST = typeof window.ScrollTrigger !== "undefined";
+        if (hasGsap && hasST) window.gsap.registerPlugin(window.ScrollTrigger);
+        if (!reduced && typeof window.Lenis !== "undefined") {
+          var lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
+          if (hasGsap && hasST) {
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+            window.gsap.ticker.lagSmoothing(0);
+          }
+        }
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          document.querySelectorAll(".js-cjk-reveal").forEach(function (el) {
+            var parts = segmentChinese(el.textContent || "");
+            el.innerHTML = parts.map(function (p) {
+              return '<span class="cjk-mask"><span class="cjk-word">' + p.replace(/</g, "&lt;") + '</span></span>';
+            }).join("");
+            if (hasGsap && !reduced) {
+              window.gsap.from(el.querySelectorAll(".cjk-word"), {
+                yPercent: 108, opacity: 0, duration: 0.85 / SPEED, stagger: 0.04 / SPEED, ease: "power3.out"
+              });
+            }
+          });
+        });
+      };
+    })();
+  </script>
+  ${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+/**
+ * Injects optional Whiteboard plugin enhancements into any generated standalone HTML:
+ * - Serialized `window.__WHITEBOARD_PLUGINS__` config metadata
+ * - Cinema opening curtain preloader when `config.plugins?.enablePreloader` is true
+ * - Web Audio tactile micro-interaction sound engine & toggle when `config.plugins?.soundEnabled` is true
+ */
+function injectWhiteboardPluginRuntime(
+  html: string,
+  config: TemplateConfig
+): string {
+  const plugins = config.plugins;
+  if (!plugins) return html;
+
+  const brand = escapeHtml(config.brandName || "MOTION STUDIO");
+  const accent = sanitizeColor(config.accentColor, "#FF4D2E");
+  const speed = clampSpeed(config.motionSpeed);
+
+  const preloaderStyleAndMarkup = plugins.enablePreloader
+    ? `
+  <style id="wb-preloader-style">
+    .wb-preloader {
+      position: fixed; inset: 0; z-index: 9999; pointer-events: all;
+      display: flex; align-items: center; justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      transition: opacity 0.45s ease;
+    }
+    .wb-curtain-top, .wb-curtain-bot {
+      position: absolute; left: 0; right: 0; height: 50%; background: #090A0D;
+      transition: transform ${(0.75 / speed).toFixed(2)}s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    .wb-curtain-top { top: 0; }
+    .wb-curtain-bot { bottom: 0; }
+    .wb-preloader.is-done .wb-curtain-top { transform: translateY(-102%); }
+    .wb-preloader.is-done .wb-curtain-bot { transform: translateY(102%); }
+    .wb-preloader.is-done { pointer-events: none; }
+    .wb-preloader-center {
+      position: relative; z-index: 2; text-align: center; color: #F4F2ED;
+      transition: opacity 0.3s ease;
+    }
+    .wb-preloader.is-done .wb-preloader-center { opacity: 0; }
+    .wb-preloader-pct { font-size: clamp(32px, 6vw, 64px); font-weight: 700; letter-spacing: 0.08em; color: ${accent}; }
+    .wb-preloader-brand { margin-top: 8px; font-size: 11px; letter-spacing: 0.24em; opacity: 0.65; }
+  </style>
+  <div class="wb-preloader" id="wb-preloader" aria-hidden="true">
+    <div class="wb-curtain-top"></div>
+    <div class="wb-curtain-bot"></div>
+    <div class="wb-preloader-center">
+      <div class="wb-preloader-pct" id="wb-preloader-pct">00%</div>
+      <div class="wb-preloader-brand">${brand}</div>
+    </div>
+  </div>`
+    : "";
+
+  const soundMarkup = plugins.soundEnabled
+    ? `
+  <button type="button" id="wb-sound-toggle" aria-pressed="true" style="position:fixed;right:18px;bottom:18px;z-index:9000;padding:8px 14px;border:1px solid rgba(255,255,255,0.22);background:rgba(12,13,16,0.82);color:#F4F2ED;backdrop-filter:blur(8px);font-family:ui-monospace,monospace;font-size:11px;letter-spacing:0.12em;cursor:pointer;">
+    SFX: ON
+  </button>`
+    : "";
+
+  const runtimeScript = `
+  <script id="wb-plugins-runtime">
+    window.__WHITEBOARD_PLUGINS__ = ${JSON.stringify(plugins)};
+    (function () {
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      ${
+        plugins.enablePreloader
+          ? `
+      var pre = document.getElementById("wb-preloader");
+      var pctEl = document.getElementById("wb-preloader-pct");
+      if (pre) {
+        if (reduced) {
+          pre.remove();
+        } else {
+          var p = 0;
+          var iv = setInterval(function () {
+            p = Math.min(100, p + Math.ceil(7 * ${speed.toFixed(2)}));
+            if (pctEl) pctEl.textContent = (p < 10 ? "0" : "") + p + "%";
+            if (p >= 100) {
+              clearInterval(iv);
+              pre.classList.add("is-done");
+              setTimeout(function () { if (pre && pre.parentNode) pre.parentNode.removeChild(pre); }, 850);
+            }
+          }, 26);
+        }
+      }`
+          : ""
+      }
+      ${
+        plugins.soundEnabled
+          ? `
+      var sfxOn = true;
+      var audioCtx = null;
+      function playTone(freq, dur, gainVal) {
+        if (!sfxOn) return;
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (e) {}
+      }
+      var toggleBtn = document.getElementById("wb-sound-toggle");
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", function () {
+          sfxOn = !sfxOn;
+          toggleBtn.textContent = sfxOn ? "SFX: ON" : "SFX: OFF";
+          toggleBtn.setAttribute("aria-pressed", String(sfxOn));
+          if (sfxOn) playTone(620, 0.06, 0.04);
+        });
+      }
+      document.addEventListener("click", function (e) {
+        var target = e.target && e.target.closest ? e.target.closest("button, a, [role='tab']") : null;
+        if (target && target.id !== "wb-sound-toggle") playTone(480, 0.045, 0.03);
+      });`
+          : ""
+      }
+    })();
+  </script>`;
+
+  let out = html;
+  if (preloaderStyleAndMarkup && out.includes("<body>")) {
+    out = out.replace("<body>", `<body>${preloaderStyleAndMarkup}`);
+  }
+  if (out.includes("</body>")) {
+    out = out.replace("</body>", `${soundMarkup}${runtimeScript}\n</body>`);
+  }
+  return out;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
- * for any of the 8 flagship templates, reflecting every TemplateConfig customization
+ * for any of the 11 flagship templates, reflecting every TemplateConfig customization
  * (brandName, heroTitle, heroSubtitle, accentColor, motionSpeed, enableWebGL,
- * enabledSections, ctaText).
+ * enabledSections, ctaText, and Whiteboard plugin bindings).
  */
 export function generateStandaloneTemplateHtml(
   templateId: TemplateId,
   config: TemplateConfig
 ): string {
+  let html: string;
   switch (templateId) {
     case "agency":
-      return buildAgencyStandaloneHtml(config);
+      html = buildAgencyStandaloneHtml(config);
+      break;
     case "saas":
-      return buildSaasStandaloneHtml(config);
+      html = buildSaasStandaloneHtml(config);
+      break;
     case "product-3d":
-      return buildProduct3DStandaloneHtml(config);
+      html = buildProduct3DStandaloneHtml(config);
+      break;
     case "editorial":
-      return buildEditorialStandaloneHtml(config);
+      html = buildEditorialStandaloneHtml(config);
+      break;
     case "architecture":
-      return buildArchitectureStandaloneHtml(config);
+      html = buildArchitectureStandaloneHtml(config);
+      break;
     case "cinematic":
-      return buildCinematicStandaloneHtml(config);
+      html = buildCinematicStandaloneHtml(config);
+      break;
     case "fashion":
-      return buildFashionStandaloneHtml(config);
+      html = buildFashionStandaloneHtml(config);
+      break;
     case "gallery":
-      return buildGalleryStandaloneHtml(config);
+      html = buildGalleryStandaloneHtml(config);
+      break;
+    case "spatial-3d":
+      html = buildSpatial3DStandaloneHtml(config);
+      break;
+    case "infinite-portfolio":
+      html = buildInfinitePortfolioStandaloneHtml(config);
+      break;
+    case "interactive-pitch":
+      html = buildInteractivePitchStandaloneHtml(config);
+      break;
   }
+  return injectWhiteboardPluginRuntime(html, config);
 }

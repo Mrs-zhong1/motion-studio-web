@@ -2,6 +2,7 @@ import type {
   MotionComponentMeta,
   TemplateConfig,
   TemplateId,
+  WhiteboardPluginBindings,
 } from "../motion/types";
 
 interface SectionDescriptor {
@@ -243,6 +244,84 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
         "克制的白盒购票与导览预约横幅 + 磁吸主按钮 + 美术馆馆址与版权页脚",
     },
   ],
+  "spatial-3d": [
+    {
+      id: "hero",
+      label: "电影开场帷幕与全屏常驻 3D 雕塑世界 (Hero)",
+      summary:
+        "对标 pear.no + grandecharte.co：电影开场百分比帷幕揭示 + 全屏常驻 3D 摄影机雕塑空间（Three.js / 原生 WebGL1）+ 四角建筑十字星标 HUD 与实时焦距/坐标读数 + Intl.Segmenter 按词揭示主标题",
+    },
+    {
+      id: "chapters",
+      label: "滚轮景深推拉空间章节 (Depth Chapters)",
+      summary:
+        "滚动驱动摄影机 Z 轴景深推拉穿越 4 个建筑光影章节（序幕·静默体量 / 折射·空间切面 / 声场·材质共鸣 / 边界·无限透视），背景 3D 雕塑随滚动实时旋转与缩放景深",
+    },
+    {
+      id: "showcase",
+      label: "建筑雕塑作品展陈与镜头切换 (Spatial Showcase)",
+      summary:
+        "支持切换多组空间雕塑机位视角（正交立面 / 轴测鸟瞰 / 广角低机位）并点击展开空间策展档案灯箱（支持 ESC 与遮罩关闭）",
+    },
+    {
+      id: "cta",
+      label: "空间装置委托尾屏与 HUD 页脚 (CTA & Footer)",
+      summary:
+        "深空建筑感收尾宣言 + 物理弹簧磁吸主按钮 + 经纬度坐标与版权页脚",
+    },
+  ],
+  "infinite-portfolio": [
+    {
+      id: "canvas",
+      label: "2.5D 无限拖拽与缩放作品画布 (Infinite 2.5D Canvas)",
+      summary:
+        "对标 Gufram / Deriva / Weisdevice：彻底打破传统垂直翻页 PPT，首屏即进入可自由鼠标拖拽惯性平移、滚轮/按钮无级缩放（0.6x–1.6x）、一键复位与分类筛选的 2.5D 作品散落画布，点击任意浮动作品卡弹出详情档案",
+    },
+    {
+      id: "dossier",
+      label: "可玩触感互动简历与能力矩阵 (Interactive Dossier)",
+      summary:
+        "触感纸质工作台风格：可点击切换的履历时间轴卡片、悬停物理微倾的技能标签徽章与实时项目指标抽屉",
+    },
+    {
+      id: "contact",
+      label: "工作室联络尾屏与磁吸名片 (Contact & Footer)",
+      summary:
+        "复古工业名片式收尾 + 物理磁吸主按钮 + 一键复制邮箱与版权页脚",
+    },
+  ],
+  "interactive-pitch": [
+    {
+      id: "hero",
+      label: "互动数据叙事首屏 (Hero)",
+      summary:
+        "对标 The Pudding / GitHub Globe：深空编辑部数据叙事封面 + Intl.Segmenter 中文大标题 + 核心融资/年度报告速览指标胶囊与磁吸探索按钮",
+    },
+    {
+      id: "globe",
+      label: "3D 脉冲飞线地球与区域节点 (3D Pulse Globe)",
+      summary:
+        "可鼠标拖拽旋转的 3D 经纬球体与动态大圆脉冲飞线，支持切换区域视角（全球总览 / 亚太核心 / 欧美枢纽）实时高亮城市节点与吞吐读数",
+    },
+    {
+      id: "metrics",
+      label: "滚轮数据叙事与多情景指标台 (Scroll Metrics)",
+      summary:
+        "支持保守 / 基准 / 爆发增长三情景切换的互动财务与增长看板，实时驱动数字滚动计数与条形/曲线趋势图过渡",
+    },
+    {
+      id: "roadmap",
+      label: "交互式里程碑演进轴 (Interactive Roadmap)",
+      summary:
+        "可点击与滚动联动的季度路线图节点，展开展示产品交付、商业化节点与关键技术壁垒",
+    },
+    {
+      id: "cta",
+      label: "投资人/合作方预约尾屏 (CTA & Footer)",
+      summary:
+        "高可信度机构级收尾横幅 + 物理磁吸预约/下载 BP 按钮 + 报告期号与页脚",
+    },
+  ],
 };
 
 const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
@@ -254,6 +333,9 @@ const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
   cinematic: "暗房影业 35mm 宽银幕电影站（Cinematic / 2.39:1）",
   fashion: "素序高定 极简奢华时装站（Fashion / Haute Couture）",
   gallery: "白盒美术馆 当代艺术策展站（Gallery / White Cube）",
+  "spatial-3d": "穹境空间 3D 摄影机雕塑漫游旗舰站（Spatial 3D / pear.no × grandecharte）",
+  "infinite-portfolio": "异维工坊 2.5D 无限拖拽画布作品集（Infinite Portfolio / Gufram × Deriva）",
+  "interactive-pitch": "星图纪元 3D 飞线地球数据叙事 BP（Interactive Pitch / The Pudding × GitHub Globe）",
 };
 
 const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
@@ -265,6 +347,9 @@ const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
   cinematic: "Darkroom Pictures 35mm Cinema Showcase (CinematicTemplate)",
   fashion: "Suxu Atelier Haute Couture Lookbook (FashionTemplate)",
   gallery: "White Cube Contemporary Art Museum (GalleryTemplate)",
+  "spatial-3d": "Spatial 3D Camera Sculpture World (Spatial3DTemplate)",
+  "infinite-portfolio": "2.5D Infinite Drag & Zoom Portfolio Canvas (InfinitePortfolioTemplate)",
+  "interactive-pitch": "Interactive Data Story & 3D Pulse Globe Pitch Deck (InteractivePitchTemplate)",
 };
 
 const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
@@ -283,6 +368,12 @@ const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
     "三季高定 Lookbook（2026 春夏 / 2026 秋冬 / 高定胶囊）切换器实时更新造型画幅、编号与面料数据，点击造型可打开高定细节灯箱（支持 ESC 与遮罩关闭）；工坊工艺维度支持交互切换。",
   gallery:
     "三展厅（一号 / 二号 / 三号展厅）策展导览切换器实时更新带 14px 物理白色画框卡纸装裱的馆藏作品；点击任意作品打开带可播放/暂停语音导览进度条与文字解说的灯箱弹窗（支持 ESC 与遮罩关闭）。",
+  "spatial-3d":
+    "全屏常驻 3D 雕塑画布随页面滚动实时推拉摄影机 Z 轴景深并响应鼠标视差，四角建筑十字星标 HUD 实时刷新深度与光标坐标；机位视角切换与作品灯箱弹窗全部用真实原生 JS 实现（支持 ESC 与遮罩关闭）。",
+  "infinite-portfolio":
+    "首屏 2.5D 作品画布必须支持真实的鼠标/触控惯性拖拽平移、滚轮/按钮缩放（0.6x–1.6x）、一键复位视角、分类高亮筛选以及点击作品卡弹出详情档案；互动简历时间轴支持点击切换。",
+  "interactive-pitch":
+    "3D 脉冲飞线地球必须支持真实鼠标拖拽旋转与区域视角切换（全球总览 / 亚太核心 / 欧美枢纽）；数据指标台支持保守/基准/爆发三情景切换并实时更新可视化图表与读数；路线图节点支持交互展开。",
 };
 
 function isSectionEnabled(
@@ -411,7 +502,94 @@ function getAestheticGuidelines(
         "- **严禁事项**：严禁使用霓虹渐变、娱乐化动效或破坏墙面呼吸感的拥挤网格；所有作品必须保留物理画框卡纸与标准博物馆展签（艺术家、年份、媒材、尺寸）。",
         "- **交互灵魂**：三展厅（一号 / 二号 / 三号展厅）策展导览切换 + 点击任意装裱作品打开带语音导览播放控制与策展解说的灯箱弹窗 + 策展人手记滚动显影。",
       ].join("\n");
+
+    case "spatial-3d":
+      return [
+        "- **模板定位**：穹境空间 全屏常驻 3D 摄影机雕塑漫游旗舰站（对标 pear.no / grandecharte.co — 彻底告别传统垂直 PPT 切片）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深空建筑石墨黑（`#0A0B0D`）+ 极细 1px 建筑发丝线（`rgba(244,242,237,0.14)`）+ 雕塑暖石白（`#F4F2ED`）**构成博物馆级的空间纵深感；品牌强调色 `" +
+          accentColor +
+          "` 仅克制地用于 HUD 焦距刻度、星标焦点与主 CTA。",
+        "- **严禁事项**：严禁做成常规上下堆叠的 SaaS 卡片页或廉价赛博朋克霓虹发光；3D 雕塑世界必须全屏常驻，四角保留建筑十字星标 HUD 与实时焦距/坐标读数。",
+        "- **交互灵魂**：电影开场百分比帷幕揭示 + 滚轮景深推拉驱动 3D 摄影机穿越建筑章节 + 多机位视角切换与空间档案灯箱。",
+      ].join("\n");
+
+    case "infinite-portfolio":
+      return [
+        "- **模板定位**：异维工坊 2.5D 无限拖拽/缩放作品画布与可玩互动简历（对标 Gufram / Deriva / Weisdevice — 打破垂直翻页的自由探索画布）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**触感制图工作台暖灰纸底（`#EFECE6`）+ 极细坐标点阵 + 浓墨黑（`#141413`）+ 物理纸卡微阴影**营造实体建筑师工作台质感；品牌强调色 `" +
+          accentColor +
+          "` 仅用于画布缩放刻度、选中标签与磁吸印章。",
+        "- **严禁事项**：严禁退化为普通垂直博客列表或廉价深色渐变作品集；首屏必须是真正可拖拽平移、可缩放、可复位的 2.5D 无限画布舞台。",
+        "- **交互灵魂**：鼠标/触控惯性拖拽 2.5D 作品散落画布 + 0.6x–1.6x 缩放与坐标 HUD + 点击作品卡弹出档案详情 + 触感互动履历时间轴。",
+      ].join("\n");
+
+    case "interactive-pitch":
+      return [
+        "- **模板定位**：星图纪元 滚轮数据叙事与 3D 脉冲飞线地球互动 BP/年报（对标 The Pudding / GitHub Globe — 机构级可玩数据新闻与融资路演）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深邃轨道曜石黑（`#07090F`）+ 冰川数据白（`#F8FAFC`）+ 1px 精密图表刻度线（`rgba(148,163,184,0.16)`）**打造金融时报/经济学人数字版级的公信力；品牌强调色 `" +
+          accentColor +
+          "` 用于 3D 地球脉冲飞线、关键数据高光与情景激活态。",
+        "- **严禁事项**：严禁使用静态假图表图片、花哨 3D 立体饼图或夸张营销弹幕；所有数据指标与飞线地球必须由真实代码驱动并支持情景/区域实时联动。",
+        "- **交互灵魂**：可拖拽旋转的 3D 脉冲飞线地球（支持全球/亚太/欧美区域切换）+ 保守/基准/爆发三情景实时联动 KPI 与图表 + 交互式里程碑路线图。",
+      ].join("\n");
   }
+}
+
+const PLUGIN_LABELS_ZH: Record<string, string> = {
+  default: "模板原生默认（default）",
+  "spatial-camera-3d": "3D 摄影机雕塑世界（spatial-camera-3d）",
+  "interactive-globe-3d": "3D 脉冲飞线地球（interactive-globe-3d）",
+  "aurora-fluid-shader": "流体极光着色器（aurora-fluid-shader）",
+  "silk-wave-shader": "丝绸光影波纹着色器（silk-wave-shader）",
+  "chromatic-blob-shader": "色散液态球着色器（chromatic-blob-shader）",
+  "liquid-glass-grid": "液态玻璃网格场（liquid-glass-grid）",
+  "particle-field-3d": "3D 空间粒子场（particle-field-3d）",
+  "kinetic-split-headline": "动能中文分词大标题（kinetic-split-headline）",
+  "scramble-decode-text": "解码矩阵动效文字（scramble-decode-text）",
+  "scroll-highlight-story": "滚动逐句点亮叙事（scroll-highlight-story）",
+  "magnetic-button": "物理弹簧磁吸按钮（magnetic-button）",
+  "infinite-drag-canvas": "2.5D 无限拖拽作品画布（infinite-drag-canvas）",
+  "card-stack-deck": "物理叠卡抽屉画廊（card-stack-deck）",
+  "curtain-reveal-image": "幕布揭示视差画幅（curtain-reveal-image）",
+  "scroll-explode-viewer": "滚动拆解三维视图（scroll-explode-viewer）",
+};
+
+function describePluginId(id: string | undefined): string {
+  const key = id && id.trim() ? id.trim() : "default";
+  return PLUGIN_LABELS_ZH[key] ?? `\`${key}\``;
+}
+
+function formatWhiteboardPluginsSection(
+  plugins: WhiteboardPluginBindings | undefined,
+  headingPrefix: string
+): string {
+  if (!plugins) return "";
+
+  const lines: string[] = [
+    `${headingPrefix} 白板已挂载动效积木组合`,
+    `- **舞台/背景积木（\`stagePlugin\`）**：${describePluginId(plugins.stagePlugin)}`,
+    `- **主标题动效积木（\`headlinePlugin\`）**：${describePluginId(plugins.headlinePlugin)}`,
+    `- **主按钮交互积木（\`buttonPlugin\`）**：${describePluginId(plugins.buttonPlugin)}`,
+    `- **画廊/展示区积木（\`galleryPlugin\`）**：${describePluginId(plugins.galleryPlugin)}`,
+    `- **电影开场帷幕（\`enablePreloader\`）**：${plugins.enablePreloader ? "开启（`true`，首屏先呈现 00%→100% 计数与双开帷幕揭示动画）" : "关闭（`false`）"}`,
+    `- **Web Audio 触感微音效（\`soundEnabled\`）**：${plugins.soundEnabled ? "开启（`true`，内置原生 Web Audio 振荡器合成点击/悬停微音效与右下角静音开关，零外部音频文件）" : "关闭（`false`）"}`,
+  ];
+
+  const paramEntries = Object.entries(plugins.pluginParams ?? {}).filter(
+    ([, val]) => val && typeof val === "object" && Object.keys(val).length > 0
+  );
+
+  if (paramEntries.length > 0) {
+    lines.push("- **已调优积木参数（`pluginParams`，请作为初始值精确写入代码）**：");
+    for (const [pluginId, paramMap] of paramEntries) {
+      const pairs = Object.entries(paramMap)
+        .map(([k, v]) => `\`${k}=${JSON.stringify(v)}\``)
+        .join("，");
+      lines.push(`  - ${describePluginId(pluginId)}：${pairs}`);
+    }
+  }
+
+  return "\n" + lines.join("\n") + "\n";
 }
 
 /**
@@ -436,6 +614,13 @@ export function buildTemplateDomesticPrompt(
     templateId === "editorial" || templateId === "fashion"
       ? `标题与重点叙事使用国内优雅衬线字体栈 \`"Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif\`，正文与技术元数据辅以无衬线栈 \`"PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。`
       : `使用国内高颜值无闪烁系统字体栈：\`"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif\`，严禁外链 Google Fonts 导致国内卡顿。`;
+  const pluginsBlock = formatWhiteboardPluginsSection(
+    config.plugins,
+    "## 三、"
+  );
+  const aestheticHeading = config.plugins ? "## 四、" : "## 三、";
+  const sectionsHeading = config.plugins ? "## 五、" : "## 四、";
+  const checklistHeading = config.plugins ? "## 六、" : "## 五、";
 
   return `# 任务指令：生成 Awwwards 级动效整站（单文件零构建 HTML，适配豆包 / WorkBuddy / DeepSeek / Kimi 预览沙盒）
 
@@ -464,19 +649,19 @@ export function buildTemplateDomesticPrompt(
 - **全局动效倍率（motionSpeed）**：${formatMotionSpeedLabel(config.motionSpeed)}（所有 GSAP 时长均按 \`基础时长 / ${config.motionSpeed}\` 换算）
 - **WebGL 着色器开关（enableWebGL）**：${config.enableWebGL ? "开启" : "关闭"}
 - **主行动按钮文案（ctaText）**：${config.ctaText}
-
-## 三、视觉美学指导（去 AI 模板味）
+${pluginsBlock}
+${aestheticHeading}视觉美学指导（去 AI 模板味）
 ${aesthetic}
 ${webglRule}
 
-## 四、页面区块结构（按以下开关精确生成）
+${sectionsHeading}页面区块结构（按以下开关精确生成）
 ### 需要生成的区块：
 ${enabledLines}
 
 ### 不需要生成的区块：
 ${disabledLines}
 
-## 五、动效与交互细节清单
+${checklistHeading}动效与交互细节清单
 - **平滑滚动**：初始化 Lenis 并通过 \`gsap.ticker\` 同步 ScrollTrigger（检测到 \`prefers-reduced-motion: reduce\` 时自动关闭）。
 - **物理磁吸按钮**：主 CTA 按钮（文案：「${config.ctaText}」）具备鼠标接近时的平滑磁吸跟随与松手弹性回弹效果。
 - **真实可交互内容**：${TEMPLATE_INTERACTION_CHECKLIST[templateId]}
@@ -498,6 +683,14 @@ export function buildTemplateDeveloperPrompt(
     config.enabledSections
   );
   const aesthetic = getAestheticGuidelines(templateId, config.accentColor);
+  const pluginsBlock = formatWhiteboardPluginsSection(
+    config.plugins,
+    "## 2."
+  );
+  const artNum = config.plugins ? "3" : "2";
+  const archNum = config.plugins ? "4" : "3";
+  const secNum = config.plugins ? "5" : "4";
+  const delivNum = config.plugins ? "6" : "5";
 
   return `# Developer Prompt: Build ${templateTitle} (React 19 + TypeScript + Tailwind CSS v4 + GSAP)
 
@@ -507,11 +700,11 @@ Build a production-grade Awwwards-caliber interactive landing page using **React
 \`\`\`json
 ${JSON.stringify(config, null, 2)}
 \`\`\`
-
-## 2. Art Direction & Anti-AI-Slop Rules
+${pluginsBlock}
+## ${artNum}. Art Direction & Anti-AI-Slop Rules
 ${aesthetic}
 
-## 3. Motion & Rendering Architecture (Strict Engineering Guardrails)
+## ${archNum}. Motion & Rendering Architecture (Strict Engineering Guardrails)
 1. **Strict Transform Ownership**: GSAP (\`ScrollTrigger\`) owns scroll-driven choreography ONLY; \`motion/react\` owns component micro-interactions (spring tabs, modals, accordions, magnetic buttons). **NEVER animate \`transform\` on the same DOM node with both GSAP and Motion.**
 2. **Safe React Lifecycle**: Wrap every GSAP timeline & ScrollTrigger inside \`useGSAP({ scope: containerRef, dependencies: [...] })\` from \`@gsap/react\` so unmount cleanly reverts \`pin-spacer\` and inline styles without hydration or DOM conflicts.
 3. **Lenis + GSAP Sync**: Sync \`lenis.on("scroll", ScrollTrigger.update)\` with \`gsap.ticker.add((time) => lenis.raf(time * 1000))\` and \`gsap.ticker.lagSmoothing(0)\`. Respect \`prefers-reduced-motion: reduce\`.
@@ -527,14 +720,14 @@ ${aesthetic}
   }
 6. **Responsive Integrity**: Zero horizontal overflow on both \`1440x900\` desktop and \`390x844\` mobile (\`overflow-x: clip\`, \`gsap.matchMedia()\` for desktop-only horizontal pinning).
 
-## 4. Sections to Implement
+## ${secNum}. Sections to Implement
 ### Enabled Sections
 ${enabledLines}
 
 ### Disabled Sections (Omit)
 ${disabledLines}
 
-## 5. Deliverables
+## ${delivNum}. Deliverables
 - Modular typed components with clean props accepting \`Partial<TemplateConfig>\`.
 - Zero TypeScript errors under \`strict: true\`.
 - Complete, runnable implementation with no placeholder comments.`;

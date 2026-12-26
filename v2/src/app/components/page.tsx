@@ -15,6 +15,7 @@ import {
   Hand,
   LayoutGrid,
   SlidersHorizontal,
+  ArrowRight,
 } from "lucide-react";
 import { SiteNavbar } from "@/components/studio/SiteNavbar";
 import { COMPONENT_RENDERERS } from "@/components/registry";
@@ -23,7 +24,9 @@ import type {
   ComponentParamSpec,
   MotionCategory,
   MotionComponentMeta,
+  TemplateId,
 } from "@/lib/motion";
+import { savePendingLabPlugin } from "@/lib/whiteboard";
 import {
   buildComponentDomesticPrompt,
   copyToClipboard,
@@ -31,6 +34,14 @@ import {
 import { cn } from "@/lib/utils";
 
 type CategoryFilter = "all" | MotionCategory;
+
+const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
+  { id: "spatial-3d", label: "境域 3D 空间" },
+  { id: "infinite-portfolio", label: "2.5D 无限作品集" },
+  { id: "interactive-pitch", label: "3D 地球互动 BP" },
+  { id: "agency", label: "光影工坊" },
+  { id: "saas", label: "星枢 OS" },
+];
 
 const CATEGORIES: {
   id: CategoryFilter;
@@ -66,6 +77,7 @@ function MotionComponentLabInner() {
     }
   );
   const [replayKey, setReplayKey] = useState(0);
+  const [targetTemplate, setTargetTemplate] = useState<TemplateId>("spatial-3d");
   const [outputTab, setOutputTab] = useState<"domestic" | "tsx">("domestic");
   const [copiedTab, setCopiedTab] = useState<"domestic" | "tsx" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -128,6 +140,16 @@ function MotionComponentLabInner() {
     showToast("已重置为默认参数");
   };
 
+  const handleApplyToWhiteboard = () => {
+    savePendingLabPlugin({
+      pluginId: selected.id,
+      slotTarget: selected.slotTarget ?? "stage",
+      params: currentParams,
+      timestamp: Date.now(),
+    });
+    router.push(`/templates/${targetTemplate}`);
+  };
+
   const domesticPrompt = useMemo(
     () => buildComponentDomesticPrompt(selected, currentParams),
     [selected, currentParams]
@@ -170,7 +192,7 @@ function MotionComponentLabInner() {
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 text-[11px] font-medium text-sky-300">
               <Sparkles className="h-3 w-3" />
               <span>
-                ReactBits 级交互调试台 · {MOTION_COMPONENTS.length} 大精选中文动效积木
+                Motion Studio V3 调试台 · {MOTION_COMPONENTS.length} 大可插拔中文动效 / 3D 插件
               </span>
             </div>
             <h1 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
@@ -178,8 +200,7 @@ function MotionComponentLabInner() {
             </h1>
           </div>
           <p className="max-w-md text-xs sm:text-sm text-slate-400 leading-relaxed">
-            实时调节参数，一键复制「豆包 / WorkBuddy 单文件 HTML 直出 Prompt」或
-            React / Tailwind 源码。同屏仅渲染当前激活画布，确保极致 60fps。
+            实时调参后，一键注入任意模板的零遮罩活体白板，或复制「豆包 / WorkBuddy 单文件 HTML 直出 Prompt」与 TSX 源码。同屏仅渲染当前激活画布。
           </p>
         </div>
 
@@ -249,7 +270,7 @@ function MotionComponentLabInner() {
         {/* Main 3-Column Studio Grid */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)_310px] items-start">
           {/* Left Sidebar (Desktop >= lg) */}
-          <aside className="hidden lg:flex flex-col gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0D1018]/90 p-2.5 sticky top-22">
+          <aside className="hidden lg:flex flex-col gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0D1018]/90 p-2.5 sticky top-22 max-h-[calc(100vh-110px)] overflow-y-auto overscroll-contain" data-lenis-prevent>
             <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500 flex items-center justify-between">
               <span>组件目录</span>
               <span className="font-mono">{filteredComponents.length} 项</span>
@@ -288,7 +309,7 @@ function MotionComponentLabInner() {
 
           {/* Center Column: Live Stage + Dual-Mode Output */}
           <div className="min-w-0 space-y-5">
-            {/* Component Info + Replay Header */}
+            {/* Component Info + Replay + Apply to Template Whiteboard Header */}
             <div className="rounded-2xl border border-white/[0.08] bg-[#0D1018]/90 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3.5 sm:px-5">
                 <div className="min-w-0">
@@ -308,14 +329,42 @@ function MotionComponentLabInner() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setReplayKey((k) => k + 1)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:bg-sky-400/15 hover:text-white"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>重播动效</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="inline-flex items-center rounded-xl border border-sky-400/35 bg-sky-500/10 p-0.5">
+                    <select
+                      aria-label="选择目标模板白板"
+                      value={targetTemplate}
+                      onChange={(e) =>
+                        setTargetTemplate(e.target.value as TemplateId)
+                      }
+                      className="rounded-lg bg-transparent px-2 py-1 text-[11px] font-medium text-sky-100 outline-none cursor-pointer [&>option]:bg-[#0D1018] [&>option]:text-slate-100"
+                    >
+                      {TARGET_TEMPLATES.map((tpl) => (
+                        <option key={tpl.id} value={tpl.id}>
+                          {tpl.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleApplyToWhiteboard}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-400 to-indigo-400 px-3 py-1.5 text-xs font-semibold text-[#06080D] shadow-[0_4px_16px_rgba(56,189,248,0.28)] transition-all hover:brightness-110 whitespace-nowrap"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>应用到模板白板</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setReplayKey((k) => k + 1)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:bg-sky-400/15 hover:text-white"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>重播动效</span>
+                  </button>
+                </div>
               </div>
 
               {/* Live Interactive Stage (Mounts ONLY the currently selected component) */}

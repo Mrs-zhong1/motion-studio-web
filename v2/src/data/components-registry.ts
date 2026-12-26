@@ -7,6 +7,7 @@ export const MOTION_COMPONENTS: MotionComponentMeta[] = [
     nameZh: "流体极光着色器",
     category: "webgl",
     categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
     description:
       "基于 OGL 自定义 GLSL 分形噪声流体极光背景，支持三色光谱调谐、波幅与光标引力扭曲，并内置离屏暂停与 CSS 降级。",
     tags: ["OGL", "GLSL", "Shader", "Hero 背景", "光标交互"],
@@ -92,6 +93,7 @@ export function HeroBackdrop() {
     nameZh: "液态玻璃折射网格",
     category: "webgl",
     categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
     description:
       "基于 OGL 的交互式液态玻璃折射与 RGB 色散网格着色器，随光标划过产生水波透镜畸变与焦散高光，适合科技产品 Hero 与卡片底层。",
     tags: ["OGL", "GLSL", "液态玻璃", "色散", "网格"],
@@ -161,6 +163,7 @@ export function GlassStage() {
     nameZh: "三维星云粒子场",
     category: "webgl",
     categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
     description:
       "基于 Three.js 自定义 GPU ShaderMaterial 的三维星云深度粒子场，支持景深雾化、循环穿越与阻尼鼠标视差相机。",
     tags: ["Three.js", "GPU 粒子", "3D 视差", "星云"],
@@ -230,6 +233,7 @@ export function NebulaCanvas() {
     nameZh: "中文动能拆字标题",
     category: "typography",
     categoryLabel: "中文排版与滚动",
+    slotTarget: "headline",
     description:
       "基于浏览器原生 Intl.Segmenter('zh-CN') 与 GSAP useGSAP() 的中文/中英混排标题入场动效，支持遮罩上浮与逐字 3D 翻折，并自带一键重播。",
     tags: ["GSAP", "中文分词", "Intl.Segmenter", "标题动效"],
@@ -307,6 +311,7 @@ export function EditorialHeroTitle() {
     nameZh: "滚动逐词点亮叙事",
     category: "typography",
     categoryLabel: "中文排版与滚动",
+    slotTarget: "headline",
     description:
       "随着页面滚动或进度条推演逐词点亮中文宣言段落，兼具实验室实时进度预览与真实页面 GSAP ScrollTrigger scrub 绑定能力。",
     tags: ["GSAP", "ScrollTrigger", "中文宣言", "进度点亮"],
@@ -361,6 +366,7 @@ export function BrandManifesto() {
     nameZh: "速度感应无缝跑马灯",
     category: "typography",
     categoryLabel: "中文排版与滚动",
+    slotTarget: "widget",
     description:
       "响应滚动速度与滚轮方向的无缝双轨文字跑马灯，支持动态加速、反向切换与速度关联斜切形变，自带两侧渐隐遮罩。",
     tags: ["GSAP", "滚动速度", "无缝跑马灯", "斜切"],
@@ -425,6 +431,7 @@ export function BrandTicker() {
     nameZh: "弹簧磁吸光晕按钮",
     category: "interaction",
     categoryLabel: "物理交互与容器",
+    slotTarget: "button",
     description:
       "基于 Motion 弹簧物理引擎（useMotionValue + useSpring）的双层视差磁吸按钮，外框与内层文案分层位移并伴随光标径向辉光。",
     tags: ["Motion", "弹簧物理", "磁吸按钮", "微交互"],
@@ -477,6 +484,7 @@ export function PrimaryCta() {
     nameZh: "3D 聚光倾斜卡片",
     category: "interaction",
     categoryLabel: "物理交互与容器",
+    slotTarget: "widget",
     description:
       "具备 3D 透视倾角回弹与 1px 光标追踪径向聚光边框的暗色展厅卡片，悬停时呈现精细的边缘流光与内部镜面微光。",
     tags: ["Motion", "3D 倾斜", "聚光边框", "暗色卡片"],
@@ -548,6 +556,7 @@ export function FeatureCard() {
     nameZh: "横向视差作品画廊",
     category: "interaction",
     categoryLabel: "物理交互与容器",
+    slotTarget: "gallery",
     description:
       "支持画廊内图片视差缩放的横向作品陈列带，提供适合实验室容器的 preview 预览模式与全屏页面 GSAP ScrollTrigger pin 锁定模式。",
     tags: ["GSAP", "ScrollTrigger Pin", "横向画廊", "图片视差"],
@@ -609,6 +618,7 @@ export function CaseShowcase() {
     nameZh: "磁感放大悬浮程序坞",
     category: "interaction",
     categoryLabel: "物理交互与容器",
+    slotTarget: "widget",
     description:
       "仿 macOS 弹簧磁感放大悬浮 Dock，基于 Motion useMotionValue 实时计算光标距离，丝滑驱动图标尺寸、悬浮中文提示与激活态微光。",
     tags: ["Motion", "悬浮 Dock", "弹簧放大", "导航栏"],
@@ -670,6 +680,7 @@ export function FloatingNavDock() {
     nameZh: "液态丝绸波纹着色器",
     category: "webgl",
     categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
     description:
       "基于 OGL WebGL1 兼容片元着色器的高定液态丝绸褶皱背景，采用有限差分法线计算缎面高光与菲涅尔泛光，支持光标触碰涟漪与 CSS 降级。",
     tags: ["OGL", "GLSL", "液态丝绸", "高定背景", "WebGL1"],
@@ -746,6 +757,7 @@ export function LuxuryHeroSilk() {
     nameZh: "虹彩弥散光斑着色器",
     category: "webgl",
     categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
     description:
       "Apple / Stripe 级柔光虹彩弥散流体光斑着色器，结合有机融球势场与径向 RGB 色散采样，呈现通透的珠光玻璃氛围背景。",
     tags: ["OGL", "GLSL", "虹彩光斑", "RGB 色散", "流体背景"],
@@ -820,6 +832,7 @@ export function IridescentBackdrop() {
     nameZh: "矩阵加密解码标题",
     category: "typography",
     categoryLabel: "中文排版与滚动",
+    slotTarget: "headline",
     description:
       "面向中文与英数混排的赛博矩阵解码文字动效，基于 Intl.Segmenter 精准切分字素，逐字锁定真实文案并支持悬停/点击实时重播。",
     tags: ["Intl.Segmenter", "中文解码", "赛博字体", "微交互"],
@@ -881,6 +894,7 @@ export function CyberHeadline() {
     nameZh: "环形文字旋转印章",
     category: "typography",
     categoryLabel: "中文排版与滚动",
+    slotTarget: "widget",
     description:
       "Awwwards 标志性环形 SVG 旋转印章徽章，针对中英混排自动均衡周长字距，悬停时基于角速度惯性丝滑反转或加速。",
     tags: ["SVG", "环形文字", "印章徽章", "悬停惯性"],
@@ -954,6 +968,7 @@ export function StudioStampBadge() {
     nameZh: "立体拖拽卡片牌堆",
     category: "interaction",
     categoryLabel: "物理交互与容器",
+    slotTarget: "gallery",
     description:
       "基于 Motion 弹簧物理与拖拽手势的 3D 层叠作品卡片堆，支持自由拖拽甩牌或点击切换 4 组精选视觉案例，实时呈现倾角与景深缩放。",
     tags: ["Motion", "拖拽手势", "卡片层叠", "弹簧物理"],
@@ -1014,6 +1029,7 @@ export function InteractiveCaseDeck() {
     nameZh: "电影级幕布揭幕画幅",
     category: "interaction",
     categoryLabel: "物理交互与容器",
+    slotTarget: "gallery",
     description:
       "电影级 clip-path 幕布揭幕与内部摄影画面反向缩放（Counter-Scale）组合动效，内置自底、自左、中轴展开与百叶窗 4 种导演级过场。",
     tags: ["Motion", "Clip-Path", "幕布揭幕", "反向缩放"],
@@ -1078,6 +1094,365 @@ export function EditorialReveal() {
 }`,
     domesticPromptHint:
       "在单文件 HTML 中使用 CSS clip-path: inset(...) 配合 cubic-bezier(0.76, 0, 0.24, 1) 实现画幅裁切揭幕，同时叠加一层纯色前导幕布（或 6 列交错 scaleY 百叶窗）并对内部 <img> 施加从 1.22 到 1.0 的反向缩放过渡。",
+  },
+  {
+    id: "spatial-camera-3d",
+    name: "SpatialCamera3DStage",
+    nameZh: "空间镜头 3D 雕塑舞台",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "pear.no / Igloo 级全画幅 Three.js 金属彩虹雕塑舞台，内置程序化三点影棚反射环境、环绕玻璃轨道环、景深体积雾与建筑十字准星 HUD，支持 scrollProgress 驱动三维镜头推拉环绕与鼠标视差。",
+    tags: ["Three.js", "3D 雕塑", "滚动镜头", "体积雾", "Hero 舞台"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "accentColor",
+        label: "金属雕塑主色",
+        type: "color",
+        defaultValue: "#D4AF37",
+        description: "控制中心环面结雕塑、反射补光与微尘的高光色调",
+      },
+      {
+        key: "bgColor",
+        label: "影棚体积雾底色",
+        type: "color",
+        defaultValue: "#0B2239",
+        description: "控制空间背景与指数景深雾气色彩",
+      },
+      {
+        key: "cameraProgress",
+        label: "镜头轨推演进度",
+        type: "number",
+        defaultValue: 0.25,
+        min: 0,
+        max: 1,
+        step: 0.02,
+        description: "模拟滚动驱动的 3D 环绕方位角、推近景深与仰角变化",
+      },
+      {
+        key: "speed",
+        label: "悬浮自转速率",
+        type: "number",
+        defaultValue: 1,
+        min: 0.2,
+        max: 2.5,
+        step: 0.1,
+        unit: "x",
+      },
+      {
+        key: "showHud",
+        label: "显示建筑准星 HUD",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      accentColor: "#D4AF37",
+      bgColor: "#0B2239",
+      cameraProgress: 0.25,
+      speed: 1,
+      showHud: true,
+    },
+    sourceCode: `import { SpatialCamera3DStage } from "@/components/registry";
+
+export function SpatialHero() {
+  return (
+    <div className="relative h-[560px] w-full overflow-hidden rounded-3xl">
+      <SpatialCamera3DStage
+        accentColor="#D4AF37"
+        bgColor="#0B2239"
+        cameraProgress={0.25}
+        speed={1}
+        showHud={true}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中通过 Three.js CDN 构建 TorusKnotGeometry 金属虹彩雕塑 + 2 道半透明玻璃 TorusGeometry 轨道环 + FogExp2 体积雾 + 三点影棚布光，监听页面滚动进度 scrollProgress（0..1）实时插值计算相机环绕方位角与推拉半径，并叠加四角 + 字建筑准星 HUD；不支持 WebGL 时降级为径向金属光晕圆环。",
+  },
+  {
+    id: "interactive-globe-3d",
+    name: "InteractiveGlobe3D",
+    nameZh: "全球航线交互 3D 地球",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "GitHub Globe 级可拖拽惯性三维点阵地球，内置斐波那契球面陆地密度分布、菲涅尔大气光环、上海/北京/深圳/东京/硅谷/伦敦六大枢纽脉冲节点与贝塞尔发光航线光束。",
+    tags: ["Three.js", "3D 地球", "全球节点", "拖拽惯性", "航线动效"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "accentColor",
+        label: "球面点阵主色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "arcColor",
+        label: "航线光束色",
+        type: "color",
+        defaultValue: "#818CF8",
+      },
+      {
+        key: "rotationSpeed",
+        label: "自转角速度",
+        type: "number",
+        defaultValue: 0.45,
+        min: 0,
+        max: 2,
+        step: 0.05,
+        unit: "x",
+      },
+      {
+        key: "pointDensity",
+        label: "球面点阵密度",
+        type: "number",
+        defaultValue: 2200,
+        min: 800,
+        max: 4000,
+        step: 200,
+      },
+    ],
+    defaultProps: {
+      accentColor: "#38BDF8",
+      arcColor: "#818CF8",
+      rotationSpeed: 0.45,
+      pointDensity: 2200,
+    },
+    sourceCode: `import { InteractiveGlobe3D } from "@/components/registry";
+
+export function GlobalNetworkStage() {
+  return (
+    <div className="relative h-[520px] w-full overflow-hidden rounded-3xl">
+      <InteractiveGlobe3D
+        accentColor="#38BDF8"
+        arcColor="#818CF8"
+        rotationSpeed={0.45}
+        pointDensity={2200}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 Three.js 绘制斐波那契球面点云 + 菲涅尔边缘光球体，按经纬度映射上海/北京/深圳/东京/硅谷/伦敦 6 个枢纽脉冲点并用 QuadraticBezierCurve3 绘制跨洋飞线与移动光粒，绑定 pointerdown/pointermove 实现惯性拖拽旋转并限制 DPR <= 1.5。",
+  },
+  {
+    id: "cinematic-preloader",
+    name: "CinematicPreloader",
+    nameZh: "影院级启幕过场帘幕",
+    category: "typography",
+    categoryLabel: "中文排版与滚动",
+    slotTarget: "preloader",
+    description:
+      "grandecharte.co 级品牌开场帘幕系统，提供极简呼吸圆点、巨幅计数擦除与对称双开帘幕三种影院级过场编排，支持容器内预览与全屏首屏启幕模式。",
+    tags: ["启幕过场", "Preloader", "帘幕动效", "品牌首屏", "Motion"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "brandText",
+        label: "启幕品牌标识",
+        type: "string",
+        defaultValue: "LUME · 启幕",
+      },
+      {
+        key: "style",
+        label: "帘幕编排风格",
+        type: "select",
+        defaultValue: "minimal-dot",
+        options: [
+          { label: "极简呼吸圆点 (minimal-dot)", value: "minimal-dot" },
+          { label: "巨幅计数擦除 (counter-wipe)", value: "counter-wipe" },
+          { label: "对称双开帘幕 (split-curtain)", value: "split-curtain" },
+        ],
+      },
+      {
+        key: "bgColor",
+        label: "帘幕底色",
+        type: "color",
+        defaultValue: "#EAE7E1",
+      },
+      {
+        key: "accentColor",
+        label: "字标与进度色",
+        type: "color",
+        defaultValue: "#111113",
+      },
+    ],
+    defaultProps: {
+      brandText: "LUME · 启幕",
+      style: "minimal-dot",
+      bgColor: "#EAE7E1",
+      accentColor: "#111113",
+    },
+    sourceCode: `import { CinematicPreloader } from "@/components/registry";
+
+export function BrandOpening() {
+  return (
+    <CinematicPreloader
+      brandText="LUME · 启幕"
+      style="minimal-dot"
+      bgColor="#EAE7E1"
+      accentColor="#111113"
+      contained={false}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用全屏 fixed 帘幕层搭配 requestAnimationFrame 缓动百分比计数器（00%→100%），加载完成后以 cubic-bezier(0.76, 0, 0.24, 1) 向上拉起或上下对开退场，并遵循 prefers-reduced-motion 缩短时长。",
+  },
+  {
+    id: "infinite-drag-canvas",
+    name: "InfiniteDragCanvas",
+    nameZh: "无限拖拽 2.5D 策展画布",
+    category: "interaction",
+    categoryLabel: "物理交互与空间",
+    slotTarget: "gallery",
+    description:
+      "Gufram / Deriva 级非线性 2.5D 自由拖拽与缩放策展画布，内置速度惯性滑行、分层景深视差、缩放与归中控件以及点击展品弹出灯箱精览。",
+    tags: ["无限画布", "惯性拖拽", "2.5D 视差", "灯箱展厅", "策展"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "zoom",
+        label: "初始画布倍率",
+        type: "number",
+        defaultValue: 1,
+        min: 0.7,
+        max: 1.3,
+        step: 0.05,
+        unit: "x",
+      },
+      {
+        key: "cardTilt",
+        label: "开启 3D 空间倾角",
+        type: "boolean",
+        defaultValue: true,
+      },
+      {
+        key: "accentColor",
+        label: "策展高亮色",
+        type: "color",
+        defaultValue: "#F59E0B",
+      },
+    ],
+    defaultProps: {
+      zoom: 1,
+      cardTilt: true,
+      accentColor: "#F59E0B",
+    },
+    sourceCode: `import { InfiniteDragCanvas } from "@/components/registry";
+
+export function SpatialExhibition() {
+  return (
+    <div className="h-[540px] w-full">
+      <InfiniteDragCanvas
+        zoom={1}
+        cardTilt={true}
+        accentColor="#F59E0B"
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中利用 Pointer Events 记录拖拽位移与释放初速度，在 requestAnimationFrame 中施加 0.91 阻尼惯性滑行；6 张策展卡片按各自 depth 系数乘以画布偏移量实现 2.5D 视差，点击距离 < 7px 时打开居中灯箱预览。",
+  },
+  {
+    id: "scroll-explode-viewer",
+    name: "ScrollExplodeViewer",
+    nameZh: "五层硬件透视拆解舞台",
+    category: "interaction",
+    categoryLabel: "物理交互与空间",
+    slotTarget: "gallery",
+    description:
+      "Apple AirPods Pro 级工业硬件五层等轴测 3D 透视拆解展示器，涵盖航空钛顶盖、磁悬浮音圈、声学导波环、零延迟空间芯片与碳纤底座，随展开进度平滑浮现工程引线标注。",
+    tags: ["硬件拆解", "3D 透视", "工程标注", "滚动联动", "产品展示"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "explodeProgress",
+        label: "结构拆解进度",
+        type: "number",
+        defaultValue: 0.62,
+        min: 0,
+        max: 1,
+        step: 0.02,
+        description: "控制五层硬件沿中轴线展开的距离与工程引线显隐",
+      },
+      {
+        key: "accentColor",
+        label: "声学高光色",
+        type: "color",
+        defaultValue: "#F97316",
+      },
+      {
+        key: "showCallouts",
+        label: "显示工程引线标注",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      explodeProgress: 0.62,
+      accentColor: "#F97316",
+      showCallouts: true,
+    },
+    sourceCode: `import { ScrollExplodeViewer } from "@/components/registry";
+
+export function HardwareExplodeSection() {
+  return (
+    <ScrollExplodeViewer
+      explodeProgress={0.62}
+      accentColor="#F97316"
+      showCallouts={true}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 CSS perspective: 1200px 与 rotateX(58deg) rotateZ(-32deg) 堆叠 5 层金属/音圈/芯片/碳纤精密圆盘，由滚动进度或滑块驱动各层 translateY 间距与左右交替工程标注引线显隐。",
+  },
+  {
+    id: "tactile-sound-pad",
+    name: "TactileSoundPad",
+    nameZh: "Web Audio 触觉微声效板",
+    category: "interaction",
+    categoryLabel: "物理交互与空间",
+    slotTarget: "widget",
+    description:
+      "零外部音频文件的原生 Web Audio API 微交互声效合成板，实时合成机械微顿、玻璃悬停、空间气浪与和声共鸣四种触觉反馈，并附带 AnalyserNode 实时波形跳动视窗。",
+    tags: ["Web Audio", "微声效", "触觉反馈", "波形可视化", "零依赖"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "volume",
+        label: "主合成音量",
+        type: "number",
+        defaultValue: 0.65,
+        min: 0.1,
+        max: 1,
+        step: 0.05,
+      },
+      {
+        key: "accentColor",
+        label: "声波高光色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+    ],
+    defaultProps: {
+      volume: 0.65,
+      accentColor: "#38BDF8",
+    },
+    sourceCode: `import { TactileSoundPad } from "@/components/registry";
+
+export function MicroAudioLab() {
+  return <TactileSoundPad volume={0.65} accentColor="#38BDF8" />;
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用浏览器原生 AudioContext（首次用户交互时懒加载）合成短促高频三角波机械微顿、正弦双泛音玻璃悬停音、带通滤波白噪声空间气浪与 Cmaj7 和声钟鸣，并接入 AnalyserNode 驱动 28 柱实时声波条。",
   },
 ];
 
