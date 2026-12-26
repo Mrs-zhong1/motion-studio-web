@@ -25,7 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { CjkSplitText, type TemplateConfig } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 import {
   DEFAULT_FASHION_CONFIG,
   FASHION_ATELIER_MANIFESTO,
@@ -541,7 +541,7 @@ export function FashionTemplate({
                   >
                     <img
                       ref={heroPlateImgRef}
-                      src="/assets/templates/fashion-01.png"
+                      src={assetPath("/assets/templates/fashion-01.png")}
                       alt={`${brandZh} 主秀场竖幅画册图版`}
                       className="h-full w-full object-cover object-center will-change-transform"
                     />
@@ -876,7 +876,7 @@ export function FashionTemplate({
             >
               <img
                 ref={atelierImgRef}
-                src="/assets/templates/fashion-02.png"
+                src={assetPath("/assets/templates/fashion-02.png")}
                 alt="素序高定工坊织物与手工立裁细节"
                 className="h-full w-full object-cover object-center will-change-transform"
               />

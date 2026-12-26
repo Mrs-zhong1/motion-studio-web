@@ -19,7 +19,7 @@ import { CjkSplitText } from "@/lib/motion";
 import { AuroraFluidShader } from "@/components/registry";
 import { MOTION_COMPONENTS } from "@/data/components-registry";
 import { SiteNavbar } from "@/components/studio/SiteNavbar";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 
 const CATEGORY_ICON_MAP = {
   webgl: Cpu,
@@ -202,7 +202,7 @@ export default function HomePage() {
           >
             <div className="relative h-[240px] w-full overflow-hidden bg-[#F4F2ED]">
               <img
-                src="/assets/templates/agency-case-01.png"
+                src={assetPath("/assets/templates/agency-case-01.png")}
                 alt="光影工坊 / LUME STUDIO 创意机构旗舰模板预览"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
@@ -432,7 +432,7 @@ export default function HomePage() {
           >
             <div className="relative h-[240px] w-full overflow-hidden bg-[#FAF8F4]">
               <img
-                src="/assets/templates/editorial-01.png"
+                src={assetPath("/assets/templates/editorial-01.png")}
                 alt="器物志 / MONOGRAPH 文化杂志旗舰模板预览"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
@@ -486,7 +486,7 @@ export default function HomePage() {
           >
             <div className="relative h-[240px] w-full overflow-hidden bg-[#ECEAE4]">
               <img
-                src="/assets/templates/arch-01.png"
+                src={assetPath("/assets/templates/arch-01.png")}
                 alt="筑境空间 / KOMA ARCHITECTS 建筑空间旗舰模板预览"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
@@ -540,7 +540,7 @@ export default function HomePage() {
           >
             <div className="relative h-[240px] w-full overflow-hidden bg-[#050507]">
               <img
-                src="/assets/templates/cinema-01.png"
+                src={assetPath("/assets/templates/cinema-01.png")}
                 alt="暗房影业 / NOCTURNE FILMS 电影首映旗舰模板预览"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
@@ -599,7 +599,7 @@ export default function HomePage() {
           >
             <div className="relative h-[240px] w-full overflow-hidden bg-[#FFFFFF]">
               <img
-                src="/assets/templates/fashion-01.png"
+                src={assetPath("/assets/templates/fashion-01.png")}
                 alt="素序高定 / ATELIER VERA 高定时装旗舰模板预览"
                 className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
               />
@@ -653,7 +653,7 @@ export default function HomePage() {
           >
             <div className="relative h-[240px] w-full overflow-hidden bg-[#F8F8F6]">
               <img
-                src="/assets/templates/gallery-01.png"
+                src={assetPath("/assets/templates/gallery-01.png")}
                 alt="白盒美术馆 / KUNSTHALLE 当代艺术展旗舰模板预览"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />

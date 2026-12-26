@@ -1,3 +1,4 @@
+import { assetPath } from "@/lib/utils";
 import type { TemplateConfig, TemplateSectionSpec } from "@/lib/motion";
 
 export interface EditorialPlate {
@@ -151,7 +152,7 @@ export const EDITORIAL_PLATES: EditorialPlate[] = [
     tabLabel: "图版一 · 旋梯天光",
     titleZh: "螺旋洞石阶梯与午后窗影",
     titleEn: "Helical Limestone Staircase in Winter Light",
-    image: "/assets/templates/editorial-02.png",
+    image: assetPath("/assets/templates/editorial-02.png"),
     aspect: "landscape",
     objectPosition: "center center",
     location: "哥本哈根 · 北港静谧画廊",
@@ -173,7 +174,7 @@ export const EDITORIAL_PLATES: EditorialPlate[] = [
     tabLabel: "图版二 · 素陶枝影",
     titleZh: "手拉粗陶素瓶与橄榄枝",
     titleEn: "Raw Stoneware Vessel on Travertine Plinth",
-    image: "/assets/templates/editorial-01.png",
+    image: assetPath("/assets/templates/editorial-01.png"),
     aspect: "portrait",
     objectPosition: "center 48%",
     location: "景德镇 · 三宝手作工坊",
@@ -195,7 +196,7 @@ export const EDITORIAL_PLATES: EditorialPlate[] = [
     tabLabel: "图版三 · 光影局部",
     titleZh: "石阶转折处的几何明暗",
     titleEn: "Study of Curvature and Afternoon Glare",
-    image: "/assets/templates/editorial-02.png",
+    image: assetPath("/assets/templates/editorial-02.png"),
     aspect: "landscape",
     objectPosition: "28% 72%",
     scaleClass: "scale-[1.22]",
@@ -225,7 +226,7 @@ export const EDITORIAL_ARCHIVE_ISSUES: EditorialIssue[] = [
     theme: "手作陶艺 · 洞石建筑 · 慢阅读",
     pages: "168 页",
     essays: 12,
-    image: "/assets/templates/editorial-01.png",
+    image: assetPath("/assets/templates/editorial-01.png"),
     imagePosition: "center 45%",
     excerpt:
       "聚焦东亚与北欧的手作器物与静谧空间，以冬至斜阳为线索，记录十二位匠人与建筑师在日常中守护秩序的方式。",
@@ -245,7 +246,7 @@ export const EDITORIAL_ARCHIVE_ISSUES: EditorialIssue[] = [
     theme: "民艺复兴 · 窑变肌理 · 茶席",
     pages: "156 页",
     essays: 10,
-    image: "/assets/templates/editorial-02.png",
+    image: assetPath("/assets/templates/editorial-02.png"),
     imagePosition: "center center",
     excerpt:
       "沿着龙窑遗迹与现代木构茶室，探讨泥土经由火焰淬炼后所获得的沉静力量，以及器物在当代餐桌上的新生。",
@@ -265,7 +266,7 @@ export const EDITORIAL_ARCHIVE_ISSUES: EditorialIssue[] = [
     theme: "地中海建筑 · 庭院 · 纳凉哲学",
     pages: "164 页",
     essays: 11,
-    image: "/assets/templates/editorial-02.png",
+    image: assetPath("/assets/templates/editorial-02.png"),
     imagePosition: "75% 35%",
     excerpt:
       "当盛夏烈日垂直落下，厚实的石墙与深邃的拱廊便成为庇护所。本期走访六座以微气候与自然通风著称的当代住宅。",
@@ -285,7 +286,7 @@ export const EDITORIAL_ARCHIVE_ISSUES: EditorialIssue[] = [
     theme: "独立印刷 · 活字排版 · 书籍设计",
     pages: "148 页",
     essays: 9,
-    image: "/assets/templates/editorial-01.png",
+    image: assetPath("/assets/templates/editorial-01.png"),
     imagePosition: "center 65%",
     excerpt:
       "回到印刷机与手工造纸作坊，探寻竹纸、棉纸与裸脊线装如何在数字洪流中，为文字赋予无可替代的物理重量。",

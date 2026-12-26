@@ -15,7 +15,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { CjkSplitText, type TemplateConfig } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 import {
   ARCHITECTURE_SITE_META,
   DEFAULT_ARCHITECTURE_CONFIG,
@@ -1090,7 +1090,7 @@ export function ArchitectureTemplate({
             >
               <img
                 data-arch-hero-img
-                src="/assets/templates/arch-01.png"
+                src={assetPath("/assets/templates/arch-01.png")}
                 alt="筑境空间首层苔庭展厅 — 清水混凝土长廊、红雪松格栅吊顶与青枫苔藓庭院"
                 className="h-full w-full object-cover will-change-transform"
               />
@@ -1385,7 +1385,7 @@ export function ArchitectureTemplate({
                 >
                   <img
                     data-arch-pavilion-img
-                    src="/assets/templates/arch-02.png"
+                    src={assetPath("/assets/templates/arch-02.png")}
                     alt="临水悬挑洞石亭阁暮色实景 — 无边镜面水池倒映室内暖光"
                     className="h-full w-full object-cover will-change-transform"
                   />

@@ -1,3 +1,4 @@
+import { assetPath } from "@/lib/utils";
 import type { TemplateConfig, TemplateSectionSpec } from "@/lib/motion";
 
 export interface CinematicAct {
@@ -110,7 +111,7 @@ export const CINEMATIC_ACTS: CinematicAct[] = [
     timecode: "00:08:14:02",
     titleZh: "冰原黎明",
     titleEn: "DAWN OVER BLACK SAND",
-    image: "/assets/templates/cinema-01.png",
+    image: assetPath("/assets/templates/cinema-01.png"),
     imagePosition: "center 48%",
     camera: "ARRI ALEXA 35 · 40MM ANAMORPHIC",
     stock: "KODAK 500T · 35MM LUT",
@@ -130,7 +131,7 @@ export const CINEMATIC_ACTS: CinematicAct[] = [
     timecode: "00:42:19:18",
     titleZh: "雨夜霓虹",
     titleEn: "TUNGSTEN ALLEY IN RAIN",
-    image: "/assets/templates/cinema-02.png",
+    image: assetPath("/assets/templates/cinema-02.png"),
     imagePosition: "center 52%",
     camera: "ARRI ALEXA 35 · 50MM ANAMORPHIC",
     stock: "35MM SILVER HALIDE · T2.0",
@@ -150,7 +151,7 @@ export const CINEMATIC_ACTS: CinematicAct[] = [
     timecode: "01:18:05:11",
     titleZh: "黎明静默",
     titleEn: "STILLNESS AT FIRST LIGHT",
-    image: "/assets/templates/cinema-01.png",
+    image: assetPath("/assets/templates/cinema-01.png"),
     imagePosition: "center 34%",
     imageFilter: "contrast(1.08) saturate(0.76) brightness(0.9)",
     camera: "ARRI ALEXA 35 · 75MM ANAMORPHIC",

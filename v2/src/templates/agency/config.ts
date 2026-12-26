@@ -1,3 +1,4 @@
+import { assetPath } from "@/lib/utils";
 import type { TemplateConfig, TemplateSectionSpec } from "@/lib/motion";
 
 export interface AgencyCaseStudy {
@@ -86,7 +87,7 @@ export const AGENCY_CASE_STUDIES: AgencyCaseStudy[] = [
     titleEn: "AURA ARCHITECTURE",
     client: "Aura Spatial Lab",
     year: "2026",
-    image: "/assets/templates/agency-case-01.png",
+    image: assetPath("/assets/templates/agency-case-01.png"),
     disciplines: ["品牌数字旗舰", "WebGL 空间体验"],
     summary:
       "为先锋建筑事务所打造的数字美术馆官网，以清水混凝土与漫射日光为视觉母题。",
@@ -108,7 +109,7 @@ export const AGENCY_CASE_STUDIES: AgencyCaseStudy[] = [
     titleEn: "KINETA AUDIO",
     client: "Kineta Acoustics",
     year: "2026",
-    image: "/assets/templates/agency-case-02.png",
+    image: assetPath("/assets/templates/agency-case-02.png"),
     disciplines: ["交互设计系统", "动效电影指导"],
     summary:
       "旗舰级桌面声学设备的数字发布体验，将烟熏玻璃与洞石材质的触感延伸至浏览器。",
@@ -130,7 +131,7 @@ export const AGENCY_CASE_STUDIES: AgencyCaseStudy[] = [
     titleEn: "VÉLA COUTURE",
     client: "Maison Véla Paris",
     year: "2025",
-    image: "/assets/templates/agency-case-03.png",
+    image: assetPath("/assets/templates/agency-case-03.png"),
     disciplines: ["动效电影指导", "WebGL 空间体验"],
     summary:
       "高定时装系列的数字化秀场档案，捕捉黑曜真丝与液态金属在暖白空间中的瞬息张力。",
@@ -152,7 +153,7 @@ export const AGENCY_CASE_STUDIES: AgencyCaseStudy[] = [
     titleEn: "SORA PAVILION",
     client: "Sora Hospitality Group",
     year: "2025",
-    image: "/assets/templates/agency-case-04.png",
+    image: assetPath("/assets/templates/agency-case-04.png"),
     disciplines: ["品牌数字旗舰", "交互设计系统"],
     summary:
       "日式极简与北欧建筑融合的隐世度假空间官网，以和纸天光与静水倒影编织预约旅程。",

@@ -26,7 +26,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { CjkSplitText, type TemplateConfig } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 import {
   DEFAULT_GALLERY_CONFIG,
   GALLERY_CURATORIAL,
@@ -626,7 +626,7 @@ export function GalleryTemplate({
                       <div className="relative aspect-[4/3] w-full overflow-hidden">
                         <img
                           ref={heroImgRef}
-                          src="/assets/templates/gallery-01.png"
+                          src={assetPath("/assets/templates/gallery-01.png")}
                           alt={GALLERY_HALLS[0].plate.imageAlt}
                           className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                         />

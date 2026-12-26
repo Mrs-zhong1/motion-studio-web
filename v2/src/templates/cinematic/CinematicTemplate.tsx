@@ -27,7 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { CjkSplitText, type TemplateConfig } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 import {
   CAST_AND_CREW,
   CINEMATIC_ACTS,
@@ -465,7 +465,7 @@ export function CinematicTemplate({
             {/* GSAP-only Parallax Still Background (NO Motion on this node) */}
             <div className="cinematic-hero-media pointer-events-none absolute inset-0 z-0 will-change-transform">
               <img
-                src="/assets/templates/cinema-01.png"
+                src={assetPath("/assets/templates/cinema-01.png")}
                 alt="《潮汐尽头，静默黎明》35mm 变形宽银幕首映剧照"
                 className="h-full w-full object-cover object-center opacity-85"
               />

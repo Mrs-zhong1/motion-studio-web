@@ -1,3 +1,4 @@
+import { assetPath } from "@/lib/utils";
 import type { TemplateConfig, TemplateSectionSpec } from "@/lib/motion";
 
 export interface GalleryPlate {
@@ -137,7 +138,7 @@ export const GALLERY_HALLS: GalleryHall[] = [
       dimensions: "218 × 84 × 76 cm",
       collection: "白盒美术馆永久典藏 · 编号 KH-SC-2025-07",
       lightingSpec: "4000K 博物馆级无紫外线轨道射灯 · CRI 98",
-      image: "/assets/templates/gallery-01.png",
+      image: assetPath("/assets/templates/gallery-01.png"),
       imageAlt: "极简主义当代雕塑在纯白美术馆空间中的自然光影呈现",
       objectPosition: "center center",
       wallLabel:
@@ -175,7 +176,7 @@ export const GALLERY_HALLS: GalleryHall[] = [
       dimensions: "180 × 240 cm（双联总尺幅）",
       collection: "私人藏家惠借 · 亚洲当代纸本基金会支持",
       lightingSpec: "3200K 纸本低照度柔光洗墙 · 相对湿度 50%",
-      image: "/assets/templates/gallery-02.png",
+      image: assetPath("/assets/templates/gallery-02.png"),
       imageAlt: "水墨与金箔双联当代绘画作品，呈现东方留白与微光层次",
       objectPosition: "center center",
       wallLabel:
@@ -213,7 +214,7 @@ export const GALLERY_HALLS: GalleryHall[] = [
       dimensions: "场地特定装置 · 18.0 × 12.5 × 6.6 m",
       collection: "白盒美术馆 2026 年度委约创作",
       lightingSpec: "5000K 窄角 6° 线型控光 · 暗场高对比",
-      image: "/assets/templates/agency-case-01.png",
+      image: assetPath("/assets/templates/agency-case-01.png"),
       imageAlt: "极简建筑光影与空间声场装置的几何构图",
       objectPosition: "center center",
       wallLabel:

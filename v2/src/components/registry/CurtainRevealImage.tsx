@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import { RotateCcw } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 
 export type CurtainRevealDirection = "bottom" | "left" | "center" | "blinds";
 
@@ -52,7 +52,7 @@ export function CurtainRevealImage({
   duration = 1.1,
   curtainColor = "#E2C7B5",
   zoomScale = 1.22,
-  imageSrc = "/assets/templates/agency-case-02.png",
+  imageSrc = assetPath("/assets/templates/agency-case-02.png"),
   caption = "CINEMA REVEAL · 光影画幅揭幕",
   className,
 }: CurtainRevealImageProps) {

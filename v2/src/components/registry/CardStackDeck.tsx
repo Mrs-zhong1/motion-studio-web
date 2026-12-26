@@ -9,7 +9,7 @@ import {
   type PanInfo,
 } from "motion/react";
 import { ArrowRight, Hand } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 
 export interface CardStackDeckProps {
   /** Vertical pixel offset between stacked cards */
@@ -39,7 +39,7 @@ const DECK_CARDS: DeckCardSpec[] = [
     title: "光韵空间 · Lumina Spatial",
     subtitle: "沉浸式建筑光影官网与 WebGL 实时材质展厅",
     tag: "SPATIAL WEB",
-    image: "/assets/templates/agency-case-01.png",
+    image: assetPath("/assets/templates/agency-case-01.png"),
     accent: "#38BDF8",
   },
   {
@@ -48,7 +48,7 @@ const DECK_CARDS: DeckCardSpec[] = [
     title: "素墨器物 · Monochrome Craft",
     subtitle: "高定视觉编排、流体视差画廊与中文动态字体",
     tag: "EDITORIAL",
-    image: "/assets/templates/agency-case-02.png",
+    image: assetPath("/assets/templates/agency-case-02.png"),
     accent: "#E2C7B5",
   },
   {
@@ -57,7 +57,7 @@ const DECK_CARDS: DeckCardSpec[] = [
     title: "声场脉冲 · Kinetic Audio",
     subtitle: "声学可视化交互界面与 60FPS 物理微动效",
     tag: "INTERACTIVE",
-    image: "/assets/templates/agency-case-03.png",
+    image: assetPath("/assets/templates/agency-case-03.png"),
     accent: "#A78BFA",
   },
   {
@@ -66,7 +66,7 @@ const DECK_CARDS: DeckCardSpec[] = [
     title: "星尘航线 · Orbital Archive",
     subtitle: "三维粒子宇宙导航与电影级过场转场系统",
     tag: "3D MOTION",
-    image: "/assets/templates/agency-case-04.png",
+    image: assetPath("/assets/templates/agency-case-04.png"),
     accent: "#F472B6",
   },
 ];

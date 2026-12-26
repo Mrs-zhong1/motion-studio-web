@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -38,28 +38,28 @@ const DEFAULT_ITEMS: HorizontalPinGalleryItem[] = [
     index: "01",
     title: "光韵数字建筑展厅",
     category: "SPATIAL WEBGL · 2026",
-    image: "/assets/templates/agency-case-01.png",
+    image: assetPath("/assets/templates/agency-case-01.png"),
   },
   {
     id: "case-02",
     index: "02",
     title: "极光流体品牌重塑",
     category: "MOTION IDENTITY · 2026",
-    image: "/assets/templates/agency-case-02.png",
+    image: assetPath("/assets/templates/agency-case-02.png"),
   },
   {
     id: "case-03",
     index: "03",
     title: "未来智造交互系统",
     category: "DESIGN SYSTEM · 2026",
-    image: "/assets/templates/agency-case-03.png",
+    image: assetPath("/assets/templates/agency-case-03.png"),
   },
   {
     id: "case-04",
     index: "04",
     title: "声景视觉叙事剧场",
     category: "EDITORIAL FILM · 2026",
-    image: "/assets/templates/agency-case-04.png",
+    image: assetPath("/assets/templates/agency-case-04.png"),
   },
 ];
 

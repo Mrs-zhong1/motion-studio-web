@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { CjkSplitText, type TemplateConfig } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { cn, assetPath } from "@/lib/utils";
 import {
   DEFAULT_EDITORIAL_CONFIG,
   EDITORIAL_ARCHIVE_ISSUES,
@@ -427,7 +427,7 @@ export function EditorialTemplate({
                   <div className="relative h-full w-full overflow-hidden bg-[#E5DEC9]">
                     <img
                       ref={heroPortraitImgRef}
-                      src="/assets/templates/editorial-01.png"
+                      src={assetPath("/assets/templates/editorial-01.png")}
                       alt="景德镇手拉粗陶素瓶与橄榄枝静物摄影"
                       className="h-full w-full object-cover will-change-transform"
                     />
