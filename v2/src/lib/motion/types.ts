@@ -79,6 +79,7 @@ export interface MotionComponentMeta {
 }
 
 export type TemplateId =
+  | "cinema-stage"
   | "agency"
   | "saas"
   | "product-3d"

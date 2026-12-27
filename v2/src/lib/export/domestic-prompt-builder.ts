@@ -4,6 +4,10 @@ import type {
   TemplateId,
   WhiteboardPluginBindings,
 } from "../motion/types";
+import type {
+  FreeformNode,
+  UniversalElementOverride,
+} from "@/lib/whiteboard/universal-editor";
 
 interface SectionDescriptor {
   id: string;
@@ -12,6 +16,32 @@ interface SectionDescriptor {
 }
 
 const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
+  "cinema-stage": [
+    {
+      id: "hero",
+      label: "电影视口序幕 (Hero)",
+      summary:
+        "开场静谧帷幕揭示 + 温润雪花石画框（#EAE7E1）与建筑发丝线十字星标 + 电影视口随滚动通过 clip-path 从居中画框平滑全屏展开 + 鼠标速度驱动液态折射与光学色散 WebGL1 着色器 + Intl.Segmenter 按词升起大标题",
+    },
+    {
+      id: "manifesto",
+      label: "暗室宣言诗篇 (Manifesto)",
+      summary:
+        "曜石黑（#08080A）无界暗室过渡，GSAP ScrollTrigger scrub 驱动品牌宣言逐词点亮显影",
+    },
+    {
+      id: "gallery",
+      label: "速度感应倾斜画廊 (Velocity-Skew Gallery)",
+      summary:
+        "非对称 12 栏典藏画廊，卡片随滚动速度柔和惯性倾斜（-5°..+5°）并联动画面微缩放，点击任意作品开启静谧全屏灯箱（支持 ESC 与遮罩关闭）",
+    },
+    {
+      id: "cta",
+      label: "专属共创落款与页脚 (CTA & Footer)",
+      summary:
+        "极简高对比度品牌收尾宣言 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
   agency: [
     {
       id: "hero",
@@ -325,6 +355,7 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
 };
 
 const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
+  "cinema-stage": "光影剧场 电影视口旗舰站（Cinema Stage / 液态折射与速度倾斜画廊）",
   agency: "创意机构大片站（Agency / Editorial）",
   saas: "现代 AI SaaS 产品站（SaaS / Architectural）",
   "product-3d": "声律实验室 3D 工业硬件旗舰站（Product 3D / Industrial）",
@@ -339,6 +370,7 @@ const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
 };
 
 const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
+  "cinema-stage": "Cinema Stage Flagship (CinemaStageTemplate)",
   agency: "Creative Agency Flagship (AgencyTemplate)",
   saas: "Modern AI SaaS Flagship (SaasTemplate)",
   "product-3d": "Sonic Lab 3D Hardware Flagship (Product3DTemplate)",
@@ -353,6 +385,8 @@ const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
 };
 
 const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
+  "cinema-stage":
+    "首屏温润雪花石画框内的电影视口必须随滚动通过 clip-path 从 inset(11% 14% round 20px) 平滑全屏展开至 100%，内嵌鼠标速度驱动的液态折射与光学色散 WebGL1 着色器（鼠标静止时严格零畸变）；宣言区支持滚动逐词点亮；画廊卡片随滚动速度柔和惯性倾斜（-5°..+5°）并支持点击打开静谧全屏灯箱（支持 ESC、上一张/下一张与遮罩关闭）。",
   agency:
     "横向画廊卡片点击后必须可打开案例详情弹窗（支持 ESC 和点击遮罩关闭）；服务列表手风琴必须支持平滑展开/折叠。",
   saas: "工作流三态 Tab 切换、右侧任务筛选与状态切换、Bento 卡片 1px 径向微光边框追踪、定价月付/年付切换全部必须用真实原生 JS 实现可点击交互。",
@@ -423,6 +457,16 @@ function getAestheticGuidelines(
   accentColor: string
 ): string {
   switch (templateId) {
+    case "cinema-stage":
+      return [
+        "- **模板定位**：光影剧场 电影视口旗舰站（电影视口展开 + 鼠标速度液态折射 + 速度感应倾斜画廊）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：首屏以**温润雪花石画框底（`#EAE7E1`）+ 建筑发丝线十字星标 + 浓墨字（`#111113`）**开场，随滚动视口全屏展开后无缝沉入**曜石黑暗室（`#08080A`）+ 暖象牙白字（`#F5F2EC`）**；品牌强调色严格克制地使用 `" +
+          accentColor +
+          "` 点缀细线、序号与主行动按钮。",
+        "- **严禁事项**：严禁使用廉价霓虹发光、高饱和紫绿渐变、花哨圆角弹窗或堆砌式卡片网格；一切动效服从光学物理阻尼与电影镜头的克制呼吸感。",
+        "- **交互灵魂**：桌面端首屏电影视口通过 `clip-path` 随滚动展开至 100% 全屏，内部 WebGL1 液态折射着色器严格受鼠标移动速度门控（静止时零畸变）；画廊卡片随滚动速度柔和惯性倾斜并支持静谧全屏灯箱浏览。",
+      ].join("\n");
+
     case "agency":
       return [
         "- **模板定位**：创意数字机构 / 独立设计工作室大片站（对标 Cuberto / Locomotive / Noomo）。",
@@ -615,6 +659,8 @@ export interface WhiteboardCustomMediaExport {
 export interface WhiteboardExportExtras {
   nodeTransforms?: Record<string, WhiteboardNodeTransformExport>;
   customMedia?: WhiteboardCustomMediaExport | null;
+  universalOverrides?: Record<string, UniversalElementOverride>;
+  freeNodes?: FreeformNode[];
 }
 
 const CUSTOM_MEDIA_EFFECT_LABELS: Record<string, string> = {
@@ -685,6 +731,87 @@ function formatWhiteboardExtrasSection(
     if (adjustedLines.length > 0) {
       lines.push("- **画布自由拖拽与样式微调（请按以下偏移与样式精确还原）**：");
       lines.push(...adjustedLines);
+    }
+  }
+
+  const overrides = extras.universalOverrides;
+  if (overrides && typeof overrides === "object") {
+    const overrideLines: string[] = [];
+    for (const [elId, ov] of Object.entries(overrides)) {
+      if (!ov || typeof ov !== "object") continue;
+      const parts: string[] = [];
+      if (ov.hidden) {
+        parts.push("状态：`隐藏 (display: none)`");
+      } else {
+        if (typeof ov.text === "string") {
+          const snippet = ov.text.length > 48 ? `${ov.text.slice(0, 48)}…` : ov.text;
+          parts.push(`改写文案为「${snippet}」`);
+        }
+        if (typeof ov.imageSrc === "string" && ov.imageSrc.trim()) {
+          parts.push("已替换为自定义图片资源");
+        }
+        const dx = Number.isFinite(ov.dx) ? Math.round(ov.dx) : 0;
+        const dy = Number.isFinite(ov.dy) ? Math.round(ov.dy) : 0;
+        const scale = Number.isFinite(ov.scale) ? Number(ov.scale.toFixed(2)) : 1;
+        if (dx !== 0 || dy !== 0) parts.push(`位移 \`translate(${dx}px, ${dy}px)\``);
+        if (scale !== 1) parts.push(`缩放 \`scale(${scale})\``);
+        if (
+          typeof ov.fontSizeDelta === "number" &&
+          Number.isFinite(ov.fontSizeDelta) &&
+          ov.fontSizeDelta !== 0
+        ) {
+          const sign = ov.fontSizeDelta > 0 ? "+" : "";
+          parts.push(`字号调整 \`${sign}${Math.round(ov.fontSizeDelta)}px\``);
+        }
+        if (typeof ov.color === "string" && ov.color.trim()) {
+          parts.push(`颜色 \`${ov.color.trim()}\``);
+        }
+        if (
+          typeof ov.opacity === "number" &&
+          Number.isFinite(ov.opacity) &&
+          ov.opacity !== 1
+        ) {
+          parts.push(`不透明度 \`${Number(ov.opacity.toFixed(2))}\``);
+        }
+        if (typeof ov.borderRadius === "number" && Number.isFinite(ov.borderRadius)) {
+          parts.push(`圆角 \`${Math.round(ov.borderRadius)}px\``);
+        }
+        if (ov.imageFilter && ov.imageFilter !== "none") {
+          parts.push(`影像质感 \`${ov.imageFilter}\``);
+        }
+        if (ov.motionPreset && ov.motionPreset !== "none") {
+          parts.push(`交互动效 \`${ov.motionPreset}\`（触发：\`${ov.trigger ?? "enter"}\`）`);
+        }
+      }
+      if (parts.length > 0) {
+        overrideLines.push(`  - 元素 \`[data-ms-id="${elId}"]\`：${parts.join("，")}`);
+      }
+    }
+    if (overrideLines.length > 0) {
+      lines.push("- **画布全元素直点直改覆盖（请精确保留以下内容、位置与动效）**：");
+      lines.push(...overrideLines);
+    }
+  }
+
+  const freeNodes = extras.freeNodes;
+  if (Array.isArray(freeNodes) && freeNodes.length > 0) {
+    const visibleFree = freeNodes.filter((n) => n && !n.hidden);
+    if (visibleFree.length > 0) {
+      lines.push("- **画布自由新增悬浮图层（请以绝对定位叠层精确还原）**：");
+      for (const node of visibleFree) {
+        const descParts: string[] = [
+          `类型 \`${node.kind}\``,
+          `坐标 \`(${Math.round(node.x)}px, ${Math.round(node.y)}px)\``,
+          `宽 \`${Math.round(node.width)}px\``,
+        ];
+        if (node.scale !== 1) descParts.push(`缩放 \`${Number(node.scale.toFixed(2))}x\``);
+        if (node.text) descParts.push(`文案「${node.text}」`);
+        if (node.effectId) descParts.push(`特效 \`${node.effectId}\``);
+        if (node.motionPreset && node.motionPreset !== "none") {
+          descParts.push(`动效 \`${node.motionPreset}\`（\`${node.trigger ?? "enter"}\`）`);
+        }
+        lines.push(`  - 图层「${node.label}」：${descParts.join("，")}`);
+      }
     }
   }
 

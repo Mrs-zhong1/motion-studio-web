@@ -1,0 +1,815 @@
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import {
+  ChevronRight,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Play,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  Wallpaper,
+} from "lucide-react";
+import {
+  compressImageFileToDataUrl,
+  DEFAULT_UNIVERSAL_OVERRIDE,
+  useWhiteboard,
+  type CustomMediaEffect,
+  type ImageFilterEffect,
+  type MotionPreset,
+  type MotionTrigger,
+} from "@/lib/whiteboard";
+import { cn } from "@/lib/utils";
+
+export interface StudioRightInspectorProps {
+  className?: string;
+}
+
+const COLOR_DOTS = [
+  { label: "纯白", value: "#FFFFFF" },
+  { label: "深墨", value: "#0B0F19" },
+  { label: "晴空蓝", value: "#38BDF8" },
+  { label: "暖琥珀", value: "#F59E0B" },
+  { label: "霓虹粉", value: "#F472B6" },
+  { label: "翡翠绿", value: "#34D399" },
+];
+
+const STAGE_EFFECT_OPTIONS = [
+  { id: "default", label: "默认" },
+  { id: "aurora-fluid-shader", label: "流体极光" },
+  { id: "silk-wave-shader", label: "液态丝绸" },
+  { id: "chromatic-blob-shader", label: "弥散光球" },
+  { id: "liquid-glass-grid", label: "液态玻璃" },
+];
+
+const FREE_EFFECT_OPTIONS = [
+  { id: "aurora-fluid-shader", label: "流体极光" },
+  { id: "silk-wave-shader", label: "液态丝绸" },
+  { id: "chromatic-blob-shader", label: "弥散光球" },
+];
+
+const TRIGGER_OPTIONS: Array<{ id: MotionTrigger; label: string }> = [
+  { id: "enter", label: "入场" },
+  { id: "scroll", label: "滚动" },
+  { id: "hover", label: "悬停" },
+];
+
+const MOTION_PRESET_OPTIONS: Array<{ id: MotionPreset; label: string }> = [
+  { id: "none", label: "无" },
+  { id: "float-up", label: "轻盈上浮" },
+  { id: "zoom-focus", label: "缩放聚焦" },
+  { id: "parallax", label: "滚动视差" },
+  { id: "hover-scale", label: "悬停放大" },
+  { id: "magnetic", label: "磁吸跟随" },
+  { id: "text-reveal", label: "逐字浮现" },
+];
+
+const TEXTURE_FILTER_OPTIONS: Array<{ id: ImageFilterEffect; label: string }> = [
+  { id: "none", label: "原图" },
+  { id: "ken-burns", label: "电影推镜" },
+  { id: "parallax-dof", label: "景深视差" },
+  { id: "soft-blur", label: "柔焦氛围" },
+  { id: "film-grain", label: "胶片颗粒" },
+];
+
+export function StudioRightInspector({ className }: StudioRightInspectorProps) {
+  const {
+    mode,
+    config,
+    customMedia,
+    setCustomMedia,
+    updateCustomMedia,
+    updatePlugins,
+    universalOverrides,
+    freeNodes,
+    scannedLayers,
+    selectedElementId,
+    selectedElementKind,
+    selectedElementLabel,
+    updateElementOverride,
+    resetElementOverride,
+    updateFreeNode,
+    deleteFreeNode,
+    triggerMotionReplay,
+    showToast,
+  } = useWhiteboard();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const elementFileRef = useRef<HTMLInputElement | null>(null);
+  const bgFileRef = useRef<HTMLInputElement | null>(null);
+
+  const activeFreeNode = useMemo(
+    () =>
+      selectedElementId
+        ? freeNodes.find((n) => n.id === selectedElementId) ?? null
+        : null,
+    [freeNodes, selectedElementId]
+  );
+
+  const activeScannedLayer = useMemo(
+    () =>
+      selectedElementId
+        ? scannedLayers.find((l) => l.id === selectedElementId) ?? null
+        : null,
+    [scannedLayers, selectedElementId]
+  );
+
+  if (mode !== "edit") {
+    return null;
+  }
+
+  const effectiveKind =
+    !selectedElementId || selectedElementId === "page-background"
+      ? "background"
+      : activeFreeNode?.kind ?? selectedElementKind ?? "background";
+
+  const isBackground = effectiveKind === "background";
+  const isImage = effectiveKind === "image" || effectiveKind === "free-image";
+  const isTextLike =
+    effectiveKind === "text" ||
+    effectiveKind === "button" ||
+    effectiveKind === "free-text" ||
+    effectiveKind === "free-button";
+  const isFreeEffect = effectiveKind === "free-effect";
+
+  const domOverride =
+    !isBackground && !activeFreeNode && selectedElementId
+      ? universalOverrides[selectedElementId] ?? DEFAULT_UNIVERSAL_OVERRIDE
+      : DEFAULT_UNIVERSAL_OVERRIDE;
+
+  const headerTitle = isBackground
+    ? "页面背景"
+    : selectedElementLabel || activeFreeNode?.label || activeScannedLayer?.label || "选中元素";
+
+  const currentTrigger: MotionTrigger = activeFreeNode
+    ? activeFreeNode.trigger ?? "enter"
+    : domOverride.trigger ?? "enter";
+
+  const currentMotionPreset: MotionPreset = activeFreeNode
+    ? activeFreeNode.motionPreset ?? "none"
+    : domOverride.motionPreset ?? "none";
+
+  const currentScale = activeFreeNode ? activeFreeNode.scale : domOverride.scale;
+  const currentX = activeFreeNode ? activeFreeNode.x : domOverride.dx;
+  const currentY = activeFreeNode ? activeFreeNode.y : domOverride.dy;
+  const currentHidden = activeFreeNode
+    ? Boolean(activeFreeNode.hidden)
+    : Boolean(domOverride.hidden);
+
+  const currentTextValue = activeFreeNode
+    ? activeFreeNode.text ?? ""
+    : domOverride.text ?? activeScannedLayer?.previewText ?? "";
+
+  const currentColor = activeFreeNode
+    ? activeFreeNode.color ?? ""
+    : domOverride.color ?? "";
+
+  const currentOpacity = domOverride.opacity ?? 1;
+  const currentBorderRadius = domOverride.borderRadius ?? 0;
+
+  // Map background customMedia effect to Card 3 pill
+  const currentTextureFilter: ImageFilterEffect = isBackground
+    ? customMedia?.filmGrain
+      ? "film-grain"
+      : customMedia?.effect === "ken-burns"
+        ? "ken-burns"
+        : customMedia?.effect === "parallax-dof"
+          ? "parallax-dof"
+          : customMedia?.effect === "soft-blur"
+            ? "soft-blur"
+            : "none"
+    : domOverride.imageFilter ?? "none";
+
+  const handleElementImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !selectedElementId) return;
+
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, 1600);
+      if (activeFreeNode) {
+        updateFreeNode(activeFreeNode.id, {
+          imageSrc: dataUrl,
+          label: file.name.slice(0, 18),
+        });
+      } else {
+        updateElementOverride(selectedElementId, { imageSrc: dataUrl });
+      }
+      showToast("已替换当前选中图片");
+    } catch {
+      showToast("图片读取失败，请尝试 JPG / PNG / WebP 格式");
+    }
+  };
+
+  const handleBackgroundImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, 1920);
+      setCustomMedia({
+        dataUrl,
+        fileName: file.name,
+        effect: customMedia?.effect ?? "ken-burns",
+        dimOpacity: customMedia?.dimOpacity ?? 0.32,
+        filmGrain: customMedia?.filmGrain ?? false,
+        focalY: customMedia?.focalY ?? 50,
+      });
+      showToast("已更换页面背景图片");
+    } catch {
+      showToast("背景图片读取失败，请稍后重试");
+    }
+  };
+
+  const handleTriggerChange = (trigger: MotionTrigger) => {
+    if (activeFreeNode) {
+      updateFreeNode(activeFreeNode.id, { trigger });
+    } else if (selectedElementId && !isBackground) {
+      updateElementOverride(selectedElementId, { trigger });
+    }
+  };
+
+  const handleMotionPresetChange = (motionPreset: MotionPreset) => {
+    if (activeFreeNode) {
+      updateFreeNode(activeFreeNode.id, { motionPreset });
+    } else if (selectedElementId && !isBackground) {
+      updateElementOverride(selectedElementId, { motionPreset });
+    }
+    triggerMotionReplay();
+  };
+
+  const handleTextureFilterChange = (filter: ImageFilterEffect) => {
+    if (isBackground) {
+      if (!customMedia) {
+        showToast("请先上传背景图片再应用质感加工");
+        return;
+      }
+      if (filter === "film-grain") {
+        updateCustomMedia({ filmGrain: !customMedia.filmGrain });
+      } else {
+        const mapped: CustomMediaEffect =
+          filter === "none" ? "static" : filter;
+        updateCustomMedia({ effect: mapped, filmGrain: false });
+      }
+    } else if (selectedElementId && !activeFreeNode) {
+      updateElementOverride(selectedElementId, { imageFilter: filter });
+    }
+  };
+
+  return (
+    <>
+      {/* Mobile toggle pill (< md) */}
+      {!mobileOpen && (
+        <button
+          type="button"
+          data-wb-chrome="true"
+          onClick={() => setMobileOpen(true)}
+          className="fixed top-14 right-3 z-[72] inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0C101A]/95 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md md:hidden"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#38BDF8]" />
+          <span>属性</span>
+        </button>
+      )}
+
+      <aside
+        data-wb-chrome="true"
+        aria-label="右侧属性与动效面板"
+        className={cn(
+          "fixed top-12 right-0 bottom-0 z-[70] flex w-[264px] flex-col border-l border-white/10 bg-[#0B0D14]/95 text-white backdrop-blur-xl transition-transform duration-200",
+          mobileOpen ? "translate-x-0" : "translate-x-full md:translate-x-0",
+          className
+        )}
+      >
+        {/* Header: Current Selection Summary */}
+        <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2.5">
+          <div className="min-w-0">
+            <div className="text-[10px] font-medium tracking-wider text-[#38BDF8]">
+              {isBackground ? "画布背景" : "当前选中"}
+            </div>
+            <div className="truncate text-xs font-semibold text-white">
+              {headerTitle}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="收起右侧面板"
+            className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white md:hidden"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto p-3">
+          {/* Card 1: 内容与位置 */}
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="mb-2.5 text-[11px] font-semibold text-white/85">
+              内容与位置
+            </div>
+
+            {/* Image / Free-Image Controls */}
+            {isImage && (
+              <div className="space-y-3">
+                <input
+                  ref={elementFileRef}
+                  data-testid="element-image-upload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleElementImageUpload}
+                />
+                <button
+                  type="button"
+                  onClick={() => elementFileRef.current?.click()}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#38BDF8] px-3 py-2 text-xs font-semibold text-[#050811] transition hover:bg-[#7DD3FC]"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>替换这张图片</span>
+                </button>
+
+                {!activeFreeNode && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-white/65">
+                      <span>圆角</span>
+                      <span>{currentBorderRadius}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={48}
+                      step={2}
+                      value={currentBorderRadius}
+                      onChange={(e) => {
+                        if (!selectedElementId) return;
+                        updateElementOverride(selectedElementId, {
+                          borderRadius: Number(e.target.value),
+                        });
+                      }}
+                      className="h-1.5 w-full cursor-pointer accent-[#38BDF8]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Text / Button Controls */}
+            {isTextLike && (
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-[11px] text-white/60">
+                    文案内容
+                  </label>
+                  <input
+                    type="text"
+                    value={currentTextValue}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (activeFreeNode) {
+                        updateFreeNode(activeFreeNode.id, { text: val });
+                      } else if (selectedElementId) {
+                        updateElementOverride(selectedElementId, { text: val });
+                      }
+                    }}
+                    placeholder="输入文案..."
+                    className="w-full rounded-xl border border-white/12 bg-black/40 px-2.5 py-1.5 text-xs text-white outline-none transition focus:border-[#38BDF8]"
+                  />
+                </div>
+
+                {/* Font Size A- / A+ */}
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-white/65">字号</span>
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeFreeNode) {
+                          updateFreeNode(activeFreeNode.id, {
+                            fontSize: Math.max(12, (activeFreeNode.fontSize ?? 24) - 2),
+                          });
+                        } else if (selectedElementId) {
+                          updateElementOverride(selectedElementId, {
+                            fontSizeDelta: (domOverride.fontSizeDelta ?? 0) - 2,
+                          });
+                        }
+                      }}
+                      className="rounded-lg border border-white/12 bg-white/[0.05] px-2.5 py-1 text-xs font-medium text-white hover:bg-white/12"
+                    >
+                      A-
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeFreeNode) {
+                          updateFreeNode(activeFreeNode.id, {
+                            fontSize: Math.min(96, (activeFreeNode.fontSize ?? 24) + 2),
+                          });
+                        } else if (selectedElementId) {
+                          updateElementOverride(selectedElementId, {
+                            fontSizeDelta: (domOverride.fontSizeDelta ?? 0) + 2,
+                          });
+                        }
+                      }}
+                      className="rounded-lg border border-white/12 bg-white/[0.05] px-2.5 py-1 text-xs font-medium text-white hover:bg-white/12"
+                    >
+                      A+
+                    </button>
+                  </div>
+                </div>
+
+                {/* 6 Color Dots */}
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-white/65">文字颜色</span>
+                  <div className="flex items-center gap-1.5">
+                    {COLOR_DOTS.map((dot) => {
+                      const active =
+                        currentColor.toLowerCase() === dot.value.toLowerCase();
+                      return (
+                        <button
+                          key={dot.value}
+                          type="button"
+                          title={dot.label}
+                          aria-label={`文字颜色 ${dot.label}`}
+                          onClick={() => {
+                            if (activeFreeNode) {
+                              updateFreeNode(activeFreeNode.id, {
+                                color: dot.value,
+                              });
+                            } else if (selectedElementId) {
+                              updateElementOverride(selectedElementId, {
+                                color: dot.value,
+                              });
+                            }
+                          }}
+                          style={{ backgroundColor: dot.value }}
+                          className={cn(
+                            "h-4 w-4 rounded-full border transition-transform hover:scale-110",
+                            active
+                              ? "border-[#38BDF8] ring-2 ring-[#38BDF8]/50"
+                              : "border-white/30"
+                          )}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Free Effect Layer Controls */}
+            {isFreeEffect && activeFreeNode && (
+              <div className="space-y-2">
+                <span className="block text-[11px] text-white/65">
+                  光影特效风格
+                </span>
+                <div className="grid grid-cols-3 gap-1">
+                  {FREE_EFFECT_OPTIONS.map((opt) => {
+                    const active =
+                      (activeFreeNode.effectId ?? "aurora-fluid-shader") ===
+                      opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          updateFreeNode(activeFreeNode.id, { effectId: opt.id })
+                        }
+                        className={cn(
+                          "rounded-lg px-2 py-1.5 text-[11px] font-medium transition",
+                          active
+                            ? "bg-[#38BDF8] text-[#050811]"
+                            : "bg-white/[0.06] text-white/75 hover:bg-white/12"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Background Controls */}
+            {isBackground && (
+              <div className="space-y-3">
+                <input
+                  ref={bgFileRef}
+                  data-testid="whiteboard-image-upload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleBackgroundImageUpload}
+                />
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => bgFileRef.current?.click()}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#38BDF8] px-3 py-2 text-xs font-semibold text-[#050811] transition hover:bg-[#7DD3FC]"
+                  >
+                    <Wallpaper className="h-3.5 w-3.5" />
+                    <span>更换背景图片</span>
+                  </button>
+                  {customMedia && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomMedia(null);
+                        showToast("已恢复模板默认背景");
+                      }}
+                      title="清除自定义背景"
+                      className="rounded-xl border border-white/12 bg-white/[0.06] px-2.5 text-white/75 hover:bg-white/12 hover:text-white"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] text-white/65">
+                    背景动效
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {STAGE_EFFECT_OPTIONS.map((opt) => {
+                      const active =
+                        (config.plugins.stagePlugin || "default") === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            updatePlugins({ stagePlugin: opt.id });
+                            showToast(`已切换背景动效：${opt.label}`);
+                          }}
+                          className={cn(
+                            "rounded-lg px-2 py-1 text-[11px] font-medium transition",
+                            active
+                              ? "bg-[#38BDF8] text-[#050811]"
+                              : "bg-white/[0.06] text-white/75 hover:bg-white/12"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {customMedia && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-white/65">
+                      <span>暗化遮罩</span>
+                      <span>{Math.round(customMedia.dimOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={0.85}
+                      step={0.05}
+                      value={customMedia.dimOpacity}
+                      onChange={(e) =>
+                        updateCustomMedia({
+                          dimOpacity: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 w-full cursor-pointer accent-[#38BDF8]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Position, Scale & Actions (for any non-background element) */}
+            {!isBackground && selectedElementId && (
+              <div className="mt-3 space-y-2.5 border-t border-white/10 pt-3">
+                <div className="flex items-center justify-between text-[11px] text-white/65">
+                  <span>坐标偏移</span>
+                  <span className="font-mono text-white/85">
+                    X {Math.round(currentX)} · Y {Math.round(currentY)}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-white/65">
+                    <span>缩放</span>
+                    <span>{Math.round(currentScale * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.4}
+                    max={2.5}
+                    step={0.05}
+                    value={currentScale}
+                    onChange={(e) => {
+                      const nextScale = Number(e.target.value);
+                      if (activeFreeNode) {
+                        updateFreeNode(activeFreeNode.id, { scale: nextScale });
+                      } else {
+                        updateElementOverride(selectedElementId, {
+                          scale: nextScale,
+                        });
+                      }
+                    }}
+                    className="h-1.5 w-full cursor-pointer accent-[#38BDF8]"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeFreeNode) {
+                        updateFreeNode(activeFreeNode.id, {
+                          hidden: !currentHidden,
+                        });
+                      } else {
+                        updateElementOverride(selectedElementId, {
+                          hidden: !currentHidden,
+                        });
+                      }
+                    }}
+                    className={cn(
+                      "flex flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition",
+                      currentHidden
+                        ? "border-amber-400/40 bg-amber-400/15 text-amber-200"
+                        : "border-white/12 bg-white/[0.05] text-white/80 hover:bg-white/10"
+                    )}
+                  >
+                    {currentHidden ? (
+                      <Eye className="h-3 w-3" />
+                    ) : (
+                      <EyeOff className="h-3 w-3" />
+                    )}
+                    <span>{currentHidden ? "显示" : "隐藏"}</span>
+                  </button>
+
+                  {activeFreeNode ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        deleteFreeNode(activeFreeNode.id);
+                        showToast("已删除自由图层");
+                      }}
+                      className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-medium text-rose-200 transition hover:bg-rose-500/25"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>删除</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetElementOverride(selectedElementId);
+                        showToast("已复位元素位置与样式");
+                      }}
+                      className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/12 bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-medium text-white/80 transition hover:bg-white/10"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>复位</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Card 2: 交互动效 (3-Step Flow) */}
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-white/85">
+                交互动效
+              </span>
+              <Sparkles className="h-3.5 w-3.5 text-[#38BDF8]" />
+            </div>
+
+            <div className="space-y-3">
+              {/* Step 1: Trigger */}
+              <div>
+                <div className="mb-1.5 text-[11px] text-white/60">
+                  ① 触发时机
+                </div>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/35 p-1">
+                  {TRIGGER_OPTIONS.map((opt) => {
+                    const active = currentTrigger === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={isBackground}
+                        onClick={() => handleTriggerChange(opt.id)}
+                        className={cn(
+                          "rounded-lg py-1 text-[11px] font-medium transition disabled:opacity-40",
+                          active
+                            ? "bg-white text-[#080B12]"
+                            : "text-white/70 hover:text-white"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Step 2: Motion Preset */}
+              <div>
+                <div className="mb-1.5 text-[11px] text-white/60">
+                  ② 动效效果
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {MOTION_PRESET_OPTIONS.map((opt) => {
+                    const active = currentMotionPreset === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={isBackground}
+                        onClick={() => handleMotionPresetChange(opt.id)}
+                        className={cn(
+                          "rounded-lg px-2 py-1 text-[11px] font-medium transition disabled:opacity-40",
+                          active
+                            ? "bg-[#38BDF8] text-[#050811]"
+                            : "bg-white/[0.06] text-white/75 hover:bg-white/12"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Step 3: Replay Preview */}
+              <button
+                type="button"
+                onClick={() => triggerMotionReplay()}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-2 text-xs font-semibold text-[#7DD3FC] transition hover:bg-[#38BDF8]/25"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                <span>③ 预览动效</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Card 3: 质感加工 (Images & Background) */}
+          {(isImage || isBackground) && (
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="mb-2.5 text-[11px] font-semibold text-white/85">
+                质感加工
+              </div>
+
+              <div className="flex flex-wrap gap-1">
+                {TEXTURE_FILTER_OPTIONS.map((opt) => {
+                  const active = currentTextureFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleTextureFilterChange(opt.id)}
+                      className={cn(
+                        "rounded-lg px-2 py-1 text-[11px] font-medium transition",
+                        active
+                          ? "bg-[#38BDF8] text-[#050811]"
+                          : "bg-white/[0.06] text-white/75 hover:bg-white/12"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!isBackground && !activeFreeNode && selectedElementId && (
+                <div className="mt-3 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-white/65">
+                    <span>透明度</span>
+                    <span>{Math.round(currentOpacity * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={1}
+                    step={0.05}
+                    value={currentOpacity}
+                    onChange={(e) =>
+                      updateElementOverride(selectedElementId, {
+                        opacity: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-[#38BDF8]"
+                  />
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      </aside>
+    </>
+  );
+}

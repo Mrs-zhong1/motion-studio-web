@@ -36,9 +36,7 @@ import { cn } from "@/lib/utils";
 type CategoryFilter = "all" | MotionCategory;
 
 const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
-  { id: "spatial-3d", label: "境域 3D 空间" },
-  { id: "infinite-portfolio", label: "无限拖拽作品集" },
-  { id: "interactive-pitch", label: "3D 地球互动 BP" },
+  { id: "cinema-stage", label: "光影剧场 · LUMINA" },
   { id: "agency", label: "光影工坊" },
   { id: "saas", label: "星枢 OS" },
   { id: "product-3d", label: "声律实验室" },
@@ -47,6 +45,9 @@ const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
   { id: "cinematic", label: "暗房影业" },
   { id: "fashion", label: "素序高定" },
   { id: "gallery", label: "白盒美术馆" },
+  { id: "spatial-3d", label: "境域 3D 空间" },
+  { id: "infinite-portfolio", label: "无限拖拽作品集" },
+  { id: "interactive-pitch", label: "3D 地球互动 BP" },
 ];
 
 const CATEGORIES: {
@@ -83,7 +84,7 @@ function MotionComponentLabInner() {
     }
   );
   const [replayKey, setReplayKey] = useState(0);
-  const [targetTemplate, setTargetTemplate] = useState<TemplateId>("spatial-3d");
+  const [targetTemplate, setTargetTemplate] = useState<TemplateId>("cinema-stage");
   const [outputTab, setOutputTab] = useState<"domestic" | "tsx">("domestic");
   const [copiedTab, setCopiedTab] = useState<"domestic" | "tsx" | null>(null);
   const [toast, setToast] = useState<string | null>(null);

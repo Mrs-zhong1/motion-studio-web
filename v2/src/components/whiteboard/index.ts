@@ -20,5 +20,16 @@ export type { EditableSlotProps } from "./EditableSlot";
 export { FloatingInspector } from "./FloatingInspector";
 export type { FloatingInspectorProps } from "./FloatingInspector";
 
+export { UniversalCanvasOverlay } from "./UniversalCanvasOverlay";
+export type { UniversalCanvasOverlayProps } from "./UniversalCanvasOverlay";
+
+export { FreeformLayer } from "./FreeformLayer";
+
+export { StudioLeftPanel } from "./StudioLeftPanel";
+export type { StudioLeftPanelProps } from "./StudioLeftPanel";
+
+export { StudioRightInspector } from "./StudioRightInspector";
+export type { StudioRightInspectorProps } from "./StudioRightInspector";
+
 export { WhiteboardTopBar } from "./WhiteboardTopBar";
 export type { WhiteboardTopBarProps } from "./WhiteboardTopBar";

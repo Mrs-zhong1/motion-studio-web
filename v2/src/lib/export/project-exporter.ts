@@ -124,6 +124,12 @@ const INDEX_CSS_THEME: Record<
   TemplateId,
   { bg: string; fg: string; fontFamily: string }
 > = {
+  "cinema-stage": {
+    bg: "#EAE7E1",
+    fg: "#111113",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
   agency: {
     bg: "#F4F2ED",
     fg: "#111113",
@@ -231,6 +237,443 @@ createRoot(document.getElementById("root")!).render(
 
 function buildAppTsx(templateId: TemplateId, config: TemplateConfig): string {
   const serializedConfig = JSON.stringify(config, null, 2);
+
+  if (templateId === "cinema-stage") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const WORKS = [
+  {
+    id: "work-01",
+    index: "01",
+    title: "静谧回廊 · 器物光场",
+    enTitle: "SILENT COLONNADE",
+    category: "数字旗舰体验",
+    year: "2026",
+    location: "上海",
+    caption: "在克制的明暗过渡中重组品牌叙事，让每一次停顿与滑动都拥有银幕般的纵深与呼吸感。",
+    span: "md:col-span-7",
+    aspect: "aspect-[16/10]",
+    gradient: "linear-gradient(135deg, #1b1a18 0%, #2c2822 52%, #52432f 100%)",
+  },
+  {
+    id: "work-02",
+    index: "02",
+    title: "纸上微光 · 出版物志",
+    enTitle: "PAPER & LUMINANCE",
+    category: "艺术指导与排版",
+    year: "2026",
+    location: "杭州",
+    caption: "以印刷级的留白秩序与柔和自然光影，为独立文化机构构建耐久、安静的数字阅读场域。",
+    span: "md:col-span-5 md:mt-20",
+    aspect: "aspect-[4/5]",
+    gradient: "linear-gradient(155deg, #211f1c 0%, #3a342c 58%, #6d5b44 100%)",
+  },
+  {
+    id: "work-03",
+    index: "03",
+    title: "清水廊柱 · 空间漫游",
+    enTitle: "MONOLITH LIGHT",
+    category: "建筑空间展陈",
+    year: "2025",
+    location: "北京",
+    caption: "借由侧光在混凝土立面上缓慢推移的几何阴影，在线上空间还原美术馆般的静默尺度。",
+    span: "md:col-span-5",
+    aspect: "aspect-[4/5]",
+    gradient: "linear-gradient(145deg, #16181c 0%, #2a2f36 55%, #4a453c 100%)",
+  },
+  {
+    id: "work-04",
+    index: "04",
+    title: "黑砂黎明 · 宽银幕诗",
+    enTitle: "DAWN IN SCOPE",
+    category: "动态影像剧场",
+    year: "2025",
+    location: "京都",
+    caption: "提取极地晨昏线的灰蓝与琥珀余温，将宽银幕镜头语言转译为可触摸的交互视口。",
+    span: "md:col-span-7 md:mt-16",
+    aspect: "aspect-[16/9]",
+    gradient: "linear-gradient(135deg, #101319 0%, #1d2530 50%, #5c4932 100%)",
+  },
+];
+
+function segmentChinese(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+    return Array.from(seg.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const heroPinRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const [activeWork, setActiveWork] = useState<number | null>(null);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    let rafId = 0;
+    let lastY = window.scrollY;
+    let lastT = performance.now();
+    let skew = 0;
+    const loop = (now: number) => {
+      rafId = window.requestAnimationFrame(loop);
+      const dt = Math.min(0.05, Math.max(0.008, (now - lastT) / 1000));
+      lastT = now;
+      const dy = window.scrollY - lastY;
+      lastY = window.scrollY;
+      const target = Math.max(-5, Math.min(5, (dy / dt) * 0.0018));
+      skew += (target - skew) * (1 - Math.exp(-dt * 9.5));
+      if (Math.abs(skew) < 0.015 && Math.abs(target) < 0.015) skew = 0;
+      for (const el of cardRefs.current) {
+        if (el) {
+          el.style.transform =
+            skew === 0 ? "translate3d(0,0,0)" : \`translate3d(0,0,0) skewY(\${skew.toFixed(3)}deg)\`;
+        }
+      }
+    };
+    rafId = window.requestAnimationFrame(loop);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !CONFIG.enableWebGL) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
+    if (!gl) return;
+
+    const vs = \`attribute vec2 p; varying vec2 vUv; void main(){ vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }\`;
+    const fs = \`precision mediump float;
+      uniform float uTime; uniform vec2 uRes; uniform vec2 uMouse; uniform vec2 uVel; uniform float uSpeed;
+      varying vec2 vUv;
+      void main() {
+        float aspect = uRes.x / max(uRes.y, 1.0);
+        vec2 diff = (vUv - uMouse) * vec2(aspect, 1.0);
+        float dist = length(diff);
+        float field = exp(-dist * dist * 5.0);
+        float ripple = sin(dist * 16.0 - uTime * 4.0) * exp(-dist * 3.2);
+        vec2 offset = uVel * field * 0.09 + (dist > 0.001 ? diff / dist : vec2(0.0)) * ripple * clamp(uSpeed, 0.0, 1.2) * 0.016;
+        vec2 uv = vUv - offset;
+        float beam = exp(-2.8 * abs((uv.x - 0.55) * 0.8 + (uv.y - 0.45) * 0.55));
+        float glow = exp(-1.9 * length((uv - vec2(0.5, 0.48)) * vec2(aspect, 1.0)));
+        vec3 base = mix(vec3(0.05, 0.05, 0.06), vec3(0.16, 0.14, 0.12), glow * 0.85);
+        base += vec3(0.79, 0.66, 0.42) * (beam * 0.22 + max(0.0, ripple) * field * clamp(uSpeed, 0.0, 1.0) * 0.16);
+        gl_FragColor = vec4(base, 1.0);
+      }\`;
+
+    const compile = (type: number, src: string) => {
+      const sh = gl.createShader(type);
+      if (!sh) return null;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+    };
+    const vSh = compile(gl.VERTEX_SHADER, vs);
+    const fSh = compile(gl.FRAGMENT_SHADER, fs);
+    if (!vSh || !fSh) return;
+    const prog = gl.createProgram();
+    if (!prog) return;
+    gl.attachShader(prog, vSh);
+    gl.attachShader(prog, fSh);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const uTime = gl.getUniformLocation(prog, "uTime");
+    const uRes = gl.getUniformLocation(prog, "uRes");
+    const uMouse = gl.getUniformLocation(prog, "uMouse");
+    const uVel = gl.getUniformLocation(prog, "uVel");
+    const uSpeed = gl.getUniformLocation(prog, "uSpeed");
+
+    let mx = 0.5, my = 0.5, vx = 0, vy = 0, lastMx = 0.5, lastMy = 0.5;
+    const onMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = 1 - (e.clientY - rect.top) / rect.height;
+      vx += (nx - lastMx) * 2.4;
+      vy += (ny - lastMy) * 2.4;
+      lastMx = mx = nx;
+      lastMy = my = ny;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    let raf = 0;
+    const start = performance.now();
+    const render = (now: number) => {
+      raf = window.requestAnimationFrame(render);
+      vx *= 0.9;
+      vy *= 0.9;
+      const sp = Math.hypot(vx, vy);
+      gl.uniform1f(uTime, ((now - start) / 1000) * speed);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform2f(uMouse, mx, my);
+      gl.uniform2f(uVel, vx, vy);
+      gl.uniform1f(uSpeed, sp);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    };
+    raf = window.requestAnimationFrame(render);
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("resize", resize);
+    };
+  }, [speed]);
+
+  useGSAP(
+    () => {
+      gsap.from(".hero-word", {
+        yPercent: 110,
+        opacity: 0,
+        duration: 0.85 / speed,
+        stagger: 0.045 / speed,
+        ease: "power3.out",
+      });
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 768px)", () => {
+        if (!heroPinRef.current) return;
+        gsap.to("[data-cinema-window]", {
+          clipPath: "inset(0% 0% round 0px)",
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroPinRef.current,
+            start: "top top",
+            end: "+=110%",
+            pin: true,
+            scrub: 0.6,
+          },
+        });
+      });
+    },
+    { scope: rootRef }
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveWork(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const words = segmentChinese(CONFIG.heroTitle);
+
+  return (
+    <div ref={rootRef} className="min-h-screen bg-[#08080A] text-[#F5F2EC]">
+      {enabled("hero") && (
+        <section
+          ref={heroPinRef}
+          id="hero"
+          className="relative w-full overflow-hidden bg-[#EAE7E1] text-[#111113] md:h-screen md:min-h-[680px]"
+        >
+          <header className="relative z-30 mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 py-5 md:absolute md:inset-x-0 md:top-0 md:px-10 md:py-6">
+            <div className="flex items-center gap-2.5 text-xs font-medium tracking-[0.22em] uppercase">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+              <span>{CONFIG.brandName}</span>
+            </div>
+            <nav className="hidden items-center gap-8 text-xs tracking-[0.18em] text-[#111113]/65 md:flex">
+              {enabled("manifesto") && <a href="#manifesto" className="hover:text-[#111113]">宣言</a>}
+              {enabled("gallery") && <a href="#gallery" className="hover:text-[#111113]">典藏作品</a>}
+              {enabled("cta") && <a href="#cta" className="hover:text-[#111113]">共创联络</a>}
+            </nav>
+            <a
+              href="#cta"
+              className="rounded-full border border-black/15 bg-black/[0.03] px-4 py-1.5 text-[11px] font-medium tracking-[0.16em] text-[#111113]"
+            >
+              {CONFIG.ctaText}
+            </a>
+          </header>
+
+          <div className="px-4 pb-10 pt-2 md:absolute md:inset-0 md:p-0">
+            <div
+              data-cinema-window
+              className="relative z-20 aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#0D0D10] md:h-full md:aspect-auto md:rounded-none md:[clip-path:inset(11%_14%_round_20px)]"
+            >
+              <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-black/25 to-black/70" />
+              <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-[#F5F2EC]">
+                <div className="mb-5 h-px w-10" style={{ backgroundColor: CONFIG.accentColor }} />
+                <h1 className="max-w-4xl text-4xl font-medium leading-[1.12] tracking-tight md:text-6xl lg:text-7xl">
+                  {words.map((w, i) => (
+                    <span key={i} className="inline-block overflow-hidden align-bottom">
+                      <span className="hero-word inline-block">{w}</span>
+                    </span>
+                  ))}
+                </h1>
+                <p className="mt-5 max-w-xl text-sm leading-relaxed text-[#F5F2EC]/80 md:text-lg">
+                  {CONFIG.heroSubtitle}
+                </p>
+                <a
+                  href="#cta"
+                  className="mt-8 inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-medium text-[#111113]"
+                  style={{ backgroundColor: CONFIG.accentColor }}
+                >
+                  {CONFIG.ctaText} ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("manifesto") && (
+        <section id="manifesto" className="bg-[#08080A] px-6 py-28 md:px-12 md:py-36">
+          <div className="mx-auto max-w-5xl">
+            <p className="mb-6 text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>
+              01 / MANIFESTO
+            </p>
+            <p className="text-2xl font-medium leading-[1.45] text-[#F5F2EC] md:text-5xl">
+              光线并非空间的装饰，而是时间在器物与银幕间留下的呼吸。我们以克制的秩序，雕刻可被凝视的数字境域。
+            </p>
+          </div>
+        </section>
+      )}
+
+      {enabled("gallery") && (
+        <section id="gallery" className="bg-[#08080A] px-6 py-24 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <p className="mb-3 text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>
+              02 / SELECTED ARCHIVE
+            </p>
+            <h2 className="mb-14 text-3xl font-medium md:text-5xl">典藏影像画廊</h2>
+            <div className="grid grid-cols-1 gap-y-16 md:grid-cols-12 md:gap-x-10 md:gap-y-24">
+              {WORKS.map((work, idx) => (
+                <article
+                  key={work.id}
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
+                  }}
+                  className={\`will-change-transform \${work.span}\`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveWork(idx)}
+                    className="group block w-full text-left"
+                  >
+                    <div
+                      className={\`relative overflow-hidden rounded-sm border border-white/10 \${work.aspect}\`}
+                      style={{ background: work.gradient }}
+                    >
+                      <div className="absolute bottom-4 left-4 text-xs tracking-[0.2em] text-white/75">
+                        {work.index} · {work.enTitle}
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-baseline justify-between">
+                      <h3 className="text-lg font-medium">{work.title}</h3>
+                      <span className="text-xs text-white/50">{work.year} · {work.location}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-white/55">{work.category}</p>
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 bg-[#08080A] px-6 py-28 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <p className="mb-4 text-xs tracking-[0.22em]" style={{ color: CONFIG.accentColor }}>
+              03 / COLLABORATION
+            </p>
+            <h2 className="max-w-3xl text-3xl font-medium leading-tight md:text-6xl">
+              以克制的秩序，共创下一幕值得凝视的数字作品。
+            </h2>
+            <button
+              type="button"
+              className="mt-10 rounded-full px-8 py-4 text-sm font-medium text-[#111113]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-20 flex flex-wrap justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/45">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>光影剧场 · 数字旗舰模板</span>
+            </footer>
+          </div>
+        </section>
+      )}
+
+      {activeWork !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6 backdrop-blur-md"
+          onClick={() => setActiveWork(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-xl border border-white/15 bg-[#101014] p-6 text-[#F5F2EC]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="mb-5 aspect-[16/9] rounded-lg"
+              style={{ background: WORKS[activeWork].gradient }}
+            />
+            <div className="flex items-baseline justify-between">
+              <h3 className="text-xl font-medium">{WORKS[activeWork].title}</h3>
+              <button
+                type="button"
+                onClick={() => setActiveWork(null)}
+                className="text-xs text-white/60 hover:text-white"
+              >
+                关闭 (ESC)
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-white/70">
+              {WORKS[activeWork].caption}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+`;
+  }
 
   if (templateId === "agency") {
     return `import { useEffect, useRef, useState } from "react";
@@ -2495,6 +2938,7 @@ export default function App() {
 }
 
 const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
+  "cinema-stage": "光影剧场 电影视口旗舰站 (Cinema Stage)",
   agency: "创意机构大片站 (Agency)",
   saas: "现代 SaaS 产品站 (SaaS)",
   "product-3d": "声律实验室 3D 硬件旗舰站 (Product 3D)",

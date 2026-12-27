@@ -5,6 +5,7 @@ import type { TemplateId } from "@/lib/motion";
 import { TemplatePreviewClient } from "@/components/studio/TemplatePreviewClient";
 
 const VALID_SLUGS: TemplateId[] = [
+  "cinema-stage",
   "spatial-3d",
   "infinite-portfolio",
   "interactive-pitch",
@@ -19,6 +20,11 @@ const VALID_SLUGS: TemplateId[] = [
 ];
 
 const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
+  "cinema-stage": {
+    title: "光影剧场 · LUMINA — Motion Studio",
+    description:
+      "电影级全屏交互标杆模板，融合开幕幕布、视口扩张、液态折射着色器与速度倾斜画廊，支持可视化白板编辑与一键导出独立网页。",
+  },
   "spatial-3d": {
     title: "境域空间 — Motion Studio",
     description:

@@ -36,3 +36,21 @@ export type {
   WhiteboardContextValue,
   WhiteboardProviderProps,
 } from "./WhiteboardContext";
+export {
+  DEFAULT_UNIVERSAL_OVERRIDE,
+  compressImageFileToDataUrl,
+  createFreeformNode,
+  normalizeFreeformNode,
+  normalizeFreeformNodes,
+  normalizeUniversalOverride,
+  normalizeUniversalOverrides,
+} from "./universal-editor";
+export type {
+  FreeformNode,
+  ImageFilterEffect,
+  MotionPreset,
+  MotionTrigger,
+  ScannedLayerItem,
+  UniversalElementKind,
+  UniversalElementOverride,
+} from "./universal-editor";

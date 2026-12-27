@@ -115,6 +115,26 @@ function buildInlineWebGLScript(
 ): string {
   const [r, g, b] = hexToRgbNormalized(accentHex);
   const shaderMap: Record<TemplateId, string> = {
+    "cinema-stage": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse * 2.0 - 1.0) * 0.35;
+        float t = uTime * 0.3;
+        float beam = exp(-2.6 * abs((p.x - m.x * 0.5) * 0.72 + (p.y - m.y * 0.4) * 0.48 - 0.14 * sin(t)));
+        float glow = exp(-1.65 * length(p - vec2(m.x * 0.45, m.y * 0.35)));
+        vec3 dark = vec3(0.043, 0.043, 0.052);
+        vec3 warmStone = vec3(0.15, 0.135, 0.115);
+        vec3 col = mix(dark, warmStone, clamp(glow * 0.75, 0.0, 1.0));
+        col += uAccent * (beam * 0.22 + glow * 0.14);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
     agency: `
       precision mediump float;
       uniform float uTime;
@@ -6988,6 +7008,423 @@ ${cssRules.join("\n")}
     }
   }
 
+  // 3. Universal DOM click-to-edit overrides (`universalOverrides`) and freeform layers (`freeNodes`)
+  const rawOverrides = whiteboardExtras.universalOverrides;
+  const hasUniversalOverrides = Boolean(
+    rawOverrides &&
+      typeof rawOverrides === "object" &&
+      Object.keys(rawOverrides).length > 0
+  );
+  const rawFreeNodes = Array.isArray(whiteboardExtras.freeNodes)
+    ? whiteboardExtras.freeNodes.filter((n) => n && typeof n === "object" && !n.hidden)
+    : [];
+  const hasFreeNodes = rawFreeNodes.length > 0;
+
+  if (hasUniversalOverrides || hasFreeNodes) {
+    const safeAccent = sanitizeColor(config.accentColor, "#C9A86A");
+    const serializedOverrides = JSON.stringify(rawOverrides ?? {})
+      .replace(/</g, "\\u003c")
+      .replace(/>/g, "\\u003e")
+      .replace(/&/g, "\\u0026");
+    const serializedFreeNodes = JSON.stringify(rawFreeNodes)
+      .replace(/</g, "\\u003c")
+      .replace(/>/g, "\\u003e")
+      .replace(/&/g, "\\u0026");
+
+    styleChunks.push(`
+  <style id="wb-universal-editor-style">
+    @keyframes wbUnivKenBurns {
+      0% { transform: scale(1) translate3d(0%, 0%, 0); }
+      100% { transform: scale(1.1) translate3d(-1.4%, -1%, 0); }
+    }
+    @keyframes wbUnivFloatUp {
+      from { opacity: 0; translate: 0 24px; }
+      to { opacity: 1; translate: 0 0; }
+    }
+    @keyframes wbUnivZoomFocus {
+      from { opacity: 0; scale: 0.92; filter: blur(4px); }
+      to { opacity: 1; scale: 1; filter: blur(0px); }
+    }
+    @keyframes wbUnivTextReveal {
+      from { opacity: 0; clip-path: inset(0 0 100% 0); translate: 0 14px; }
+      to { opacity: 1; clip-path: inset(0 0 0% 0); translate: 0 0; }
+    }
+    @keyframes wbUnivAurora {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .wb-ufx-ken-burns {
+      animation: wbUnivKenBurns ${(18 / speed).toFixed(2)}s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .wb-ufx-soft-blur {
+      filter: blur(5px) saturate(1.08);
+    }
+    .wb-ufx-film-grain {
+      filter: contrast(1.06) sepia(0.06);
+    }
+    .wb-umot-float-up {
+      animation: wbUnivFloatUp ${(0.75 / speed).toFixed(2)}s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .wb-umot-zoom-focus {
+      animation: wbUnivZoomFocus ${(0.8 / speed).toFixed(2)}s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .wb-umot-text-reveal {
+      animation: wbUnivTextReveal ${(0.85 / speed).toFixed(2)}s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .wb-umot-hover-scale {
+      transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
+    }
+    .wb-umot-hover-scale:hover {
+      scale: 1.05;
+    }
+    .wb-freeform-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      min-height: 100%;
+      pointer-events: none;
+      z-index: 45;
+      overflow: visible;
+    }
+    .wb-freeform-node {
+      position: absolute;
+      pointer-events: auto;
+      transform-origin: top left;
+      box-sizing: border-box;
+    }
+    .wb-free-text {
+      line-height: 1.25;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .wb-free-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      object-fit: cover;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    }
+    .wb-free-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: ${safeAccent};
+      color: #111113;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .wb-free-button:hover {
+      opacity: 0.92;
+    }
+    .wb-free-effect {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background-size: 220% 220%;
+      animation: wbUnivAurora ${(10 / speed).toFixed(2)}s ease-in-out infinite;
+    }
+    .wb-free-effect-aurora {
+      background-image: radial-gradient(circle at 20% 25%, ${safeAccent}66, transparent 55%), radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.38), transparent 55%), linear-gradient(135deg, #0b0d14, #171c2b, #0e1018);
+    }
+    .wb-free-effect-silk {
+      background-image: linear-gradient(125deg, #121216 0%, #27231e 42%, ${safeAccent}55 70%, #111114 100%);
+    }
+    .wb-free-effect-chromatic {
+      background-image: radial-gradient(circle at 35% 40%, ${safeAccent}70, transparent 50%), radial-gradient(circle at 70% 60%, rgba(236, 72, 153, 0.32), transparent 52%), linear-gradient(140deg, #09090d, #1c1824);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wb-ufx-ken-burns, .wb-umot-float-up, .wb-umot-zoom-focus, .wb-umot-text-reveal, .wb-free-effect {
+        animation: none !important;
+      }
+    }
+  </style>`);
+
+    scriptChunks.push(`
+      (function applyUniversalEditorRuntime() {
+        var overrides = ${serializedOverrides};
+        var freeNodes = ${serializedFreeNodes};
+
+        function isSafeImgSrc(src) {
+          if (typeof src !== "string") return false;
+          var s = src.trim();
+          return s.indexOf("data:image/") === 0 || s.indexOf("https://") === 0 || s.indexOf("http://") === 0 || s.indexOf("/") === 0;
+        }
+
+        function isSafeCssColor(col) {
+          if (typeof col !== "string") return false;
+          var c = col.trim();
+          return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(c) ||
+            /^rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}(\\s*,\\s*(0|1|0?\\.\\d+))?\\s*\\)$/.test(c);
+        }
+
+        function isSkipped(el) {
+          if (!el || el.nodeType !== 1) return true;
+          if (el.closest('[data-wb-chrome="true"], [data-freeform-node="true"], #wb-custom-media-bg, #cs-curtain, .preloader, #preloader')) {
+            return true;
+          }
+          return false;
+        }
+
+        function attachMotion(el, preset, trigger) {
+          if (!el || !preset || preset === "none" || reduced) return;
+          if (preset === "hover-scale") {
+            el.classList.add("wb-umot-hover-scale");
+            return;
+          }
+          if (preset === "magnetic") {
+            el.addEventListener("pointermove", function (e) {
+              var r = el.getBoundingClientRect();
+              var mx = (e.clientX - (r.left + r.width / 2)) * 0.22;
+              var my = (e.clientY - (r.top + r.height / 2)) * 0.22;
+              el.style.translate = mx.toFixed(1) + "px " + my.toFixed(1) + "px";
+            });
+            el.addEventListener("pointerleave", function () {
+              el.style.translate = "0px 0px";
+            });
+            return;
+          }
+          if (preset === "parallax") {
+            window.addEventListener("scroll", function () {
+              var r = el.getBoundingClientRect();
+              var center = r.top + r.height / 2 - window.innerHeight / 2;
+              var py = Math.max(-28, Math.min(28, center * -0.06));
+              el.style.translate = "0px " + py.toFixed(1) + "px";
+            }, { passive: true });
+            return;
+          }
+          var cls =
+            preset === "float-up"
+              ? "wb-umot-float-up"
+              : preset === "zoom-focus"
+              ? "wb-umot-zoom-focus"
+              : preset === "text-reveal"
+              ? "wb-umot-text-reveal"
+              : "";
+          if (!cls) return;
+          if (trigger === "hover") {
+            el.addEventListener("pointerenter", function () {
+              el.classList.remove(cls);
+              void el.offsetWidth;
+              el.classList.add(cls);
+            });
+          } else if (trigger === "scroll" && "IntersectionObserver" in window) {
+            var io = new IntersectionObserver(function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                  el.classList.add(cls);
+                  io.unobserve(el);
+                }
+              });
+            }, { threshold: 0.15 });
+            io.observe(el);
+          } else {
+            el.classList.add(cls);
+          }
+        }
+
+        function assignDeterministicIds() {
+          var imgIdx = 0;
+          var textIdx = 0;
+          var btnIdx = 0;
+          var imgs = document.querySelectorAll("img");
+          for (var i = 0; i < imgs.length; i++) {
+            if (isSkipped(imgs[i])) continue;
+            if (!imgs[i].getAttribute("data-ms-id")) {
+              imgs[i].setAttribute("data-ms-id", "img-" + imgIdx);
+            }
+            imgIdx++;
+          }
+          var texts = document.querySelectorAll("h1, h2, h3, h4, p");
+          for (var j = 0; j < texts.length; j++) {
+            if (isSkipped(texts[j])) continue;
+            if (!texts[j].getAttribute("data-ms-id")) {
+              texts[j].setAttribute("data-ms-id", "text-" + textIdx);
+            }
+            textIdx++;
+          }
+          var btns = document.querySelectorAll("button, a");
+          for (var k = 0; k < btns.length; k++) {
+            if (isSkipped(btns[k])) continue;
+            if (!btns[k].getAttribute("data-ms-id")) {
+              btns[k].setAttribute("data-ms-id", "btn-" + btnIdx);
+            }
+            btnIdx++;
+          }
+        }
+
+        function applyOverrides() {
+          assignDeterministicIds();
+          Object.keys(overrides).forEach(function (id) {
+            var ov = overrides[id];
+            if (!ov || typeof ov !== "object") return;
+            var el = document.querySelector('[data-ms-id="' + id.replace(/"/g, "") + '"]');
+            if (!el) return;
+
+            if (ov.hidden) {
+              el.style.setProperty("display", "none", "important");
+              return;
+            }
+            if (el.tagName === "IMG" && isSafeImgSrc(ov.imageSrc)) {
+              el.setAttribute("src", ov.imageSrc);
+            }
+            if (el.tagName !== "IMG" && typeof ov.text === "string") {
+              el.textContent = ov.text;
+            }
+            var dx = typeof ov.dx === "number" && isFinite(ov.dx) ? ov.dx : 0;
+            var dy = typeof ov.dy === "number" && isFinite(ov.dy) ? ov.dy : 0;
+            var sc = typeof ov.scale === "number" && isFinite(ov.scale) ? Math.min(6, Math.max(0.1, ov.scale)) : 1;
+            if (dx !== 0 || dy !== 0 || sc !== 1) {
+              el.style.setProperty(
+                "transform",
+                "translate3d(" + dx.toFixed(1) + "px, " + dy.toFixed(1) + "px, 0) scale(" + sc.toFixed(3) + ")",
+                "important"
+              );
+              el.style.transformOrigin = "center center";
+            }
+            if (typeof ov.fontSizeDelta === "number" && isFinite(ov.fontSizeDelta) && ov.fontSizeDelta !== 0) {
+              var baseSize = parseFloat(window.getComputedStyle(el).fontSize) || 16;
+              var nextSize = Math.max(10, Math.min(240, baseSize + ov.fontSizeDelta));
+              el.style.setProperty("font-size", nextSize.toFixed(1) + "px", "important");
+            }
+            if (isSafeCssColor(ov.color)) {
+              el.style.setProperty("color", ov.color.trim(), "important");
+            }
+            if (typeof ov.opacity === "number" && isFinite(ov.opacity) && ov.opacity !== 1) {
+              el.style.setProperty("opacity", String(Math.min(1, Math.max(0, ov.opacity))), "important");
+            }
+            if (typeof ov.borderRadius === "number" && isFinite(ov.borderRadius)) {
+              el.style.setProperty("border-radius", Math.max(0, Math.round(ov.borderRadius)) + "px", "important");
+            }
+            if (typeof ov.zIndex === "number" && isFinite(ov.zIndex)) {
+              el.style.setProperty("z-index", String(Math.round(ov.zIndex)), "important");
+              if (!el.style.position || el.style.position === "static") {
+                el.style.position = "relative";
+              }
+            }
+            if (ov.imageFilter === "ken-burns") {
+              el.classList.add("wb-ufx-ken-burns");
+            } else if (ov.imageFilter === "soft-blur") {
+              el.classList.add("wb-ufx-soft-blur");
+            } else if (ov.imageFilter === "film-grain") {
+              el.classList.add("wb-ufx-film-grain");
+            } else if (ov.imageFilter === "parallax-dof" && !reduced) {
+              window.addEventListener("pointermove", function (e) {
+                var px = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * -14;
+                var py = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * -10;
+                el.style.translate = px.toFixed(1) + "px " + py.toFixed(1) + "px";
+              }, { passive: true });
+            }
+            if (ov.motionPreset && ov.motionPreset !== "none") {
+              attachMotion(el, ov.motionPreset, ov.trigger || "enter");
+            }
+          });
+        }
+
+        function renderFreeNodes() {
+          if (!Array.isArray(freeNodes) || freeNodes.length === 0) return;
+          if (document.getElementById("wb-freeform-layer")) return;
+          if (!document.body.style.position) {
+            document.body.style.position = "relative";
+          }
+          var layer = document.createElement("div");
+          layer.id = "wb-freeform-layer";
+          layer.className = "wb-freeform-layer";
+          layer.setAttribute("data-freeform-layer", "true");
+
+          freeNodes.forEach(function (node) {
+            if (!node || node.hidden) return;
+            var wrap = document.createElement("div");
+            wrap.className = "wb-freeform-node";
+            wrap.setAttribute("data-freeform-node", "true");
+            wrap.style.left = (isFinite(node.x) ? node.x : 120) + "px";
+            wrap.style.top = (isFinite(node.y) ? node.y : 120) + "px";
+            wrap.style.width = Math.max(40, isFinite(node.width) ? node.width : 280) + "px";
+            var sc = isFinite(node.scale) ? Math.min(6, Math.max(0.1, node.scale)) : 1;
+            if (sc !== 1) {
+              wrap.style.transform = "scale(" + sc.toFixed(3) + ")";
+            }
+
+            if (node.kind === "free-text") {
+              var txt = document.createElement("div");
+              txt.className = "wb-free-text";
+              txt.textContent = typeof node.text === "string" ? node.text : node.label || "";
+              if (isFinite(node.fontSize) && node.fontSize > 0) {
+                txt.style.fontSize = Math.round(node.fontSize) + "px";
+              }
+              if (isSafeCssColor(node.color)) {
+                txt.style.color = node.color.trim();
+              } else {
+                txt.style.color = "#FFFFFF";
+              }
+              wrap.appendChild(txt);
+            } else if (node.kind === "free-image") {
+              var img = document.createElement("img");
+              img.className = "wb-free-image";
+              img.alt = node.label || "";
+              img.src = isSafeImgSrc(node.imageSrc)
+                ? node.imageSrc
+                : "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a1917"/><stop offset="100%" stop-color="#3a3329"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/></svg>');
+              wrap.appendChild(img);
+            } else if (node.kind === "free-button") {
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "wb-free-button";
+              btn.textContent = typeof node.text === "string" ? node.text : "探索更多";
+              if (isFinite(node.fontSize) && node.fontSize > 0) {
+                btn.style.fontSize = Math.round(node.fontSize) + "px";
+              }
+              if (isSafeCssColor(node.color)) {
+                btn.style.color = node.color.trim();
+              }
+              wrap.appendChild(btn);
+            } else if (node.kind === "free-effect") {
+              var fx = document.createElement("div");
+              var fxClass =
+                node.effectId === "silk-wave-shader"
+                  ? "wb-free-effect-silk"
+                  : node.effectId === "chromatic-blob-shader"
+                  ? "wb-free-effect-chromatic"
+                  : "wb-free-effect-aurora";
+              fx.className = "wb-free-effect " + fxClass;
+              wrap.appendChild(fx);
+            }
+
+            if (node.motionPreset && node.motionPreset !== "none") {
+              attachMotion(wrap, node.motionPreset, node.trigger || "enter");
+            }
+            layer.appendChild(wrap);
+          });
+
+          document.body.appendChild(layer);
+        }
+
+        function bootUniversal() {
+          applyOverrides();
+          renderFreeNodes();
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", bootUniversal);
+        } else {
+          bootUniversal();
+        }
+      })();`);
+  }
+
   if (styleChunks.length > 0 && out.includes("</head>")) {
     out = out.replace("</head>", `${styleChunks.join("\n")}\n</head>`);
   }
@@ -7006,9 +7443,1052 @@ ${scriptChunks.join("\n")}
   return out;
 }
 
+function buildCinemaStageSvgDataUri(
+  bg1: string,
+  bg2: string,
+  accent: string,
+  label: string
+): string {
+  const safeLabel = label.replace(/[<>&"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient><radialGradient id="glow" cx="62%" cy="38%" r="58%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.34"/><stop offset="100%" stop-color="${bg1}" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="800" fill="url(#bg)"/><rect width="1200" height="800" fill="url(#glow)"/><line x1="120" y1="140" x2="1080" y2="140" stroke="rgba(245,242,236,0.14)" stroke-width="1"/><line x1="120" y1="660" x2="1080" y2="660" stroke="rgba(245,242,236,0.14)" stroke-width="1"/><rect x="340" y="180" width="520" height="440" fill="none" stroke="rgba(245,242,236,0.18)" stroke-width="1"/><circle cx="600" cy="400" r="145" fill="none" stroke="${accent}" stroke-opacity="0.38" stroke-width="1.2"/><text x="120" y="710" fill="rgba(245,242,236,0.48)" font-family="system-ui,sans-serif" font-size="18" letter-spacing="6">${safeLabel}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function buildCinemaStageStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "光影剧场 · LUMINA");
+  const heroTitle = escapeHtml(config.heroTitle || "光线所至，万物生境");
+  const heroSubtitle = escapeHtml(
+    config.heroSubtitle ||
+      "以电影视口展开、鼠标速度液态折射与惯性倾斜画廊，重新定义数字品牌体验。"
+  );
+  const ctaText = escapeHtml(config.ctaText || "预约专属共创");
+  const accent = sanitizeColor(config.accentColor, "#C9A86A");
+  const [ar, ag, ab] = hexToRgbNormalized(accent);
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showManifesto = isEnabled(config.enabledSections, "manifesto");
+  const showGallery = isEnabled(config.enabledSections, "gallery");
+  const showCta = isEnabled(config.enabledSections, "cta");
+  const showCurtain = config.plugins?.enablePreloader !== false;
+
+  const heroArt = buildCinemaStageSvgDataUri("#121215", "#24201A", accent, "CINEMA STAGE · 00");
+  const works = [
+    {
+      idx: "01",
+      title: "静谧回廊 · 器物光场",
+      en: "SILENT COLONNADE",
+      cat: "数字旗舰体验",
+      meta: "2026 · 上海",
+      caption:
+        "在克制的明暗过渡中重组品牌叙事，让每一次停顿与滑动都拥有银幕般的纵深与呼吸感。",
+      span: "cs-col-7",
+      ratio: "cs-ratio-wide",
+      img: buildCinemaStageSvgDataUri("#181715", "#322A21", accent, "01 · SILENT COLONNADE"),
+    },
+    {
+      idx: "02",
+      title: "纸上微光 · 出版物志",
+      en: "PAPER & LUMINANCE",
+      cat: "艺术指导与排版",
+      meta: "2026 · 杭州",
+      caption:
+        "以印刷级的留白秩序与柔和自然光影，为独立文化机构构建耐久、安静的数字阅读场域。",
+      span: "cs-col-5 cs-offset-top",
+      ratio: "cs-ratio-tall",
+      img: buildCinemaStageSvgDataUri("#1E1C19", "#3B332A", accent, "02 · PAPER & LUMINANCE"),
+    },
+    {
+      idx: "03",
+      title: "清水廊柱 · 空间漫游",
+      en: "MONOLITH LIGHT",
+      cat: "建筑空间展陈",
+      meta: "2025 · 北京",
+      caption:
+        "借由侧光在混凝土立面上缓慢推移的几何阴影，在线上空间还原美术馆般的静默尺度。",
+      span: "cs-col-5",
+      ratio: "cs-ratio-tall",
+      img: buildCinemaStageSvgDataUri("#15171B", "#2A2F36", accent, "03 · MONOLITH LIGHT"),
+    },
+    {
+      idx: "04",
+      title: "黑砂黎明 · 宽银幕诗",
+      en: "DAWN IN SCOPE",
+      cat: "动态影像剧场",
+      meta: "2025 · 京都",
+      caption:
+        "提取极地晨昏线的灰蓝与琥珀余温，将宽银幕镜头语言转译为可触摸的交互视口。",
+      span: "cs-col-7 cs-offset-mid",
+      ratio: "cs-ratio-cinema",
+      img: buildCinemaStageSvgDataUri("#0F131A", "#2A241D", accent, "04 · DAWN IN SCOPE"),
+    },
+  ];
+
+  const worksJson = JSON.stringify(
+    works.map((w) => ({
+      idx: w.idx,
+      title: w.title,
+      en: w.en,
+      cat: w.cat,
+      meta: w.meta,
+      caption: w.caption,
+      img: w.img,
+    }))
+  )
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 光影剧场</title>
+  <style>
+    :root {
+      --cs-alabaster: #EAE7E1;
+      --cs-ink: #111113;
+      --cs-obsidian: #08080A;
+      --cs-ivory: #F5F2EC;
+      --cs-accent: ${accent};
+      --cs-font: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: var(--cs-obsidian);
+      color: var(--cs-ivory);
+      font-family: var(--cs-font);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* Opening Curtain */
+    .cs-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: var(--cs-alabaster);
+      color: var(--cs-ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: transform ${(0.85 / speed).toFixed(2)}s cubic-bezier(0.76, 0, 0.24, 1), opacity ${(0.55 / speed).toFixed(2)}s ease;
+    }
+    .cs-curtain.is-done {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cs-curtain-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--cs-accent);
+    }
+    .cs-curtain-brand {
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .cs-curtain-pct {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      opacity: 0.55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hero with Alabaster Frame + Clip-Path Cinema Viewport */
+    .cs-hero {
+      position: relative;
+      width: 100%;
+      background: var(--cs-alabaster);
+      color: var(--cs-ink);
+      overflow: hidden;
+    }
+    .cs-nav {
+      position: relative;
+      z-index: 30;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+    .brand-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--cs-accent);
+    }
+    .cs-nav-links {
+      display: none;
+      align-items: center;
+      gap: 32px;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: rgba(17, 17, 19, 0.65);
+    }
+    .cs-nav-links a:hover { color: var(--cs-ink); }
+    .cs-nav-cta {
+      border: 1px solid rgba(17, 17, 19, 0.16);
+      background: rgba(17, 17, 19, 0.03);
+      color: var(--cs-ink);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .cs-nav-cta:hover {
+      background: var(--cs-ink);
+      color: var(--cs-alabaster);
+    }
+
+    .cs-frame-lines {
+      display: none;
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+    }
+    .cs-hl-top, .cs-hl-bot {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      height: 1px;
+      background: rgba(17, 17, 19, 0.1);
+    }
+    .cs-hl-top { top: 11%; }
+    .cs-hl-bot { bottom: 11%; }
+    .cs-vl-left, .cs-vl-right {
+      position: absolute;
+      top: 32px;
+      bottom: 32px;
+      width: 1px;
+      background: rgba(17, 17, 19, 0.1);
+    }
+    .cs-vl-left { left: 14%; }
+    .cs-vl-right { right: 14%; }
+    .cs-scroll-cue {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: rgba(17, 17, 19, 0.5);
+    }
+
+    .cs-window-wrap {
+      padding: 8px 16px 40px;
+    }
+    .cs-window {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0D0D10;
+      will-change: clip-path;
+    }
+    .cs-hero-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cs-liquid-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2;
+      mix-blend-mode: screen;
+      opacity: 0.82;
+      pointer-events: none;
+    }
+    .cs-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(8,8,10,0.38) 0%, rgba(8,8,10,0.22) 48%, rgba(8,8,10,0.72) 100%);
+    }
+    .cs-hero-content {
+      position: relative;
+      z-index: 4;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+      padding: 32px 24px 44px;
+      color: var(--cs-ivory);
+    }
+    .cs-accent-rule {
+      width: 40px;
+      height: 1px;
+      background: var(--cs-accent);
+      margin-bottom: 20px;
+    }
+    .cs-hero h1 {
+      margin: 0;
+      max-width: 900px;
+      font-size: clamp(2.15rem, 5.4vw, 4.75rem);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    .cs-word-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .cs-word {
+      display: inline-block;
+    }
+    .hero-sub {
+      margin: 20px auto 0;
+      max-width: 560px;
+      font-size: clamp(0.92rem, 1.3vw, 1.12rem);
+      line-height: 1.75;
+      color: rgba(245, 242, 236, 0.8);
+    }
+    .magnetic-btn {
+      margin-top: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 30px;
+      background: var(--cs-accent);
+      color: var(--cs-ink);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .magnetic-btn:hover { opacity: 0.92; }
+
+    @media (min-width: 768px) {
+      .cs-nav-links { display: flex; }
+      .cs-frame-lines { display: block; }
+      .cs-hero {
+        height: 100vh;
+        min-height: 680px;
+      }
+      .cs-nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        padding: 24px 40px;
+      }
+      .cs-window-wrap {
+        position: absolute;
+        inset: 0;
+        padding: 0;
+      }
+      .cs-window {
+        height: 100%;
+        aspect-ratio: auto;
+        border-radius: 0;
+        clip-path: inset(11% 14% round 20px);
+      }
+      .cs-hero-content {
+        justify-content: center;
+        padding: 40px;
+      }
+    }
+
+    /* Manifesto */
+    .cs-manifesto {
+      background: var(--cs-obsidian);
+      padding: 120px 24px;
+    }
+    .cs-container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .cs-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: var(--cs-accent);
+      text-transform: uppercase;
+      margin: 0 0 24px;
+    }
+    .cs-manifesto-text {
+      margin: 0;
+      max-width: 920px;
+      font-size: clamp(1.65rem, 3.8vw, 3.25rem);
+      font-weight: 500;
+      line-height: 1.48;
+      letter-spacing: -0.015em;
+    }
+    .cs-m-word {
+      display: inline;
+      opacity: 0.24;
+      transition: opacity 0.35s ease;
+    }
+    .cs-m-word.is-lit {
+      opacity: 1;
+    }
+
+    /* Velocity-Skew Gallery */
+    .cs-gallery {
+      background: var(--cs-obsidian);
+      padding: 80px 24px 128px;
+    }
+    .cs-gallery-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 56px;
+    }
+    .cs-gallery h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3.8vw, 3.2rem);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    .cs-gallery-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 56px;
+    }
+    @media (min-width: 768px) {
+      .cs-gallery-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        column-gap: 44px;
+        row-gap: 88px;
+      }
+      .cs-col-7 { grid-column: span 7 / span 7; }
+      .cs-col-5 { grid-column: span 5 / span 5; }
+      .cs-offset-top { margin-top: 84px; }
+      .cs-offset-mid { margin-top: 64px; }
+    }
+    .cs-card {
+      will-change: transform;
+    }
+    .cs-card-frame {
+      position: relative;
+      overflow: hidden;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #121216;
+      cursor: pointer;
+    }
+    .cs-ratio-wide { aspect-ratio: 16 / 10; }
+    .cs-ratio-tall { aspect-ratio: 4 / 5; }
+    .cs-ratio-cinema { aspect-ratio: 16 / 9; }
+    .cs-card-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      will-change: transform;
+      transition: filter 0.6s ease;
+    }
+    .cs-card-frame:hover img { filter: brightness(1.06); }
+    .cs-card-meta {
+      margin-top: 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cs-card-meta h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 500;
+    }
+    .cs-card-meta span {
+      font-size: 12px;
+      color: rgba(245, 242, 236, 0.48);
+    }
+    .cs-card-cat {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: rgba(245, 242, 236, 0.56);
+    }
+
+    /* CTA & Footer */
+    .cs-cta {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: var(--cs-obsidian);
+      padding: 112px 24px 64px;
+    }
+    .cs-cta h2 {
+      margin: 0;
+      max-width: 780px;
+      font-size: clamp(1.9rem, 4.4vw, 3.8rem);
+      font-weight: 500;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .cs-footer {
+      margin-top: 88px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: rgba(245, 242, 236, 0.45);
+    }
+
+    /* Lightbox */
+    .cs-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 5, 7, 0.88);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .cs-lightbox.is-open { display: flex; }
+    .cs-lightbox-panel {
+      width: 100%;
+      max-width: 820px;
+      background: #101014;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      overflow: hidden;
+      color: var(--cs-ivory);
+    }
+    .cs-lightbox-img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+    }
+    .cs-lightbox-body {
+      padding: 24px;
+    }
+    .cs-lightbox-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .cs-lightbox-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .cs-lb-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: transparent;
+      color: var(--cs-ivory);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+    }
+    .cs-lb-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .cs-toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 85;
+      background: var(--cs-ivory);
+      color: var(--cs-ink);
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .cs-toast.is-open {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+${
+  showCurtain
+    ? `  <div class="cs-curtain" id="cs-curtain" aria-hidden="true">
+    <div class="cs-curtain-dot"></div>
+    <div class="cs-curtain-brand">${brand}</div>
+    <div class="cs-curtain-pct" id="cs-curtain-pct">00%</div>
+  </div>`
+    : ""
+}
+${
+  showHero
+    ? `  <section class="cs-hero" id="hero">
+    <header class="cs-nav">
+      <div class="brand"><span class="brand-dot"></span><span>${brand}</span></div>
+      <nav class="cs-nav-links" aria-label="页面导航">
+        ${showManifesto ? `<a href="#manifesto">宣言</a>` : ""}
+        ${showGallery ? `<a href="#gallery">典藏作品</a>` : ""}
+        ${showCta ? `<a href="#cta">共创联络</a>` : ""}
+      </nav>
+      <a class="cs-nav-cta" href="#cta">${ctaText}</a>
+    </header>
+    <div class="cs-frame-lines" aria-hidden="true">
+      <div class="cs-hl-top"></div>
+      <div class="cs-hl-bot"></div>
+      <div class="cs-vl-left"></div>
+      <div class="cs-vl-right"></div>
+      <div class="cs-scroll-cue">向下滚动 · 步入银幕</div>
+    </div>
+    <div class="cs-window-wrap">
+      <div class="cs-window" id="cs-window">
+        <img class="cs-hero-img" src="${heroArt}" alt="${brand}" />
+        ${config.enableWebGL ? `<canvas class="cs-liquid-canvas" id="cs-liquid-webgl"></canvas>` : ""}
+        <div class="cs-veil" aria-hidden="true"></div>
+        <div class="cs-hero-content">
+          <div class="cs-accent-rule"></div>
+          <h1 id="cs-hero-title">${heroTitle}</h1>
+          <p class="hero-sub">${heroSubtitle}</p>
+          <a class="magnetic-btn" href="#cta">${ctaText} ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>`
+    : ""
+}
+${
+  showManifesto
+    ? `  <section class="cs-manifesto" id="manifesto">
+    <div class="cs-container">
+      <p class="cs-eyebrow">01 / MANIFESTO</p>
+      <p class="cs-manifesto-text" id="cs-manifesto-text">光线并非空间的装饰，而是时间在器物与银幕间留下的呼吸。我们以克制的秩序，雕刻可被凝视的数字境域。</p>
+    </div>
+  </section>`
+    : ""
+}
+${
+  showGallery
+    ? `  <section class="cs-gallery" id="gallery">
+    <div class="cs-container">
+      <div class="cs-gallery-head">
+        <div>
+          <p class="cs-eyebrow">02 / SELECTED ARCHIVE</p>
+          <h2>典藏影像画廊</h2>
+        </div>
+        <p style="margin:0;max-width:340px;font-size:13px;line-height:1.7;color:rgba(245,242,236,0.56);">随滚动速度柔和倾斜的四幅影像篇章，点击任意画面进入全屏静谧灯箱。</p>
+      </div>
+      <div class="cs-gallery-grid">
+        ${works
+          .map(
+            (w, idx) => `        <article class="cs-card ${w.span}" data-cs-card>
+          <div class="cs-card-frame ${w.ratio}" data-cs-open="${idx}" role="button" tabindex="0" aria-label="查看作品：${w.title}">
+            <img src="${w.img}" alt="${w.title}" data-cs-card-img />
+          </div>
+          <div class="cs-card-meta">
+            <h3>${w.title}</h3>
+            <span>${w.meta}</span>
+          </div>
+          <p class="cs-card-cat">${w.idx} · ${w.cat}</p>
+        </article>`
+          )
+          .join("\n")}
+      </div>
+    </div>
+  </section>`
+    : ""
+}
+${
+  showCta
+    ? `  <section class="cs-cta" id="cta">
+    <div class="cs-container">
+      <p class="cs-eyebrow">03 / COLLABORATION</p>
+      <h2>以克制的秩序，共创下一幕值得凝视的数字作品。</h2>
+      <button type="button" class="magnetic-btn" id="cs-inquiry-btn">${ctaText} ↗</button>
+      <footer class="cs-footer">
+        <span>© ${new Date().getFullYear()} ${brand}</span>
+        <span>光影剧场 · 独立离线体验</span>
+      </footer>
+    </div>
+  </section>`
+    : ""
+}
+  <div class="cs-lightbox" id="cs-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="cs-lightbox-panel">
+      <img class="cs-lightbox-img" id="cs-lb-img" src="" alt="" />
+      <div class="cs-lightbox-body">
+        <div class="cs-lightbox-top">
+          <div>
+            <div style="font-size:11px;letter-spacing:0.2em;color:${accent};" id="cs-lb-meta"></div>
+            <h3 style="margin:6px 0 0;font-size:20px;font-weight:500;" id="cs-lb-title"></h3>
+          </div>
+          <div class="cs-lightbox-actions">
+            <button type="button" class="cs-lb-btn" id="cs-lb-prev">上一幅</button>
+            <button type="button" class="cs-lb-btn" id="cs-lb-next">下一幅</button>
+            <button type="button" class="cs-lb-btn" id="cs-lb-close">关闭</button>
+          </div>
+        </div>
+        <p style="margin:14px 0 0;font-size:14px;line-height:1.75;color:rgba(245,242,236,0.72);" id="cs-lb-caption"></p>
+      </div>
+    </div>
+  </div>
+  <div class="cs-toast" id="cs-toast">已收到共创意向，我们将在 24 小时内与您联络。</div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed};
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var WORKS = ${worksJson};
+
+      // 1. Opening Curtain
+      var curtain = document.getElementById("cs-curtain");
+      var pctEl = document.getElementById("cs-curtain-pct");
+      if (curtain) {
+        if (REDUCED) {
+          curtain.classList.add("is-done");
+        } else {
+          var p = 0;
+          var timer = window.setInterval(function () {
+            p = Math.min(100, p + Math.round(11 * SPEED + Math.random() * 14));
+            if (pctEl) pctEl.textContent = (p < 10 ? "0" : "") + p + "%";
+            if (p >= 100) {
+              window.clearInterval(timer);
+              window.setTimeout(function () {
+                curtain.classList.add("is-done");
+              }, 160);
+            }
+          }, 42);
+        }
+      }
+
+      // 2. WebGL1-safe velocity liquid refraction shader
+      var canvas = document.getElementById("cs-liquid-webgl");
+      if (canvas && !REDUCED) {
+        var gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "high-performance" });
+        if (gl) {
+          var vsSrc = "attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }";
+          var fsSrc = [
+            "precision mediump float;",
+            "uniform float uTime;",
+            "uniform vec2 uRes;",
+            "uniform vec2 uMouse;",
+            "uniform vec2 uVel;",
+            "uniform float uSpeed;",
+            "uniform vec3 uAccent;",
+            "varying vec2 vUv;",
+            "void main() {",
+            "  float aspect = uRes.x / max(uRes.y, 1.0);",
+            "  vec2 diff = (vUv - uMouse) * vec2(aspect, 1.0);",
+            "  float dist = length(diff);",
+            "  float field = exp(-dist * dist * 5.2);",
+            "  float wideField = exp(-dist * dist * 1.9);",
+            "  float velMag = clamp(uSpeed, 0.0, 1.35);",
+            "  float ripple = sin(dist * 18.0 - uTime * 4.2) * exp(-dist * 3.4);",
+            "  vec2 radialDir = dist > 0.0001 ? diff / dist : vec2(0.0);",
+            "  vec2 flowOffset = uVel * field * 0.09 + radialDir * ripple * velMag * 0.018;",
+            "  vec2 uv = vUv - flowOffset;",
+            "  float beam = exp(-3.0 * abs((uv.x - 0.55) * 0.78 + (uv.y - 0.48) * 0.52));",
+            "  float sheen = max(0.0, ripple) * field * velMag * 0.28;",
+            "  vec3 col = uAccent * (beam * 0.24 + sheen);",
+            "  col.r += length(uVel) * wideField * 0.16;",
+            "  col.b += length(uVel) * field * 0.14;",
+            "  gl_FragColor = vec4(col, clamp(beam * 0.35 + sheen + velMag * field * 0.25, 0.0, 0.85));",
+            "}"
+          ].join("\\n");
+
+          function makeShader(type, src) {
+            var s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+          }
+          var vs = makeShader(gl.VERTEX_SHADER, vsSrc);
+          var fs = makeShader(gl.FRAGMENT_SHADER, fsSrc);
+          if (vs && fs) {
+            var prog = gl.createProgram();
+            gl.attachShader(prog, vs);
+            gl.attachShader(prog, fs);
+            gl.linkProgram(prog);
+            if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+              gl.useProgram(prog);
+              var buf = gl.createBuffer();
+              gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+              gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+              var loc = gl.getAttribLocation(prog, "aPos");
+              gl.enableVertexAttribArray(loc);
+              gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+              var uTime = gl.getUniformLocation(prog, "uTime");
+              var uRes = gl.getUniformLocation(prog, "uRes");
+              var uMouse = gl.getUniformLocation(prog, "uMouse");
+              var uVel = gl.getUniformLocation(prog, "uVel");
+              var uSpeed = gl.getUniformLocation(prog, "uSpeed");
+              var uAccent = gl.getUniformLocation(prog, "uAccent");
+
+              var mx = 0.5, my = 0.5, lastMx = 0.5, lastMy = 0.5, vx = 0, vy = 0;
+              var visible = true;
+              window.addEventListener("pointermove", function (e) {
+                var r = canvas.getBoundingClientRect();
+                if (!r.width || !r.height) return;
+                var nx = (e.clientX - r.left) / r.width;
+                var ny = 1 - (e.clientY - r.top) / r.height;
+                vx += (nx - lastMx) * 2.4;
+                vy += (ny - lastMy) * 2.4;
+                lastMx = mx = nx;
+                lastMy = my = ny;
+              }, { passive: true });
+
+              function resizeGl() {
+                var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+                canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+                canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+                gl.viewport(0, 0, canvas.width, canvas.height);
+              }
+              resizeGl();
+              window.addEventListener("resize", resizeGl);
+
+              if ("IntersectionObserver" in window) {
+                new IntersectionObserver(function (entries) {
+                  visible = entries[0] ? entries[0].isIntersecting : true;
+                }).observe(canvas);
+              }
+
+              var t0 = performance.now();
+              function drawGl(now) {
+                window.requestAnimationFrame(drawGl);
+                if (!visible) return;
+                vx *= 0.9;
+                vy *= 0.9;
+                var sp = Math.hypot(vx, vy);
+                if (sp < 0.0005) { vx = 0; vy = 0; sp = 0; }
+                gl.clearColor(0, 0, 0, 0);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.uniform1f(uTime, ((now - t0) / 1000) * SPEED);
+                gl.uniform2f(uRes, canvas.width, canvas.height);
+                gl.uniform2f(uMouse, mx, my);
+                gl.uniform2f(uVel, vx, vy);
+                gl.uniform1f(uSpeed, sp);
+                gl.uniform3f(uAccent, ${ar.toFixed(4)}, ${ag.toFixed(4)}, ${ab.toFixed(4)});
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+              }
+              window.requestAnimationFrame(drawGl);
+            }
+          }
+        }
+      }
+
+      // 3. Velocity-skewed gallery loop
+      var cards = Array.prototype.slice.call(document.querySelectorAll("[data-cs-card]"));
+      var cardImgs = Array.prototype.slice.call(document.querySelectorAll("[data-cs-card-img]"));
+      if (cards.length > 0 && !REDUCED) {
+        var lastScrollY = window.scrollY;
+        var lastTime = performance.now();
+        var currentSkew = 0;
+        function skewTick(now) {
+          window.requestAnimationFrame(skewTick);
+          var dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
+          lastTime = now;
+          var dy = window.scrollY - lastScrollY;
+          lastScrollY = window.scrollY;
+          var targetSkew = Math.max(-5, Math.min(5, (dy / dt) * 0.0018));
+          currentSkew += (targetSkew - currentSkew) * (1 - Math.exp(-dt * 9.5));
+          if (Math.abs(currentSkew) < 0.015 && Math.abs(targetSkew) < 0.015) currentSkew = 0;
+          var innerScale = 1 + Math.abs(currentSkew) * 0.012;
+          for (var i = 0; i < cards.length; i++) {
+            cards[i].style.transform = currentSkew === 0 ? "translate3d(0,0,0)" : "translate3d(0,0,0) skewY(" + currentSkew.toFixed(3) + "deg)";
+          }
+          for (var j = 0; j < cardImgs.length; j++) {
+            cardImgs[j].style.transform = currentSkew === 0 ? "scale(1)" : "scale(" + innerScale.toFixed(4) + ")";
+          }
+        }
+        window.requestAnimationFrame(skewTick);
+      }
+
+      // 4. Native clip-path fallback & Manifesto scroll illumination
+      var winEl = document.getElementById("cs-window");
+      var heroEl = document.getElementById("hero");
+      var gsapClipBound = false;
+      function updateNativeScroll() {
+        if (!gsapClipBound && winEl && heroEl && window.innerWidth >= 768) {
+          var rect = heroEl.getBoundingClientRect();
+          var progress = Math.max(0, Math.min(1, -rect.top / Math.max(1, window.innerHeight * 0.65)));
+          var vy = (11 * (1 - progress)).toFixed(2);
+          var vx = (14 * (1 - progress)).toFixed(2);
+          var rad = (20 * (1 - progress)).toFixed(1);
+          winEl.style.clipPath = "inset(" + vy + "% " + vx + "% round " + rad + "px)";
+        }
+        var mWords = document.querySelectorAll(".cs-m-word");
+        if (mWords.length > 0) {
+          var mSec = document.getElementById("manifesto");
+          if (mSec) {
+            var mr = mSec.getBoundingClientRect();
+            var mp = Math.max(0, Math.min(1, (window.innerHeight * 0.85 - mr.top) / Math.max(1, mr.height * 0.85)));
+            var litCount = Math.round(mp * mWords.length);
+            for (var i = 0; i < mWords.length; i++) {
+              mWords[i].classList.toggle("is-lit", i <= litCount);
+            }
+          }
+        }
+      }
+
+      var manifestoEl = document.getElementById("cs-manifesto-text");
+      if (manifestoEl) {
+        var mRaw = manifestoEl.textContent || "";
+        var mSegs = typeof Intl !== "undefined" && Intl.Segmenter
+          ? Array.from(new Intl.Segmenter("zh-CN", { granularity: "word" }).segment(mRaw), function (s) { return s.segment; })
+          : mRaw.split("");
+        manifestoEl.innerHTML = mSegs.map(function (seg) {
+          return '<span class="cs-m-word">' + seg.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>";
+        }).join("");
+      }
+      window.addEventListener("scroll", updateNativeScroll, { passive: true });
+      updateNativeScroll();
+
+      // 5. Lightbox & Inquiry Toast
+      var lb = document.getElementById("cs-lightbox");
+      var lbImg = document.getElementById("cs-lb-img");
+      var lbMeta = document.getElementById("cs-lb-meta");
+      var lbTitle = document.getElementById("cs-lb-title");
+      var lbCaption = document.getElementById("cs-lb-caption");
+      var activeIdx = 0;
+      function openLb(idx) {
+        activeIdx = (idx + WORKS.length) % WORKS.length;
+        var w = WORKS[activeIdx];
+        if (!w || !lb) return;
+        lbImg.src = w.img;
+        lbImg.alt = w.title;
+        lbMeta.textContent = w.idx + " · " + w.en + " · " + w.meta;
+        lbTitle.textContent = w.title;
+        lbCaption.textContent = w.caption;
+        lb.classList.add("is-open");
+        lb.setAttribute("aria-hidden", "false");
+      }
+      function closeLb() {
+        if (!lb) return;
+        lb.classList.remove("is-open");
+        lb.setAttribute("aria-hidden", "true");
+      }
+      document.querySelectorAll("[data-cs-open]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          openLb(parseInt(el.getAttribute("data-cs-open") || "0", 10));
+        });
+      });
+      var prevBtn = document.getElementById("cs-lb-prev");
+      var nextBtn = document.getElementById("cs-lb-next");
+      var closeBtn = document.getElementById("cs-lb-close");
+      if (prevBtn) prevBtn.addEventListener("click", function () { openLb(activeIdx - 1); });
+      if (nextBtn) nextBtn.addEventListener("click", function () { openLb(activeIdx + 1); });
+      if (closeBtn) closeBtn.addEventListener("click", closeLb);
+      if (lb) lb.addEventListener("click", function (e) { if (e.target === lb) closeLb(); });
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeLb();
+      });
+
+      var inquiryBtn = document.getElementById("cs-inquiry-btn");
+      var toast = document.getElementById("cs-toast");
+      if (inquiryBtn && toast) {
+        inquiryBtn.addEventListener("click", function () {
+          toast.classList.add("is-open");
+          window.setTimeout(function () { toast.classList.remove("is-open"); }, 2800);
+        });
+      }
+
+      // 6. Magnetic buttons
+      if (!REDUCED) {
+        document.querySelectorAll(".magnetic-btn").forEach(function (btn) {
+          btn.addEventListener("pointermove", function (e) {
+            var r = btn.getBoundingClientRect();
+            var mx = (e.clientX - (r.left + r.width / 2)) * 0.22;
+            var my = (e.clientY - (r.top + r.height / 2)) * 0.22;
+            btn.style.transform = "translate3d(" + mx.toFixed(1) + "px," + my.toFixed(1) + "px,0)";
+          });
+          btn.addEventListener("pointerleave", function () {
+            btn.style.transform = "translate3d(0,0,0)";
+          });
+        });
+      }
+
+      // 7. GSAP + Lenis enhancement when CDN loads
+      window.__initMotionRuntime = function () {
+        if (REDUCED || typeof window.gsap === "undefined") return;
+        var gsap = window.gsap;
+        if (window.ScrollTrigger) gsap.registerPlugin(window.ScrollTrigger);
+        if (typeof window.Lenis === "function") {
+          var lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
+          if (window.ScrollTrigger) lenis.on("scroll", window.ScrollTrigger.update);
+          gsap.ticker.add(function (t) { lenis.raf(t * 1000); });
+          gsap.ticker.lagSmoothing(0);
+        }
+        var titleEl = document.getElementById("cs-hero-title");
+        if (titleEl && !titleEl.getAttribute("data-split-done")) {
+          var raw = titleEl.textContent || "";
+          var segs = typeof Intl !== "undefined" && Intl.Segmenter
+            ? Array.from(new Intl.Segmenter("zh-CN", { granularity: "word" }).segment(raw), function (s) { return s.segment; })
+            : raw.split("");
+          titleEl.innerHTML = segs.map(function (s) {
+            return '<span class="cs-word-mask"><span class="cs-word">' + s.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span></span>";
+          }).join("");
+          titleEl.setAttribute("data-split-done", "1");
+          gsap.from(".cs-word", {
+            yPercent: 110,
+            opacity: 0,
+            duration: 0.85 / SPEED,
+            stagger: 0.045 / SPEED,
+            ease: "power3.out"
+          });
+        }
+        if (window.ScrollTrigger && heroEl && winEl) {
+          gsapClipBound = true;
+          var mm = gsap.matchMedia();
+          mm.add("(min-width: 768px)", function () {
+            gsap.to(winEl, {
+              clipPath: "inset(0% 0% round 0px)",
+              ease: "none",
+              scrollTrigger: {
+                trigger: heroEl,
+                start: "top top",
+                end: "+=110%",
+                pin: true,
+                scrub: 0.6
+              }
+            });
+          });
+        }
+      };
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
- * for any of the 11 flagship templates, reflecting every TemplateConfig customization
+ * for any of the flagship templates, reflecting every TemplateConfig customization
  * (brandName, heroTitle, heroSubtitle, accentColor, motionSpeed, enableWebGL,
  * enabledSections, ctaText, Whiteboard plugin bindings, and optional whiteboardExtras).
  */
@@ -7019,6 +8499,9 @@ export function generateStandaloneTemplateHtml(
 ): string {
   let html: string;
   switch (templateId) {
+    case "cinema-stage":
+      html = buildCinemaStageStandaloneHtml(config);
+      break;
     case "agency":
       html = buildAgencyStandaloneHtml(config);
       break;

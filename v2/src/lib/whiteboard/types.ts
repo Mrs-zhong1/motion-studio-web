@@ -3,6 +3,10 @@ import type {
   TemplateConfig,
   WhiteboardPluginBindings,
 } from "@/lib/motion/types";
+import type {
+  FreeformNode,
+  UniversalElementOverride,
+} from "./universal-editor";
 
 export type WhiteboardMode = "preview" | "edit";
 
@@ -72,6 +76,8 @@ export interface CustomMediaConfig {
 export interface WhiteboardDraftExtras {
   nodeTransforms: Record<string, NodeTransform>;
   customMedia: CustomMediaConfig | null;
+  universalOverrides: Record<string, UniversalElementOverride>;
+  freeNodes: FreeformNode[];
 }
 
 /**

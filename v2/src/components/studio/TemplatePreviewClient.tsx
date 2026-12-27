@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import type {
   TemplateConfig,
   TemplateId,
@@ -9,11 +9,19 @@ import type {
 import { WhiteboardProvider, useWhiteboard } from "@/lib/whiteboard";
 import {
   WhiteboardTopBar,
-  FloatingInspector,
+  StudioLeftPanel,
+  StudioRightInspector,
+  UniversalCanvasOverlay,
+  FreeformLayer,
   StagePluginRenderer,
   CustomMediaStage,
 } from "@/components/whiteboard";
 import { CinematicPreloader } from "@/components/registry";
+import {
+  CinemaStageTemplate,
+  DEFAULT_CINEMA_STAGE_CONFIG,
+  CINEMA_STAGE_SECTIONS,
+} from "@/templates/cinema-stage";
 import {
   Spatial3DTemplate,
   DEFAULT_SPATIAL3D_CONFIG,
@@ -86,6 +94,13 @@ interface TemplateRegistryEntry {
 }
 
 const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
+  "cinema-stage": {
+    slug: "cinema-stage",
+    defaultConfig: DEFAULT_CINEMA_STAGE_CONFIG,
+    sections: CINEMA_STAGE_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
   "spatial-3d": {
     slug: "spatial-3d",
     defaultConfig: DEFAULT_SPATIAL3D_CONFIG,
@@ -166,7 +181,18 @@ const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
 };
 
 function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
-  const { config, customMedia } = useWhiteboard();
+  const { mode, setMode, config, customMedia } = useWhiteboard();
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  // Allow direct entry into edit mode via ?edit=1
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("edit") === "1") {
+      setMode("edit");
+    }
+  }, [setMode]);
+
   const stagePluginId = config.plugins.stagePlugin;
   const hasClassicCustomMedia = !entry.isV3Native && Boolean(customMedia);
   const hasAmbientStagePlugin =
@@ -181,6 +207,8 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
 
   const renderTemplate = () => {
     switch (entry.slug) {
+      case "cinema-stage":
+        return <CinemaStageTemplate config={config} />;
       case "spatial-3d":
         return <Spatial3DTemplate config={config} />;
       case "infinite-portfolio":
@@ -249,17 +277,29 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
         />
       )}
 
-      {/* Full-Bleed Live Template Viewport with pt-12 top offset below WhiteboardTopBar */}
-      <div className="relative pt-12">{renderTemplate()}</div>
+      {/* Center Canvas Wrapper: Three-Pane Zero-Obscuration Layout */}
+      <div
+        className={cn(
+          "relative pt-12 transition-[padding] duration-200 ease-out",
+          mode === "edit" ? "md:pl-[228px] md:pr-[264px]" : "pl-0 pr-0"
+        )}
+      >
+        <div ref={canvasRef} className="relative w-full min-h-[calc(100vh-3rem)]">
+          {renderTemplate()}
+          <FreeformLayer />
+          <UniversalCanvasOverlay canvasRef={canvasRef} />
+        </div>
+      </div>
 
-      {/* Zero-Blur Floating Whiteboard Inspector (only visible in edit mode) */}
-      <FloatingInspector sections={entry.sections} />
+      {/* Three-Pane Left & Right Fixed Studio Panels (visible only when mode === "edit") */}
+      <StudioLeftPanel />
+      <StudioRightInspector />
     </div>
   );
 }
 
 export function TemplatePreviewClient({ slug }: TemplatePreviewClientProps) {
-  const entry = TEMPLATE_MAP[slug] ?? TEMPLATE_MAP["spatial-3d"];
+  const entry = TEMPLATE_MAP[slug] ?? TEMPLATE_MAP["cinema-stage"];
 
   return (
     <WhiteboardProvider

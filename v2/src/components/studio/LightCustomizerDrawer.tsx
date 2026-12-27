@@ -46,6 +46,13 @@ export interface LightCustomizerDrawerProps {
 }
 
 const ACCENT_PRESETS: Record<TemplateId, { label: string; hex: string }[]> = {
+  "cinema-stage": [
+    { label: "鎏金香槟", hex: "#C9A86A" },
+    { label: "银幕暖白", hex: "#E5E0D8" },
+    { label: "冰蓝折射", hex: "#38BDF8" },
+    { label: "绯红暗室", hex: "#DC2626" },
+    { label: "松烟翡翠", hex: "#34D399" },
+  ],
   agency: [
     { label: "朱砂暖红", hex: "#D94E28" },
     { label: "曜金琥珀", hex: "#C88A2B" },

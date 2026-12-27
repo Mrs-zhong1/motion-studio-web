@@ -40,6 +40,12 @@ interface TemplateMenuItem {
 
 const IMMERSIVE_TEMPLATES: TemplateMenuItem[] = [
   {
+    id: "cinema-stage",
+    shortName: "光影剧场 · 电影标杆",
+    subtitle: "电影级宽银幕沉浸旗舰",
+    dotColor: "#F59E0B",
+  },
+  {
     id: "spatial-3d",
     shortName: "穹境空间",
     subtitle: "3D 空间摄影机漫游",
@@ -129,6 +135,8 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
     config,
     nodeTransforms,
     customMedia,
+    universalOverrides,
+    freeNodes,
     updatePlugins,
     undo,
     redo,
@@ -192,7 +200,12 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
   const currentTemplate =
     ALL_TEMPLATES.find((item) => item.id === templateId) ?? ALL_TEMPLATES[0];
 
-  const exportExtras = { nodeTransforms, customMedia };
+  const exportExtras = {
+    nodeTransforms,
+    customMedia,
+    universalOverrides,
+    freeNodes,
+  };
 
   const handleDownloadStandaloneHtml = () => {
     try {
@@ -267,6 +280,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
       {/* Clean toast notification positioned safely below the 48px top studio bar */}
       {toast && (
         <div
+          data-wb-chrome="true"
           role="status"
           aria-live="polite"
           className="fixed top-14 left-1/2 z-[90] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/15 bg-[#0C101A]/96 px-4 py-2 text-xs font-medium text-white shadow-[0_14px_40px_rgba(0,0,0,0.5)]"
@@ -290,25 +304,30 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
       {/* Dedicated Full-Width Top Studio Bar (h-12, paired with pt-12 wrapper) */}
       <header
         ref={barRef}
+        data-wb-chrome="true"
         className={cn(
           "fixed top-0 inset-x-0 z-[80] h-12 border-b border-white/10 bg-[#0B0C10]/92 text-white backdrop-blur-md",
           className
         )}
       >
-        <div className="mx-auto flex h-full w-full items-center justify-between gap-2 px-3 sm:px-4">
-          {/* Left: Return + 11-Template Switcher */}
+        <div className="relative mx-auto flex h-full w-full items-center justify-between gap-2 px-2.5 sm:px-4">
+          {/* Left: Return + 12-Template Switcher */}
           <div className="flex min-w-0 items-center gap-1.5">
             <Link
               href="/"
+              aria-label="返回首页"
               className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>返回</span>
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">返回</span>
             </Link>
 
-            <span className="h-4 w-px bg-white/12" aria-hidden="true" />
+            <span
+              className="hidden h-4 w-px bg-white/12 md:block"
+              aria-hidden="true"
+            />
 
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => {
@@ -337,7 +356,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               {switcherOpen && (
                 <div className="absolute top-[calc(100%+8px)] left-0 z-[85] max-h-[70vh] w-[min(288px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-white/15 bg-[#0B0F19]/98 p-2 text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
                   <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-[#38BDF8]">
-                    沉浸交互 3 套
+                    沉浸交互 4 套
                   </div>
                   <div className="space-y-0.5">
                     {IMMERSIVE_TEMPLATES.map((item) => {
@@ -432,7 +451,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
           <div
             role="group"
             aria-label="白板模式切换"
-            className="inline-flex shrink-0 items-center rounded-xl border border-white/10 bg-white/[0.05] p-0.5"
+            className="static inline-flex shrink-0 items-center rounded-xl border border-white/10 bg-white/[0.05] p-0.5 md:absolute md:left-1/2 md:-translate-x-1/2"
           >
             <button
               type="button"
@@ -478,7 +497,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               disabled={!canUndo}
               title="撤销 (Ctrl+Z)"
               aria-label="撤销"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="hidden h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 sm:inline-flex"
             >
               <Undo2 className="h-3.5 w-3.5" />
             </button>
@@ -489,7 +508,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               disabled={!canRedo}
               title="重做 (Ctrl+Shift+Z)"
               aria-label="重做"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="hidden h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 sm:inline-flex"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </button>
@@ -505,7 +524,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               title={config.plugins.soundEnabled ? "音效已开启" : "音效已静音"}
               aria-label="切换微交互音效"
               className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-lg transition",
+                "hidden h-8 w-8 items-center justify-center rounded-lg transition sm:inline-flex",
                 config.plugins.soundEnabled
                   ? "bg-emerald-400/15 text-emerald-300"
                   : "text-white/65 hover:bg-white/10 hover:text-white"
@@ -518,7 +537,10 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               )}
             </button>
 
-            <span className="mx-0.5 h-4 w-px bg-white/12" aria-hidden="true" />
+            <span
+              className="mx-0.5 hidden h-4 w-px bg-white/12 sm:block"
+              aria-hidden="true"
+            />
 
             {/* Export Popover */}
             <div className="relative">

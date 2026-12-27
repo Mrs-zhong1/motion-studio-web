@@ -30,6 +30,17 @@ import {
   type WhiteboardSnapshot,
   type WhiteboardToast,
 } from "./types";
+import {
+  createFreeformNode,
+  normalizeFreeformNode,
+  normalizeFreeformNodes,
+  normalizeUniversalOverride,
+  normalizeUniversalOverrides,
+  type FreeformNode,
+  type ScannedLayerItem,
+  type UniversalElementKind,
+  type UniversalElementOverride,
+} from "./universal-editor";
 
 export const PENDING_LAB_PLUGIN_STORAGE_KEY = "motion-studio-pending-plugin";
 export const DRAFT_STORAGE_KEY_PREFIX = "motion-studio-whiteboard-draft:";
@@ -63,6 +74,31 @@ export interface WhiteboardContextValue {
   customMedia: CustomMediaConfig | null;
   setCustomMedia: (media: CustomMediaConfig | null) => void;
   updateCustomMedia: (patch: Partial<CustomMediaConfig>) => void;
+  universalOverrides: Record<string, UniversalElementOverride>;
+  freeNodes: FreeformNode[];
+  selectedElementId: string | null;
+  selectedElementKind: UniversalElementKind | null;
+  selectedElementLabel: string;
+  selectElement: (
+    id: string | null,
+    kind?: UniversalElementKind | null,
+    label?: string
+  ) => void;
+  updateElementOverride: (
+    id: string,
+    patch: Partial<UniversalElementOverride>
+  ) => void;
+  resetElementOverride: (id: string) => void;
+  addFreeNode: (
+    kind: FreeformNode["kind"],
+    initial?: Partial<FreeformNode>
+  ) => string;
+  updateFreeNode: (id: string, patch: Partial<FreeformNode>) => void;
+  deleteFreeNode: (id: string) => void;
+  scannedLayers: ScannedLayerItem[];
+  setScannedLayers: (layers: ScannedLayerItem[]) => void;
+  replayCounter: number;
+  triggerMotionReplay: () => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -93,6 +129,8 @@ function createDefaultSnapshot(
     config,
     nodeTransforms: {},
     customMedia: null,
+    universalOverrides: {},
+    freeNodes: [],
   };
 }
 
@@ -172,6 +210,14 @@ function readDraftSnapshot(
         customMedia: normalizeCustomMedia(
           candidate.customMedia as Partial<CustomMediaConfig> | null | undefined
         ),
+        universalOverrides: normalizeUniversalOverrides(
+          candidate.universalOverrides as
+            | Record<string, Partial<UniversalElementOverride>>
+            | undefined
+        ),
+        freeNodes: normalizeFreeformNodes(
+          candidate.freeNodes as Array<Partial<FreeformNode>> | undefined
+        ),
       };
     }
 
@@ -180,10 +226,39 @@ function readDraftSnapshot(
       config: normalizeTemplateConfig(parsed as TemplateConfig, fallback),
       nodeTransforms: {},
       customMedia: null,
+      universalOverrides: {},
+      freeNodes: [],
     };
   } catch {
     return null;
   }
+}
+
+function stripEmbeddedDataUrls(snapshot: WhiteboardSnapshot): WhiteboardSnapshot {
+  const cleanedOverrides: Record<string, UniversalElementOverride> = {};
+  for (const [id, override] of Object.entries(snapshot.universalOverrides)) {
+    if (override.imageSrc?.startsWith("data:")) {
+      const rest = { ...override };
+      delete rest.imageSrc;
+      cleanedOverrides[id] = rest;
+    } else {
+      cleanedOverrides[id] = override;
+    }
+  }
+  const cleanedFreeNodes = snapshot.freeNodes.map((node) => {
+    if (node.imageSrc?.startsWith("data:")) {
+      const rest = { ...node };
+      delete rest.imageSrc;
+      return rest;
+    }
+    return node;
+  });
+  return {
+    ...snapshot,
+    customMedia: null,
+    universalOverrides: cleanedOverrides,
+    freeNodes: cleanedFreeNodes,
+  };
 }
 
 function writeDraftSnapshot(
@@ -195,14 +270,22 @@ function writeDraftSnapshot(
   try {
     window.localStorage.setItem(key, JSON.stringify(snapshot));
   } catch {
-    // If embedded media dataUrl exceeds localStorage quota, persist config & transforms without media.
+    // If embedded media dataUrl exceeds localStorage quota, persist without customMedia first.
     try {
       window.localStorage.setItem(
         key,
         JSON.stringify({ ...snapshot, customMedia: null })
       );
     } catch {
-      // Ignore quota or storage restriction errors.
+      // As a final fallback, strip embedded data URLs from overrides/freeNodes so layout persists.
+      try {
+        window.localStorage.setItem(
+          key,
+          JSON.stringify(stripEmbeddedDataUrls(snapshot))
+        );
+      } catch {
+        // Ignore quota or storage restriction errors.
+      }
     }
   }
 }
@@ -274,6 +357,12 @@ export function WhiteboardProvider({
 
   const [mode, setModeState] = useState<WhiteboardMode>(initialMode);
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlotInfo | null>(null);
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [selectedElementKind, setSelectedElementKind] =
+    useState<UniversalElementKind | null>(null);
+  const [selectedElementLabel, setSelectedElementLabel] = useState<string>("");
+  const [scannedLayers, setScannedLayers] = useState<ScannedLayerItem[]>([]);
+  const [replayCounter, setReplayCounter] = useState<number>(0);
   const [toast, setToast] = useState<WhiteboardToast | null>(null);
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
@@ -334,6 +423,10 @@ export function WhiteboardProvider({
     }
 
     setSelectedSlot(null);
+    setSelectedElementId(null);
+    setSelectedElementKind(null);
+    setSelectedElementLabel("");
+    setScannedLayers([]);
     setHistory({
       past: [],
       present: initialSnapshot,
@@ -357,6 +450,9 @@ export function WhiteboardProvider({
     setModeState(nextMode);
     if (nextMode === "preview") {
       setSelectedSlot(null);
+      setSelectedElementId(null);
+      setSelectedElementKind(null);
+      setSelectedElementLabel("");
     }
     tactileSound.playWhoosh();
   }, []);
@@ -366,6 +462,9 @@ export function WhiteboardProvider({
       const next: WhiteboardMode = prev === "preview" ? "edit" : "preview";
       if (next === "preview") {
         setSelectedSlot(null);
+        setSelectedElementId(null);
+        setSelectedElementKind(null);
+        setSelectedElementLabel("");
       }
       tactileSound.playWhoosh();
       return next;
@@ -378,6 +477,25 @@ export function WhiteboardProvider({
       tactileSound.playClick();
     }
   }, []);
+
+  const selectElement = useCallback(
+    (
+      id: string | null,
+      kind?: UniversalElementKind | null,
+      label?: string
+    ) => {
+      setSelectedElementId(id);
+      if (id === null) {
+        setSelectedElementKind(null);
+        setSelectedElementLabel("");
+      } else {
+        setSelectedElementKind(kind ?? null);
+        setSelectedElementLabel(label ?? "");
+        tactileSound.playClick();
+      }
+    },
+    []
+  );
 
   const commitSnapshot = useCallback(
     (updater: (current: WhiteboardSnapshot) => WhiteboardSnapshot) => {
@@ -538,6 +656,130 @@ export function WhiteboardProvider({
     []
   );
 
+  const updateElementOverride = useCallback(
+    (id: string, patch: Partial<UniversalElementOverride>) => {
+      if (!id) return;
+      commitSnapshot((current) => {
+        const existing = normalizeUniversalOverride(
+          current.universalOverrides[id]
+        );
+        const nextOverride = normalizeUniversalOverride({
+          ...existing,
+          ...patch,
+        });
+        return {
+          ...current,
+          universalOverrides: {
+            ...current.universalOverrides,
+            [id]: nextOverride,
+          },
+        };
+      });
+    },
+    [commitSnapshot]
+  );
+
+  const resetElementOverride = useCallback((id: string) => {
+    if (!id) return;
+    setHistory((prev) => {
+      if (!(id in prev.present.universalOverrides)) return prev;
+      const nextOverrides = { ...prev.present.universalOverrides };
+      delete nextOverrides[id];
+      const nextPresent: WhiteboardSnapshot = {
+        ...prev.present,
+        universalOverrides: nextOverrides,
+      };
+      const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
+      return {
+        past: nextPast,
+        present: nextPresent,
+        future: [],
+      };
+    });
+  }, []);
+
+  const addFreeNode = useCallback(
+    (kind: FreeformNode["kind"], initial?: Partial<FreeformNode>): string => {
+      const node = createFreeformNode(kind, initial);
+      commitSnapshot((current) => ({
+        ...current,
+        freeNodes: [...current.freeNodes, node],
+      }));
+      setSelectedElementId(node.id);
+      setSelectedElementKind(node.kind);
+      setSelectedElementLabel(node.label);
+      tactileSound.playClick();
+      return node.id;
+    },
+    [commitSnapshot]
+  );
+
+  const updateFreeNode = useCallback(
+    (id: string, patch: Partial<FreeformNode>) => {
+      if (!id) return;
+      setHistory((prev) => {
+        const idx = prev.present.freeNodes.findIndex((n) => n.id === id);
+        if (idx === -1) return prev;
+        const existing = prev.present.freeNodes[idx];
+        const nextNode = normalizeFreeformNode({
+          ...existing,
+          ...patch,
+          id: existing.id,
+          kind: existing.kind,
+        });
+        if (!nextNode) return prev;
+        const nextNodes = prev.present.freeNodes.slice();
+        nextNodes[idx] = nextNode;
+        const nextPresent: WhiteboardSnapshot = {
+          ...prev.present,
+          freeNodes: nextNodes,
+        };
+        const nextPast = [...prev.past, prev.present].slice(
+          -MAX_HISTORY_ENTRIES
+        );
+        return {
+          past: nextPast,
+          present: nextPresent,
+          future: [],
+        };
+      });
+    },
+    []
+  );
+
+  const deleteFreeNode = useCallback((id: string) => {
+    if (!id) return;
+    setHistory((prev) => {
+      const exists = prev.present.freeNodes.some((n) => n.id === id);
+      if (!exists) return prev;
+      const nextNodes = prev.present.freeNodes.filter((n) => n.id !== id);
+      const nextPresent: WhiteboardSnapshot = {
+        ...prev.present,
+        freeNodes: nextNodes,
+      };
+      const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
+      return {
+        past: nextPast,
+        present: nextPresent,
+        future: [],
+      };
+    });
+    setSelectedElementId((prevId) => {
+      if (prevId === id) {
+        setSelectedElementKind(null);
+        setSelectedElementLabel("");
+        return null;
+      }
+      return prevId;
+    });
+    tactileSound.playClick();
+  }, []);
+
+  const triggerMotionReplay = useCallback(() => {
+    setReplayCounter((c) => c + 1);
+    tactileSound.playWhoosh();
+  }, []);
+
   const undo = useCallback(() => {
     setHistory((prev) => {
       if (prev.past.length === 0) return prev;
@@ -573,6 +815,9 @@ export function WhiteboardProvider({
   const resetToDefault = useCallback(() => {
     removeDraftSnapshot(templateId);
     setSelectedSlot(null);
+    setSelectedElementId(null);
+    setSelectedElementKind(null);
+    setSelectedElementLabel("");
     commitSnapshot(() => createDefaultSnapshot(normalizedDefault));
     showToast("已重置为模板默认配置");
     tactileSound.playChime();
@@ -598,6 +843,21 @@ export function WhiteboardProvider({
       customMedia: history.present.customMedia,
       setCustomMedia,
       updateCustomMedia,
+      universalOverrides: history.present.universalOverrides,
+      freeNodes: history.present.freeNodes,
+      selectedElementId,
+      selectedElementKind,
+      selectedElementLabel,
+      selectElement,
+      updateElementOverride,
+      resetElementOverride,
+      addFreeNode,
+      updateFreeNode,
+      deleteFreeNode,
+      scannedLayers,
+      setScannedLayers,
+      replayCounter,
+      triggerMotionReplay,
       undo,
       redo,
       canUndo: history.past.length > 0,
@@ -615,6 +875,8 @@ export function WhiteboardProvider({
       history.present.config,
       history.present.nodeTransforms,
       history.present.customMedia,
+      history.present.universalOverrides,
+      history.present.freeNodes,
       history.past.length,
       history.future.length,
       normalizedDefault,
@@ -628,6 +890,18 @@ export function WhiteboardProvider({
       resetNodeTransform,
       setCustomMedia,
       updateCustomMedia,
+      selectedElementId,
+      selectedElementKind,
+      selectedElementLabel,
+      selectElement,
+      updateElementOverride,
+      resetElementOverride,
+      addFreeNode,
+      updateFreeNode,
+      deleteFreeNode,
+      scannedLayers,
+      replayCounter,
+      triggerMotionReplay,
       undo,
       redo,
       resetToDefault,
@@ -640,29 +914,6 @@ export function WhiteboardProvider({
   return (
     <WhiteboardContext.Provider value={value}>
       {children}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 rounded-xl border border-white/15 bg-neutral-950/92 px-4 py-3 text-sm text-white shadow-2xl"
-        >
-          <span
-            className="h-2 w-2 shrink-0 rounded-full"
-            style={{
-              backgroundColor: history.present.config.accentColor || "#38BDF8",
-            }}
-          />
-          <span className="font-medium tracking-tight">{toast.message}</span>
-          <button
-            type="button"
-            onClick={dismissToast}
-            aria-label="关闭提示"
-            className="ml-1 rounded-md px-1.5 py-0.5 text-xs text-white/60 transition hover:bg-white/10 hover:text-white"
-          >
-            ✕
-          </button>
-        </div>
-      )}
     </WhiteboardContext.Provider>
   );
 }
