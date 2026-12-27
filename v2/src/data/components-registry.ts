@@ -1454,6 +1454,382 @@ export function MicroAudioLab() {
     domesticPromptHint:
       "在单文件 HTML 中使用浏览器原生 AudioContext（首次用户交互时懒加载）合成短促高频三角波机械微顿、正弦双泛音玻璃悬停音、带通滤波白噪声空间气浪与 Cmaj7 和声钟鸣，并接入 AnalyserNode 驱动 28 柱实时声波条。",
   },
+  {
+    id: "fluted-glass-shader",
+    name: "FlutedGlassShader",
+    nameZh: "长虹玻璃光学折射着色器",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "建筑级垂直长虹玻璃光学折射着色器，模拟柱面棱镜位移、细腻的 RGB 边缘色散与阻尼光标扫光，兼具深钴/流金高定视觉与 CSS 竖纹降级。",
+    tags: ["OGL", "GLSL", "长虹玻璃", "光学折射", "色散"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "colorA",
+        label: "深邃底影色",
+        type: "color",
+        defaultValue: "#0A0D18",
+        description: "控制玻璃背板暗部建筑阴影基调",
+      },
+      {
+        key: "colorB",
+        label: "折射主色调",
+        type: "color",
+        defaultValue: "#25468A",
+        description: "控制长虹玻璃主体漫射与光幕层次",
+      },
+      {
+        key: "accentColor",
+        label: "扫光高光色",
+        type: "color",
+        defaultValue: "#E8C184",
+        description: "控制光标追踪扫光与棱脊高光色泽",
+      },
+      {
+        key: "ribCount",
+        label: "竖棱密度",
+        type: "number",
+        defaultValue: 28,
+        min: 10,
+        max: 64,
+        step: 2,
+      },
+      {
+        key: "distortion",
+        label: "折射畸变强度",
+        type: "number",
+        defaultValue: 0.45,
+        min: 0.1,
+        max: 1.0,
+        step: 0.05,
+      },
+      {
+        key: "speed",
+        label: "光幕流动速率",
+        type: "number",
+        defaultValue: 0.6,
+        min: 0.1,
+        max: 2.0,
+        step: 0.1,
+        unit: "x",
+      },
+    ],
+    defaultProps: {
+      colorA: "#0A0D18",
+      colorB: "#25468A",
+      accentColor: "#E8C184",
+      ribCount: 28,
+      distortion: 0.45,
+      speed: 0.6,
+    },
+    sourceCode: `import { FlutedGlassShader } from "@/components/registry";
+
+export function ArchitecturalGlassHero() {
+  return (
+    <div className="relative h-[520px] w-full overflow-hidden rounded-3xl">
+      <FlutedGlassShader
+        colorA="#0A0D18"
+        colorB="#25468A"
+        accentColor="#E8C184"
+        ribCount={28}
+        distortion={0.45}
+        speed={0.6}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用原生 WebGL1 全屏三角形片元着色器，将 UV.x 按 ribCount 切分为柱面透镜相位，利用 sin/sqrt 计算柱面法线并对 R/G/B 通道施加微幅色散偏移采样底层流动光幕与光标扫光；不支持 WebGL 时降级为 CSS repeating-linear-gradient 竖纹叠加径向光晕。",
+  },
+  {
+    id: "ascii-dither-shader",
+    name: "AsciiDitherShader",
+    nameZh: "像素半调点阵光场着色器",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "WebGL1 安全实时 Bayer 有序抖动与半调点阵光场着色器，将流动的有机亮度场量化为锐利的圆点、十字与像素方块矩阵，并响应光标涟漪辉光。",
+    tags: ["OGL", "GLSL", "Bayer 抖动", "半调点阵", "像素矩阵"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "colorA",
+        label: "点阵底色",
+        type: "color",
+        defaultValue: "#080B12",
+      },
+      {
+        key: "colorB",
+        label: "发光点阵色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "cellSize",
+        label: "单元像素尺寸",
+        type: "number",
+        defaultValue: 8,
+        min: 4,
+        max: 18,
+        step: 1,
+        unit: "px",
+      },
+      {
+        key: "speed",
+        label: "光场演进速率",
+        type: "number",
+        defaultValue: 0.7,
+        min: 0.1,
+        max: 2.2,
+        step: 0.1,
+        unit: "x",
+      },
+    ],
+    defaultProps: {
+      colorA: "#080B12",
+      colorB: "#38BDF8",
+      cellSize: 8,
+      speed: 0.7,
+    },
+    sourceCode: `import { AsciiDitherShader } from "@/components/registry";
+
+export function HalftoneMatrixBackdrop() {
+  return (
+    <div className="relative h-[500px] w-full overflow-hidden rounded-3xl">
+      <AsciiDitherShader
+        colorA="#080B12"
+        colorB="#38BDF8"
+        cellSize={8}
+        speed={0.7}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 WebGL1 片元着色器按 cellSize 划分屏幕网格，在单元格中心采样多层正弦域扭曲亮度场与光标同心涟漪，用纯算术 4x4 Bayer 阈值函数量化并按亮度梯度切换圆点/十字/方块图元；降级方案使用 CSS radial-gradient 点阵平铺。",
+  },
+  {
+    id: "mouse-trail-fluid-shader",
+    name: "MouseTrailFluidShader",
+    nameZh: "鼠标流体光带拖尾着色器",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "高帧率惯性弹簧流体光带与色散拖尾画布，随指针速度动态展开三色叠加辉光丝带；光标静止时自动衔接利萨如有机巡航轨迹，确保首屏即刻灵动。",
+    tags: ["Canvas 2D", "流体拖尾", "惯性光带", "色散辉光", "光标交互"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "colorA",
+        label: "主光带色 A",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "colorB",
+        label: "谐波光带色 B",
+        type: "color",
+        defaultValue: "#818CF8",
+      },
+      {
+        key: "colorC",
+        label: "边缘色散色 C",
+        type: "color",
+        defaultValue: "#F472B6",
+      },
+      {
+        key: "trailLength",
+        label: "拖尾节点长度",
+        type: "number",
+        defaultValue: 26,
+        min: 10,
+        max: 54,
+        step: 2,
+      },
+      {
+        key: "glowIntensity",
+        label: "辉光溢散强度",
+        type: "number",
+        defaultValue: 0.85,
+        min: 0.3,
+        max: 1.4,
+        step: 0.05,
+      },
+    ],
+    defaultProps: {
+      colorA: "#38BDF8",
+      colorB: "#818CF8",
+      colorC: "#F472B6",
+      trailLength: 26,
+      glowIntensity: 0.85,
+    },
+    sourceCode: `import { MouseTrailFluidShader } from "@/components/registry";
+
+export function InteractiveFluidRibbon() {
+  return (
+    <div className="relative h-[500px] w-full overflow-hidden rounded-3xl">
+      <MouseTrailFluidShader
+        colorA="#38BDF8"
+        colorB="#818CF8"
+        colorC="#F472B6"
+        trailLength={26}
+        glowIntensity={0.85}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用全尺寸高分屏 Canvas 2D（DPR<=1.5），维护 26 个弹簧阻尼跟随节点，在光标静止超 1.4 秒时自动切换为利萨如曲线巡航；使用 globalCompositeOperation='lighter' 与二次贝塞尔曲线分层绘制三色色散光带及头部径向光晕。",
+  },
+  {
+    id: "mesh-aurora-gradient",
+    name: "MeshAuroraGradient",
+    nameZh: "四色有机流体网格渐变",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "丝绒级四色有机流体网格渐变着色器，融合三阶分形域扭曲、四极漂移高斯混色与细腻胶片颗粒，在桌面与移动端均保持丝滑流畅。",
+    tags: ["OGL", "GLSL", "网格渐变", "胶片颗粒", "四色极光"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "color1",
+        label: "锚点色 1（深底）",
+        type: "color",
+        defaultValue: "#0F172A",
+      },
+      {
+        key: "color2",
+        label: "锚点色 2（钴蓝）",
+        type: "color",
+        defaultValue: "#2563EB",
+      },
+      {
+        key: "color3",
+        label: "锚点色 3（暮紫）",
+        type: "color",
+        defaultValue: "#9333EA",
+      },
+      {
+        key: "color4",
+        label: "锚点色 4（绯粉）",
+        type: "color",
+        defaultValue: "#F472B6",
+      },
+      {
+        key: "speed",
+        label: "漂移速率",
+        type: "number",
+        defaultValue: 0.45,
+        min: 0.1,
+        max: 1.8,
+        step: 0.05,
+        unit: "x",
+      },
+      {
+        key: "grain",
+        label: "胶片颗粒质感",
+        type: "number",
+        defaultValue: 0.06,
+        min: 0,
+        max: 0.18,
+        step: 0.01,
+      },
+    ],
+    defaultProps: {
+      color1: "#0F172A",
+      color2: "#2563EB",
+      color3: "#9333EA",
+      color4: "#F472B6",
+      speed: 0.45,
+      grain: 0.06,
+    },
+    sourceCode: `import { MeshAuroraGradient } from "@/components/registry";
+
+export function SilkMeshBackdrop() {
+  return (
+    <div className="relative h-[520px] w-full overflow-hidden rounded-3xl">
+      <MeshAuroraGradient
+        color1="#0F172A"
+        color2="#2563EB"
+        color3="#9333EA"
+        color4="#F472B6"
+        speed={0.45}
+        grain={0.06}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 WebGL1 片元着色器实现双层 FBM 域扭曲，将四个随时间漂移的色彩锚点按高斯径向权重平滑混合，并在输出前叠加微幅哈希胶片颗粒；低性能设备自动降级为四象限 CSS radial-gradient。",
+  },
+  {
+    id: "kinetic-ticker-ribbon",
+    name: "KineticTickerRibbon",
+    nameZh: "速度响应双轨动效徽章带",
+    category: "typography",
+    categoryLabel: "中文排版与滚动",
+    slotTarget: "gallery",
+    description:
+      "双轨反向巡航的动能排版与磨砂徽章带，支持悬停任意轨道平滑减速、滚轮冲量加速响应以及可切换的杂志感斜角舞台排布。",
+    tags: ["双轨跑马灯", "动能徽章", "悬停减速", "中文排版", "画廊带"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "items",
+        label: "徽章关键词（· 分隔）",
+        type: "string",
+        defaultValue:
+          "光学折射引擎 · 长虹玻璃质感 · 四色流体渐变 · 物理弹簧阻尼 · 中文动能排版 · 微交互声效 · 点阵半调光场 · 空间叙事节奏",
+      },
+      {
+        key: "accentColor",
+        label: "高亮强调色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "speed",
+        label: "基础巡航速度",
+        type: "number",
+        defaultValue: 28,
+        min: 10,
+        max: 80,
+        step: 2,
+      },
+      {
+        key: "tilted",
+        label: "开启斜角排布",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      items:
+        "光学折射引擎 · 长虹玻璃质感 · 四色流体渐变 · 物理弹簧阻尼 · 中文动能排版 · 微交互声效 · 点阵半调光场 · 空间叙事节奏",
+      accentColor: "#38BDF8",
+      speed: 28,
+      tilted: true,
+    },
+    sourceCode: `import { KineticTickerRibbon } from "@/components/registry";
+
+export function MotionKeywordsRibbon() {
+  return (
+    <KineticTickerRibbon
+      accentColor="#38BDF8"
+      speed={28}
+      tilted={true}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中构建上下两条无缝循环的胶囊徽章轨道，在 requestAnimationFrame 中分别向左/右平移并取模回绕；悬停轨道时使用指数阻尼将播放倍率平滑降至 0.2x，滚轮触发瞬时速度冲量后自然衰减，外层可选施加 -2deg 倾斜与两侧渐隐遮罩。",
+  },
 ];
 
 export function getMotionComponentById(

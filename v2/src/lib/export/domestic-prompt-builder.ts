@@ -352,6 +352,130 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
         "高可信度机构级收尾横幅 + 物理磁吸预约/下载 BP 按钮 + 报告期号与页脚",
     },
   ],
+  "particle-morph": [
+    {
+      id: "stage",
+      label: "全屏实时 3D 粒子形变宇宙 (Particle Morph Stage)",
+      summary:
+        "深空曜石黑（#05070D）常驻交互式粒子舞台，数千颗柔光微粒实时响应鼠标磁力排斥与涡旋扰动，悬浮形态切换控制条（星云星环 / 莫比乌斯 / 量子球体 / 流体声波）一键触发平滑形变",
+    },
+    {
+      id: "formations",
+      label: "四态空间几何形变章节 (Formation Chapters)",
+      summary:
+        "随滚动与按钮双轨驱动的四个粒子形态叙事章节，同步展示粒子场参数、几何拓扑指标与当前坐标读数",
+    },
+    {
+      id: "showcase",
+      label: "粒子视觉实验档案展陈 (Visual Showcase)",
+      summary:
+        "极简暗夜玻璃态作品画廊，展示空间粒子与实时图形实验案例，点击可开启高清聚焦灯箱（支持 ESC 与遮罩关闭）",
+    },
+    {
+      id: "cta",
+      label: "粒子实验室共创尾屏与页脚 (CTA & Footer)",
+      summary:
+        "克制的深空落款宣言 + 物理弹簧磁吸主按钮 + 实验室版权页脚",
+    },
+  ],
+  "morph-studio-3d": [
+    {
+      id: "stage",
+      label: "3D 实时变装与材质重塑舞台 (3D Morph Stage)",
+      summary:
+        "高定摄影棚质感交互舞台，中央多层建筑雕塑支持 360° 拖拽旋转，底部悬浮 5 套一键变装胶囊（液态铬银 / 虹彩琉璃 / 哑光黑曜 / 全息霓虹 / 暖金丝绒），切换瞬间触发光学扫描线与全局环境色调平滑重染",
+    },
+    {
+      id: "wardrobe",
+      label: "五维材质工艺参数矩阵 (Material Wardrobe)",
+      summary:
+        "与当前激活造型联动的 PBR 材质档案面板，实时呈现金属度、粗糙度、折射率与三点布光色温参数",
+    },
+    {
+      id: "gallery",
+      label: "高定数字造型画册 (Lookbook Gallery)",
+      summary:
+        "三幅精选数字材质视觉图版，支持悬停光影呼吸与点击查看造型工艺详情浮层",
+    },
+    {
+      id: "cta",
+      label: "专属数字视觉定制尾屏与页脚 (CTA & Footer)",
+      summary:
+        "高对比度品牌收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
+  "creator-persona": [
+    {
+      id: "hero",
+      label: "个体引力 3D 全息交互名片首屏 (Holographic Persona Hero)",
+      summary:
+        "深空暗玻璃底（#07080C）叠合鼠标流体光带背景，首屏居中呈现随光标 3D 倾斜与镜面高光扫过的全息个人名片、实时在线协作状态点与底部悬浮章节切换 Dock（关于我 / 代表作 / 能力星图 / 合作联络）",
+    },
+    {
+      id: "works",
+      label: "Bento 空间代表作矩阵 (Spatial Bento Works)",
+      summary:
+        "4 项精选个人代表作卡片，具备悬停微倾与磁吸高光反馈，点击弹出作品复盘灯箱（支持 ESC 与遮罩关闭）",
+    },
+    {
+      id: "skills",
+      label: "交互式能力星图与履历轨迹 (Skills & Timeline)",
+      summary:
+        "可按领域切换高亮的技能维度徽章矩阵，搭配清晰的时间轴里程碑与创作方法论",
+    },
+    {
+      id: "contact",
+      label: "一键复制邮箱与合作联络尾屏 (Contact & Footer)",
+      summary:
+        "交互式数字名片收尾区块，支持一键复制联络邮箱（带实时已复制提示）、预约交流按钮与极简页脚",
+    },
+  ],
+  "prism-optics": [
+    {
+      id: "lens",
+      label: "全屏长虹玻璃光学交互舞台 (Optical Shader Lens)",
+      summary:
+        "实时光学折射着色器首屏，提供浮动光学滤镜切换器（长虹玻璃折射 / 像素半调点阵 / 四色流体网格）以及可实时拖动的折射强度与棱镜密度滑块，紧接双轨速度响应动效文字带",
+    },
+    {
+      id: "gallery",
+      label: "滚轮焦距锐化建筑画廊 (Lens-Focus Gallery)",
+      summary:
+        "三组建筑与光影策展画幅，卡片在进入视口中心时由柔和光学虚化平滑对焦至锐利清晰，点击可查看光学参数与作品注解",
+    },
+    {
+      id: "manifesto",
+      label: "光学秩序品牌宣言 (Optical Manifesto)",
+      summary:
+        "暗室极简排版，随页面滚动逐词点亮关于光线、玻璃折射与数字材质的美学宣言",
+    },
+    {
+      id: "cta",
+      label: "光学交互共创尾屏与页脚 (CTA & Footer)",
+      summary:
+        "精密发丝线构图收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
+  "depth-tunnel": [
+    {
+      id: "tunnel",
+      label: "3D Z 轴纵深漫游时空回廊 (3D Z-Axis Tunnel)",
+      summary:
+        "打破传统垂直切片布局：固定视口三维透视空间（perspective: 1100px）与消失点透视网格，随滚轮或章节胶囊（01–06 / 前进后退）沿 Z 轴平滑穿行 6 幅悬浮展陈画框，鼠标移动带动柔和空间倾斜视角，点击画框进入全屏策展聚焦",
+    },
+    {
+      id: "archive",
+      label: "空间展陈编目索引 (Exhibition Archive)",
+      summary:
+        "双栏高对比度展品档案目录，列出 6 件空间作品的深度坐标、年份与媒材信息，移动端（390px）自动优雅呈现零横向溢出",
+    },
+    {
+      id: "cta",
+      label: "空间展厅预约尾屏与页脚 (CTA & Footer)",
+      summary:
+        "极简暗室收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
 };
 
 const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
@@ -364,9 +488,14 @@ const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
   cinematic: "暗房影业 35mm 宽银幕电影站（Cinematic / 2.39:1）",
   fashion: "素序高定 极简奢华时装站（Fashion / Haute Couture）",
   gallery: "白盒美术馆 当代艺术策展站（Gallery / White Cube）",
-  "spatial-3d": "穹境空间 3D 摄影机雕塑漫游旗舰站（Spatial 3D / pear.no × grandecharte）",
-  "infinite-portfolio": "异维工坊 2.5D 无限拖拽画布作品集（Infinite Portfolio / Gufram × Deriva）",
-  "interactive-pitch": "星图纪元 3D 飞线地球数据叙事 BP（Interactive Pitch / The Pudding × GitHub Globe）",
+  "spatial-3d": "穹境空间 3D 摄影机雕塑漫游旗舰站（Spatial 3D / 摄影机空间漫游）",
+  "infinite-portfolio": "异维工坊 2.5D 无限拖拽画布作品集（Infinite Portfolio / 无限探索画布）",
+  "interactive-pitch": "星图纪元 3D 飞线地球数据叙事 BP（Interactive Pitch / 互动数据路演）",
+  "particle-morph": "星尘形变 粒子交互宇宙旗舰站（Particle Morph / 实时 3D 粒子形变）",
+  "morph-studio-3d": "幻形工坊 3D 实时变装舞台（Morph Studio 3D / 实时材质与光影换肤）",
+  "creator-persona": "个体引力 爆款个人交互名片（Creator Persona / 3D 全息名片与空间作品集）",
+  "prism-optics": "棱镜视界 长虹玻璃光学交互站（Prism Optics / 实时光学着色器体验）",
+  "depth-tunnel": "时空回廊 3D Z 轴纵深漫游画廊（Depth Tunnel / 三维纵深穿行展廊）",
 };
 
 const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
@@ -382,6 +511,11 @@ const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
   "spatial-3d": "Spatial 3D Camera Sculpture World (Spatial3DTemplate)",
   "infinite-portfolio": "2.5D Infinite Drag & Zoom Portfolio Canvas (InfinitePortfolioTemplate)",
   "interactive-pitch": "Interactive Data Story & 3D Pulse Globe Pitch Deck (InteractivePitchTemplate)",
+  "particle-morph": "Aether Particle Morph Universe (ParticleMorphTemplate)",
+  "morph-studio-3d": "Forma 3D Real-Time Look-Swap Stage (MorphStudio3DTemplate)",
+  "creator-persona": "Creator Persona Holographic Identity Hub (CreatorPersonaTemplate)",
+  "prism-optics": "Prism Optics Fluted Glass Interactive Stage (PrismOpticsTemplate)",
+  "depth-tunnel": "Vortex 3D Z-Axis Depth Tunnel Gallery (DepthTunnelTemplate)",
 };
 
 const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
@@ -391,7 +525,7 @@ const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
     "横向画廊卡片点击后必须可打开案例详情弹窗（支持 ESC 和点击遮罩关闭）；服务列表手风琴必须支持平滑展开/折叠。",
   saas: "工作流三态 Tab 切换、右侧任务筛选与状态切换、Bento 卡片 1px 径向微光边框追踪、定价月付/年付切换全部必须用真实原生 JS 实现可点击交互。",
   "product-3d":
-    "3D 硬件舞台必须响应鼠标微倾斜与三色材质切换（曜石黑 / 原色钛 / 博朗橙），工艺拆解层切换与声学规格模式切换全部用真实原生 JS 实现实时联动。",
+    "3D 硬件舞台必须响应鼠标微倾斜与三色材质切换（曜石黑 / 原色钛 / 工业橙），工艺拆解层切换与声学规格模式切换全部用真实原生 JS 实现实时联动。",
   editorial:
     "随笔区块支持滚动擦除逐字显影；跨页画册三组图版切换、器物归档分类筛选与点击展开器物小传弹窗全部用真实原生 JS 实现。",
   architecture:
@@ -408,6 +542,16 @@ const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
     "首屏 2.5D 作品画布必须支持真实的鼠标/触控惯性拖拽平移、滚轮/按钮缩放（0.6x–1.6x）、一键复位视角、分类高亮筛选以及点击作品卡弹出详情档案；互动简历时间轴支持点击切换。",
   "interactive-pitch":
     "3D 脉冲飞线地球必须支持真实鼠标拖拽旋转与区域视角切换（全球总览 / 亚太核心 / 欧美枢纽）；数据指标台支持保守/基准/爆发三情景切换并实时更新可视化图表与读数；路线图节点支持交互展开。",
+  "particle-morph":
+    "全屏粒子舞台必须由真实 Canvas/WebGL 粒子系统驱动，支持点击 4 个形态按钮（星云星环 / 莫比乌斯 / 量子球体 / 流体声波）或滚动页面实时平滑形变，并响应鼠标磁力排斥与涡旋扰动；作品档案支持点击打开灯箱（支持 ESC 与遮罩关闭）。",
+  "morph-studio-3d":
+    "3D 实时变装舞台必须支持鼠标拖拽旋转雕塑并点击 5 套造型胶囊（液态铬银 / 虹彩琉璃 / 哑光黑曜 / 全息霓虹 / 暖金丝绒）实时切换材质反射、光影配色与全局环境氛围，切换时呈现光学扫描线微闪，同时联动更新下方材质参数读数。",
+  "creator-persona":
+    "首屏个人全息名片必须随光标实时 3D 倾斜并呈现镜面扫光；悬浮底部 Dock 支持在关于我 / 代表作 / 能力星图 / 合作联络之间平滑切换与定位；代表作卡片支持点击预览详情灯箱；联络区支持一键复制邮箱并弹出提示。",
+  "prism-optics":
+    "全屏光学首屏必须支持实时切换 3 种光学模式（长虹玻璃折射 / 像素半调点阵 / 四色流体网格）并通过滑块即时调节折射强度与棱镜密度；双轨动效文字带随悬停柔和减速；下方画廊卡片随滚动进入视口中心从柔和虚化平滑锐化对焦。",
+  "depth-tunnel":
+    "3D 时空回廊必须通过真实的 Z 轴三维透视（translate3d Z 坐标插值）随滚动与 01–06 章节按钮/前进后退键平滑向前穿行 6 幅展陈画框，响应鼠标柔和空间倾斜，点击画框可开启全屏策展聚焦（支持 ESC 与遮罩关闭），移动端无横向溢出。",
 };
 
 function isSectionEnabled(
@@ -569,12 +713,62 @@ function getAestheticGuidelines(
 
     case "interactive-pitch":
       return [
-        "- **模板定位**：星图纪元 滚轮数据叙事与 3D 脉冲飞线地球互动 BP/年报（对标 The Pudding / GitHub Globe — 机构级可玩数据新闻与融资路演）。",
-        "- **色彩系统（反 AI 廉价味铁律）**：以**深邃轨道曜石黑（`#07090F`）+ 冰川数据白（`#F8FAFC`）+ 1px 精密图表刻度线（`rgba(148,163,184,0.16)`）**打造金融时报/经济学人数字版级的公信力；品牌强调色 `" +
+        "- **模板定位**：星图纪元 滚轮数据叙事与 3D 脉冲飞线地球互动 BP/年报（机构级可玩数据新闻与融资路演）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深邃轨道曜石黑（`#07090F`）+ 冰川数据白（`#F8FAFC`）+ 1px 精密图表刻度线（`rgba(148,163,184,0.16)`）**打造专业金融数据出版级公信力；品牌强调色 `" +
           accentColor +
           "` 用于 3D 地球脉冲飞线、关键数据高光与情景激活态。",
         "- **严禁事项**：严禁使用静态假图表图片、花哨 3D 立体饼图或夸张营销弹幕；所有数据指标与飞线地球必须由真实代码驱动并支持情景/区域实时联动。",
         "- **交互灵魂**：可拖拽旋转的 3D 脉冲飞线地球（支持全球/亚太/欧美区域切换）+ 保守/基准/爆发三情景实时联动 KPI 与图表 + 交互式里程碑路线图。",
+      ].join("\n");
+
+    case "particle-morph":
+      return [
+        "- **模板定位**：星尘形变 实时 3D 粒子交互宇宙旗舰站（数千微粒随念成型与空间场域叙事）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深空曜石黑（`#05070D`）+ 星尘银白（`#F8FAFC`）+ 1px 精密坐标发丝线（`rgba(248,250,252,0.12)`）**为基底；品牌强调色 `" +
+          accentColor +
+          "` 与柔紫光晕用于粒子能量核心与激活形态胶囊。",
+        "- **严禁事项**：严禁做成堆砌式垂直幻灯片或廉价闪烁霓虹特效；粒子光点保持柔和散景边缘与物理阻尼插值，确保文字层次清晰可读。",
+        "- **交互灵魂**：全屏常驻粒子舞台支持点击 4 种三维几何形态（星云星环 / 莫比乌斯 / 量子球体 / 流体声波）与滚轮双轨平滑形变，鼠标划过产生细腻的磁力排斥与涡旋扰动。",
+      ].join("\n");
+
+    case "morph-studio-3d":
+      return [
+        "- **模板定位**：幻形工坊 3D 实时变装与材质重塑舞台（高定数字摄影棚级换肤交互体验）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**高定暗棚底色（`#0A0B0E`）+ 随当前造型平滑切换的环境染色光场 + 1px 金属细线**构成高质感工作室舞台；品牌强调色 `" +
+          accentColor +
+          "` 点缀激活造型、光学扫描线与主 CTA。",
+        "- **严禁事项**：严禁使用廉价塑料感纯色球体或刺眼彩虹背景；所有材质切换必须体现金属拉丝、琉璃折射、哑光吸光与全息线框的真实反差。",
+        "- **交互灵魂**：360° 指针拖拽旋转中央雕塑 + 底部悬浮 5 套一键变装胶囊（液态铬银 / 虹彩琉璃 / 哑光黑曜 / 全息霓虹 / 暖金丝绒），切换瞬间伴随光学扫描线扫过与 PBR 参数面板联动。",
+      ].join("\n");
+
+    case "creator-persona":
+      return [
+        "- **模板定位**：个体引力 爆款独立创作者与交互设计师个人名片站（高记忆点数字身份中枢）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深邃暗玻璃底（`#07080C`）+ 通透半透明磨砂玻璃卡片（`rgba(255,255,255,0.04)`）+ 1px 镜面高光描边**为基底；品牌强调色 `" +
+          accentColor +
+          "` 克制点缀在线脉冲状态点、Dock 弹簧指示器与技能高亮。",
+        "- **严禁事项**：严禁做成老套的纯白简历表格或过度拥挤的链接堆砌页；保持呼吸感、极简 Bento 几何秩序与原生系统指针。",
+        "- **交互灵魂**：首屏 3D 倾斜全息个人名片（光标跟随镜面扫光）+ 鼠标流体光带背景 + 底部悬浮 4 章节交互 Dock + 磁吸作品 Bento 卡片与一键复制邮箱。",
+      ].join("\n");
+
+    case "prism-optics":
+      return [
+        "- **模板定位**：棱镜视界 长虹玻璃光学交互站（实时光学着色器与建筑摄影策展体验）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**暗室光学深蓝黑（`#07090E`）+ 清冷银白文字（`#F1F5F9`）+ 极细光学刻度发丝线**构建实验室级玻璃质感；品牌强调色 `" +
+          accentColor +
+          "` 驱动长虹玻璃色散边缘与活跃光学滤镜指示。",
+        "- **严禁事项**：严禁使用厚重模糊遮挡正文或低帧率卡顿滤镜；着色器保持 WebGL1 兼容、60fps 流畅运行并附优雅 CSS 降级。",
+        "- **交互灵魂**：实时切换 3 种光学滤镜（长虹玻璃折射 / 像素半调点阵 / 四色流体网格）+ 折射强度与棱镜密度滑块实时调节 + 双轨速度响应动效带 + 滚轮中心锐化对焦画廊。",
+      ].join("\n");
+
+    case "depth-tunnel":
+      return [
+        "- **模板定位**：时空回廊 3D Z 轴纵深漫游画廊（打破传统垂直翻页的沉浸式三维穿行展廊）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深邃展厅曜石黑（`#06070A`）+ 暖象牙展签白（`#F5F2EC`）+ 1px 消失点建筑透视网格线**营造美术馆空间纵深；品牌强调色 `" +
+          accentColor +
+          "` 点缀深度刻度标尺、激活展品节点与主 CTA。",
+        "- **严禁事项**：严禁退化为普通垂直滚动图片墙；桌面端必须呈现真实的 Z 轴三维透视推拉穿行，移动端（390px）自动优雅切换为无横向溢出的纵深索引体验。",
+        "- **交互灵魂**：固定视口三维透视空间随滚轮与 01–06 章节胶囊/前进后退键平滑穿行 6 幅悬浮画框 + 光标柔和空间倾斜视角 + 点击画框进入全屏策展聚焦。",
       ].join("\n");
   }
 }
@@ -588,6 +782,11 @@ const PLUGIN_LABELS_ZH: Record<string, string> = {
   "chromatic-blob-shader": "色散液态球着色器（chromatic-blob-shader）",
   "liquid-glass-grid": "液态玻璃网格场（liquid-glass-grid）",
   "particle-field-3d": "3D 空间粒子场（particle-field-3d）",
+  "fluted-glass-shader": "长虹玻璃光学折射着色器（fluted-glass-shader）",
+  "ascii-dither-shader": "像素半调点阵光场着色器（ascii-dither-shader）",
+  "mouse-trail-fluid-shader": "鼠标流体光带拖尾着色器（mouse-trail-fluid-shader）",
+  "mesh-aurora-gradient": "四色有机流体网格渐变（mesh-aurora-gradient）",
+  "kinetic-ticker-ribbon": "速度响应双轨动效徽章带（kinetic-ticker-ribbon）",
   "kinetic-split-headline": "动能中文分词大标题（kinetic-split-headline）",
   "scramble-decode-text": "解码矩阵动效文字（scramble-decode-text）",
   "scroll-highlight-story": "滚动逐句点亮叙事（scroll-highlight-story）",

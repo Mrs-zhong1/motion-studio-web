@@ -25,11 +25,18 @@ import {
   type NodeTransform,
   type NormalizedTemplateConfig,
   type PendingLabPluginPayload,
+  type SaveProjectOptions,
   type SelectedSlotInfo,
   type WhiteboardMode,
   type WhiteboardSnapshot,
   type WhiteboardToast,
 } from "./types";
+import {
+  createProjectId,
+  getSavedProject,
+  saveProjectRecord,
+  type SavedProjectRecord,
+} from "./projects-store";
 import {
   createFreeformNode,
   normalizeFreeformNode,
@@ -104,6 +111,15 @@ export interface WhiteboardContextValue {
   canUndo: boolean;
   canRedo: boolean;
   resetToDefault: () => void;
+  isDirty: boolean;
+  lastSavedAt: number | null;
+  activeProjectId: string | null;
+  projectTitle: string;
+  setProjectTitle: (title: string) => void;
+  saveCurrentProject: (
+    options?: SaveProjectOptions
+  ) => Promise<SavedProjectRecord | null>;
+  loadSavedProject: (id: string) => Promise<boolean>;
   toast: WhiteboardToast | null;
   showToast: (message: string, pluginId?: string) => void;
   dismissToast: () => void;
@@ -344,6 +360,36 @@ function applyPendingPluginToConfig(
   };
 }
 
+function computeSnapshotEditCount(
+  snapshot: WhiteboardSnapshot,
+  defaultConfig: NormalizedTemplateConfig
+): number {
+  let count =
+    Object.keys(snapshot.nodeTransforms).length +
+    Object.keys(snapshot.universalOverrides).length +
+    snapshot.freeNodes.length +
+    (snapshot.customMedia ? 1 : 0);
+
+  if (snapshot.config.brandName !== defaultConfig.brandName) count += 1;
+  if (snapshot.config.heroTitle !== defaultConfig.heroTitle) count += 1;
+  if (snapshot.config.heroSubtitle !== defaultConfig.heroSubtitle) count += 1;
+  if (snapshot.config.accentColor !== defaultConfig.accentColor) count += 1;
+  if (snapshot.config.ctaText !== defaultConfig.ctaText) count += 1;
+  if (snapshot.config.motionSpeed !== defaultConfig.motionSpeed) count += 1;
+  if (snapshot.config.enableWebGL !== defaultConfig.enableWebGL) count += 1;
+
+  const plugins = snapshot.config.plugins;
+  const defPlugins = defaultConfig.plugins;
+  if (plugins.stagePlugin !== defPlugins.stagePlugin) count += 1;
+  if (plugins.headlinePlugin !== defPlugins.headlinePlugin) count += 1;
+  if (plugins.buttonPlugin !== defPlugins.buttonPlugin) count += 1;
+  if (plugins.galleryPlugin !== defPlugins.galleryPlugin) count += 1;
+  if (plugins.enablePreloader !== defPlugins.enablePreloader) count += 1;
+  if (plugins.soundEnabled !== defPlugins.soundEnabled) count += 1;
+
+  return count;
+}
+
 export function WhiteboardProvider({
   templateId,
   defaultConfig,
@@ -364,6 +410,12 @@ export function WhiteboardProvider({
   const [scannedLayers, setScannedLayers] = useState<ScannedLayerItem[]>([]);
   const [replayCounter, setReplayCounter] = useState<number>(0);
   const [toast, setToast] = useState<WhiteboardToast | null>(null);
+  const [isDirty, setIsDirty] = useState<boolean>(false);
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [projectTitle, setProjectTitleState] = useState<string>(
+    () => normalizedDefault.brandName || "未命名作品"
+  );
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
     present: createDefaultSnapshot(normalizedDefault),
@@ -371,7 +423,12 @@ export function WhiteboardProvider({
   }));
 
   const hydratedTemplateRef = useRef<TemplateId | null>(null);
+  const cleanSnapshotRef = useRef<WhiteboardSnapshot | null>(null);
+  const historyPresentRef = useRef<WhiteboardSnapshot>(history.present);
+  const activeProjectCreatedAtRef = useRef<number | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  historyPresentRef.current = history.present;
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) {
@@ -400,8 +457,9 @@ export function WhiteboardProvider({
     };
   }, []);
 
-  // Hydrate per-template localStorage draft and consume any pending Motion Lab plugin handoff.
+  // Hydrate per-template localStorage draft, ?project=<id> saved project, and any pending Motion Lab plugin handoff.
   useEffect(() => {
+    let cancelled = false;
     const draft = readDraftSnapshot(templateId, normalizedDefault);
     let initialSnapshot = draft ?? createDefaultSnapshot(normalizedDefault);
 
@@ -419,7 +477,10 @@ export function WhiteboardProvider({
       );
       tactileSound.playChime();
     } else {
-      setModeState(initialMode);
+      const hasEditParam =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("edit") === "1";
+      setModeState(hasEditParam ? "edit" : initialMode);
     }
 
     setSelectedSlot(null);
@@ -427,19 +488,95 @@ export function WhiteboardProvider({
     setSelectedElementKind(null);
     setSelectedElementLabel("");
     setScannedLayers([]);
+    setActiveProjectId(null);
+    setLastSavedAt(null);
+    activeProjectCreatedAtRef.current = null;
+    setProjectTitleState(
+      initialSnapshot.config.brandName ||
+        normalizedDefault.brandName ||
+        "未命名作品"
+    );
+    cleanSnapshotRef.current = pending ? null : initialSnapshot;
+    setIsDirty(Boolean(pending));
     setHistory({
       past: [],
       present: initialSnapshot,
       future: [],
     });
     hydratedTemplateRef.current = templateId;
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const projectId = params.get("project");
+      if (projectId) {
+        void getSavedProject(projectId).then((record) => {
+          if (cancelled || !record) return;
+          const loadedSnapshot: WhiteboardSnapshot = {
+            config: normalizeTemplateConfig(
+              record.snapshot.config,
+              normalizedDefault
+            ),
+            nodeTransforms: normalizeNodeTransforms(
+              record.snapshot.nodeTransforms
+            ),
+            customMedia: normalizeCustomMedia(record.snapshot.customMedia),
+            universalOverrides: normalizeUniversalOverrides(
+              record.snapshot.universalOverrides
+            ),
+            freeNodes: normalizeFreeformNodes(record.snapshot.freeNodes),
+          };
+          cleanSnapshotRef.current = loadedSnapshot;
+          activeProjectCreatedAtRef.current = record.createdAt;
+          setActiveProjectId(record.id);
+          setProjectTitleState(record.title);
+          setLastSavedAt(record.updatedAt);
+          setIsDirty(false);
+          setSelectedSlot(null);
+          setSelectedElementId(null);
+          setSelectedElementKind(null);
+          setSelectedElementLabel("");
+          setHistory({
+            past: [],
+            present: loadedSnapshot,
+            future: [],
+          });
+          showToast(`已加载作品「${record.title}」`);
+        });
+      }
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [templateId, normalizedDefault, initialMode, showToast]);
 
-  // Persist draft edits per templateId after initial hydration.
+  // Persist draft edits per templateId and track dirty state after initial hydration.
   useEffect(() => {
     if (hydratedTemplateRef.current !== templateId) return;
     writeDraftSnapshot(templateId, history.present);
+    if (
+      cleanSnapshotRef.current !== null &&
+      history.present !== cleanSnapshotRef.current
+    ) {
+      setIsDirty(true);
+    }
   }, [templateId, history.present]);
+
+  // Warn user before leaving page with unsaved edits in edit mode.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (mode !== "edit" || !isDirty) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [mode, isDirty]);
 
   // Keep tactile sound engine synced with current config.
   useEffect(() => {
@@ -823,6 +960,124 @@ export function WhiteboardProvider({
     tactileSound.playChime();
   }, [templateId, normalizedDefault, commitSnapshot, showToast]);
 
+  const setProjectTitle = useCallback((title: string) => {
+    setProjectTitleState(title);
+    setIsDirty(true);
+  }, []);
+
+  const saveCurrentProject = useCallback(
+    async (
+      options?: SaveProjectOptions
+    ): Promise<SavedProjectRecord | null> => {
+      try {
+        const snapshotToSave = historyPresentRef.current;
+        const now = Date.now();
+        const isCreatingNew = Boolean(options?.asNew) || !activeProjectId;
+        const id = isCreatingNew ? createProjectId() : activeProjectId;
+
+        let createdAt = now;
+        if (!isCreatingNew) {
+          if (activeProjectCreatedAtRef.current !== null) {
+            createdAt = activeProjectCreatedAtRef.current;
+          } else {
+            const existing = await getSavedProject(id);
+            if (existing) {
+              createdAt = existing.createdAt;
+            }
+          }
+        }
+
+        const resolvedTitle =
+          options?.customTitle?.trim() ||
+          projectTitle.trim() ||
+          snapshotToSave.config.brandName ||
+          "未命名作品";
+
+        const record: SavedProjectRecord = {
+          id,
+          title: resolvedTitle,
+          templateId,
+          createdAt,
+          updatedAt: now,
+          editCount: computeSnapshotEditCount(snapshotToSave, normalizedDefault),
+          snapshot: {
+            config: snapshotToSave.config,
+            nodeTransforms: snapshotToSave.nodeTransforms,
+            customMedia: snapshotToSave.customMedia,
+            universalOverrides: snapshotToSave.universalOverrides,
+            freeNodes: snapshotToSave.freeNodes,
+          },
+        };
+
+        if (options?.previewImage) {
+          record.previewImage = options.previewImage;
+        }
+
+        const saved = await saveProjectRecord(record);
+        activeProjectCreatedAtRef.current = saved.createdAt;
+        cleanSnapshotRef.current = snapshotToSave;
+        setActiveProjectId(saved.id);
+        setProjectTitleState(saved.title);
+        setLastSavedAt(saved.updatedAt);
+        setIsDirty(historyPresentRef.current !== snapshotToSave);
+        showToast(`已保存作品「${saved.title}」`);
+        tactileSound.playChime();
+        return saved;
+      } catch {
+        showToast("保存作品失败，请检查浏览器存储权限");
+        return null;
+      }
+    },
+    [activeProjectId, projectTitle, templateId, normalizedDefault, showToast]
+  );
+
+  const loadSavedProject = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!id) return false;
+      try {
+        const record = await getSavedProject(id);
+        if (!record) return false;
+
+        const loadedSnapshot: WhiteboardSnapshot = {
+          config: normalizeTemplateConfig(
+            record.snapshot.config,
+            normalizedDefault
+          ),
+          nodeTransforms: normalizeNodeTransforms(
+            record.snapshot.nodeTransforms
+          ),
+          customMedia: normalizeCustomMedia(record.snapshot.customMedia),
+          universalOverrides: normalizeUniversalOverrides(
+            record.snapshot.universalOverrides
+          ),
+          freeNodes: normalizeFreeformNodes(record.snapshot.freeNodes),
+        };
+
+        cleanSnapshotRef.current = loadedSnapshot;
+        activeProjectCreatedAtRef.current = record.createdAt;
+        setActiveProjectId(record.id);
+        setProjectTitleState(record.title);
+        setLastSavedAt(record.updatedAt);
+        setIsDirty(false);
+        setSelectedSlot(null);
+        setSelectedElementId(null);
+        setSelectedElementKind(null);
+        setSelectedElementLabel("");
+        setHistory({
+          past: [],
+          present: loadedSnapshot,
+          future: [],
+        });
+        showToast(`已加载作品「${record.title}」`);
+        tactileSound.playChime();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [normalizedDefault, showToast]
+  );
+
   const value = useMemo<WhiteboardContextValue>(
     () => ({
       templateId,
@@ -863,6 +1118,13 @@ export function WhiteboardProvider({
       canUndo: history.past.length > 0,
       canRedo: history.future.length > 0,
       resetToDefault,
+      isDirty,
+      lastSavedAt,
+      activeProjectId,
+      projectTitle,
+      setProjectTitle,
+      saveCurrentProject,
+      loadSavedProject,
       toast,
       showToast,
       dismissToast,
@@ -905,6 +1167,13 @@ export function WhiteboardProvider({
       undo,
       redo,
       resetToDefault,
+      isDirty,
+      lastSavedAt,
+      activeProjectId,
+      projectTitle,
+      setProjectTitle,
+      saveCurrentProject,
+      loadSavedProject,
       toast,
       showToast,
       dismissToast,

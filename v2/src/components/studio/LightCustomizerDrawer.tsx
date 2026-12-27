@@ -130,6 +130,41 @@ const ACCENT_PRESETS: Record<TemplateId, { label: string; hex: string }[]> = {
     { label: "旗舰琥珀", hex: "#F59E0B" },
     { label: "极简纯白", hex: "#F8FAFC" },
   ],
+  "particle-morph": [
+    { label: "星尘冰蓝", hex: "#38BDF8" },
+    { label: "星云紫晶", hex: "#A78BFA" },
+    { label: "极光翡翠", hex: "#34D399" },
+    { label: "超新星琥珀", hex: "#F59E0B" },
+    { label: "脉冲玫红", hex: "#F472B6" },
+  ],
+  "morph-studio-3d": [
+    { label: "鎏金琥珀", hex: "#F59E0B" },
+    { label: "液态液银", hex: "#E2E8F0" },
+    { label: "虹彩青蓝", hex: "#38BDF8" },
+    { label: "全息紫晶", hex: "#A78BFA" },
+    { label: "熔岩绯红", hex: "#F43F5E" },
+  ],
+  "creator-persona": [
+    { label: "霓虹紫晶", hex: "#A78BFA" },
+    { label: "极光青蓝", hex: "#38BDF8" },
+    { label: "薄荷翡翠", hex: "#34D399" },
+    { label: "香槟暖金", hex: "#E2C7B5" },
+    { label: "珊瑚脉冲", hex: "#FB7185" },
+  ],
+  "prism-optics": [
+    { label: "棱镜冰蓝", hex: "#38BDF8" },
+    { label: "色散紫罗兰", hex: "#818CF8" },
+    { label: "长虹暖金", hex: "#F59E0B" },
+    { label: "翠光折射", hex: "#2DD4BF" },
+    { label: "洋红光晕", hex: "#F472B6" },
+  ],
+  "depth-tunnel": [
+    { label: "暖砂香槟", hex: "#E2C7B5" },
+    { label: "穹顶冰蓝", hex: "#38BDF8" },
+    { label: "鎏金余晖", hex: "#C9A86A" },
+    { label: "冷雾钛银", hex: "#CBD5E1" },
+    { label: "苔原翡翠", hex: "#34D399" },
+  ],
 };
 
 export function LightCustomizerDrawer({

@@ -363,6 +363,105 @@ function buildInlineWebGLScript(
         col += uAccent * (pulse * 0.28 + atmo * 0.14);
         gl_FragColor = vec4(col, 1.0);
       }`,
+    "particle-morph": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.32;
+        vec2 m = (uMouse - 0.5) * 0.45;
+        float r = length(p - m * 0.5);
+        float nebula = exp(-1.6 * r) * (0.65 + 0.35 * sin(r * 7.0 - t * 2.1));
+        vec3 abyss = vec3(0.020, 0.027, 0.051);
+        vec3 violet = vec3(0.11, 0.09, 0.22);
+        vec3 col = mix(abyss, violet, clamp(nebula * 0.72, 0.0, 1.0));
+        col += uAccent * (exp(-2.4 * r) * 0.24 + nebula * 0.14);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "morph-studio-3d": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.26;
+        vec2 m = (uMouse - 0.5) * 0.38;
+        float sweep = exp(-3.2 * abs(p.x * 0.65 - p.y * 0.45 - sin(t) * 0.28 - m.x * 0.4));
+        float halo = exp(-1.7 * length(p - m * 0.5));
+        vec3 studio = vec3(0.039, 0.043, 0.055);
+        vec3 metal = vec3(0.12, 0.13, 0.16);
+        vec3 col = mix(studio, metal, clamp(halo * 0.65, 0.0, 1.0));
+        col += uAccent * (sweep * 0.24 + halo * 0.14);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "creator-persona": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.3;
+        vec2 m = (uMouse - 0.5) * 0.55;
+        float ribbon = exp(-4.2 * abs(p.y - 0.22 * sin(p.x * 1.9 + t) - m.y * 0.45));
+        float glow = exp(-1.9 * length(p - m * 0.7));
+        vec3 base = vec3(0.027, 0.031, 0.047);
+        vec3 indigo = vec3(0.09, 0.08, 0.17);
+        vec3 col = mix(base, indigo, clamp(glow * 0.78, 0.0, 1.0));
+        col += uAccent * (ribbon * 0.22 + glow * 0.18);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "prism-optics": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        float flute = sin(uv.x * 95.0) * 0.018;
+        vec2 p = (uv + vec2(flute, 0.0)) * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.35;
+        vec2 m = (uMouse - 0.5) * 0.45;
+        float beamR = exp(-3.4 * abs(p.x - 0.12 - m.x * 0.5 - 0.2 * sin(t + p.y)));
+        float beamG = exp(-3.4 * abs(p.x - m.x * 0.5 - 0.2 * sin(t + p.y)));
+        float beamB = exp(-3.4 * abs(p.x + 0.12 - m.x * 0.5 - 0.2 * sin(t + p.y)));
+        vec3 col = vec3(0.027, 0.035, 0.055);
+        col += vec3(beamR * 0.22, beamG * 0.28, beamB * 0.38) * (0.65 + uAccent * 0.85);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "depth-tunnel": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse - 0.5) * 0.25;
+        float d = length(p - m);
+        float rings = exp(-2.2 * abs(fract(d * 2.4 - uTime * 0.22) - 0.5)) * exp(-0.9 * d);
+        vec3 abyss = vec3(0.024, 0.027, 0.039);
+        vec3 warm = vec3(0.12, 0.10, 0.09);
+        vec3 col = mix(abyss, warm, clamp(exp(-1.7 * d) * 0.55, 0.0, 1.0));
+        col += uAccent * rings * 0.22;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
   };
   const fragShader = shaderMap[mode];
 
@@ -8486,6 +8585,1892 @@ ${
 </html>`;
 }
 
+function buildParticleMorphStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "星尘实验室 · AETHER");
+  const title = escapeHtml(config.heroTitle || "万千粒子，随念成型");
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "以实时三维粒子场域重构数字叙事边界，鼠标轻触即可牵引星尘形态演化。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约粒子共创");
+  const accent = sanitizeColor(config.accentColor, "#38BDF8");
+  const speed = clampSpeed(config.motionSpeed);
+  const showStage = isEnabled(config.enabledSections, "stage");
+  const showFormations = isEnabled(config.enabledSections, "formations");
+  const showShowcase = isEnabled(config.enabledSections, "showcase");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 星尘形变粒子宇宙</title>
+  <style>
+    :root {
+      --bg: #05070D;
+      --fg: #F8FAFC;
+      --muted: rgba(248, 250, 252, 0.62);
+      --line: rgba(248, 250, 252, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--fg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    #pm-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    .pm-layer { position: relative; z-index: 2; }
+    .pm-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px clamp(20px, 4vw, 52px);
+      background: rgba(5, 7, 13, 0.65); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .pm-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; }
+    .pm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .pm-links { display: flex; gap: 24px; font-size: 13px; color: var(--muted); }
+    .pm-links a:hover { color: var(--fg); }
+    @media (max-width: 767px) { .pm-links { display: none; } }
+    .container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+    .pm-hero {
+      min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 108px 0 42px;
+    }
+    .pm-kicker { font-size: 12px; letter-spacing: 0.2em; color: var(--accent); text-transform: uppercase; margin-bottom: 16px; }
+    .pm-title { margin: 0; font-size: clamp(38px, 6.5vw, 88px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 700; max-width: 14ch; }
+    .pm-sub { margin: 22px 0 0; max-width: 540px; font-size: clamp(15px, 1.4vw, 18px); line-height: 1.75; color: var(--muted); }
+    .pm-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px;
+      background: rgba(8, 12, 22, 0.72); backdrop-filter: blur(16px);
+    }
+    .pm-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pm-pill {
+      border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted);
+      padding: 9px 15px; border-radius: 999px; font-size: 13px; cursor: pointer;
+      transition: all 0.22s ease; font-family: inherit;
+    }
+    .pm-pill:hover { color: var(--fg); border-color: rgba(255,255,255,0.28); }
+    .pm-pill.is-active {
+      background: var(--accent); color: #05070D; border-color: var(--accent); font-weight: 600;
+    }
+    .pm-hud { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+    .pm-section { padding: clamp(72px, 10vw, 120px) 0; border-top: 1px solid var(--line); }
+    .pm-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-top: 32px; }
+    .pm-card {
+      padding: 24px; border-radius: 14px; border: 1px solid var(--line);
+      background: rgba(10, 14, 26, 0.68); backdrop-filter: blur(12px);
+      cursor: pointer; transition: border-color 0.25s, transform 0.25s;
+    }
+    .pm-card:hover, .pm-card.is-active { border-color: var(--accent); transform: translateY(-3px); }
+    .pm-card-idx { font-size: 12px; color: var(--accent); font-family: ui-monospace, monospace; letter-spacing: 0.14em; }
+    .pm-card h3 { margin: 12px 0 8px; font-size: 20px; }
+    .pm-card p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+    .pm-showcase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin-top: 32px; }
+    .pm-work {
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+      background: rgba(10, 14, 24, 0.78); cursor: pointer; transition: transform 0.28s, border-color 0.28s;
+    }
+    .pm-work:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.28); }
+    .pm-work-vis { aspect-ratio: 16 / 10; position: relative; overflow: hidden; }
+    .pm-work-body { padding: 18px 20px; }
+    .pm-work-body h3 { margin: 6px 0 4px; font-size: 18px; }
+    .pm-work-body p { margin: 0; font-size: 13px; color: var(--muted); }
+    .pm-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 28px; border-radius: 999px; border: none;
+      background: var(--accent); color: #05070D; font-weight: 700; font-size: 14px;
+      cursor: pointer; transition: transform 0.18s ease, opacity 0.2s; font-family: inherit;
+    }
+    .pm-btn:hover { opacity: 0.92; }
+    .pm-footer {
+      margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--muted);
+    }
+    .pm-modal {
+      position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(3, 5, 10, 0.84); backdrop-filter: blur(12px);
+    }
+    .pm-modal.is-open { display: flex; }
+    .pm-modal-box {
+      width: min(640px, 100%); border-radius: 16px; border: 1px solid var(--line);
+      background: #0B101D; padding: 26px;
+    }
+    .pm-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .pm-close {
+      background: transparent; color: var(--muted); border: 1px solid var(--line);
+      border-radius: 999px; padding: 6px 14px; font-size: 12px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="pm-canvas" aria-hidden="true"></canvas>
+  <header class="pm-nav">
+    <div class="pm-brand"><span class="pm-dot"></span><span>${brand}</span></div>
+    <nav class="pm-links">
+      ${showStage ? '<a href="#stage">粒子宇宙</a>' : ""}
+      ${showFormations ? '<a href="#formations">几何形态</a>' : ""}
+      ${showShowcase ? '<a href="#showcase">实验档案</a>' : ""}
+      ${showCta ? '<a href="#cta">联络共创</a>' : ""}
+    </nav>
+  </header>
+
+  <main class="pm-layer">
+    ${
+      showStage
+        ? `<section class="pm-hero container" id="stage">
+      <div>
+        <div class="pm-kicker">AETHER PARTICLE FIELD · REALTIME 3D MORPH</div>
+        <h1 class="pm-title">${title}</h1>
+        <p class="pm-sub">${subtitle}</p>
+        <div style="margin-top:28px;">
+          <a href="#${showCta ? "cta" : "stage"}" class="pm-btn js-mag">${cta} ↗</a>
+        </div>
+      </div>
+      <div class="pm-controls">
+        <div class="pm-pills" id="pm-pills">
+          <button type="button" class="pm-pill is-active" data-form="0">01 星云星环</button>
+          <button type="button" class="pm-pill" data-form="1">02 莫比乌斯环</button>
+          <button type="button" class="pm-pill" data-form="2">03 量子球体</button>
+          <button type="button" class="pm-pill" data-form="3">04 流体声波</button>
+        </div>
+        <div class="pm-hud" id="pm-hud">FORMATION 01 · SPIRAL GALAXY · 640 NODES</div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showFormations
+        ? `<section class="pm-section" id="formations">
+      <div class="container">
+        <div class="pm-kicker">01 / TOPOLOGY FORMATIONS</div>
+        <h2 style="margin:0;font-size:clamp(28px,4vw,44px);">四态三维几何形态</h2>
+        <div class="pm-grid-4" id="pm-form-cards">
+          <article class="pm-card is-active" data-form="0">
+            <div class="pm-card-idx">01 / GALAXY</div>
+            <h3>星云星环</h3>
+            <p>双旋臂对数螺旋分布，微粒绕中心引力井公转并响应指针扰动。</p>
+          </article>
+          <article class="pm-card" data-form="1">
+            <div class="pm-card-idx">02 / MOBIUS</div>
+            <h3>莫比乌斯环</h3>
+            <p>单侧连续曲面拓扑，呈现无始无终的扭转环带与空间纵深。</p>
+          </article>
+          <article class="pm-card" data-form="2">
+            <div class="pm-card-idx">03 / QUANTUM</div>
+            <h3>量子球体</h3>
+            <p>黄金角斐波那契球面均匀采样，辅以外层轨道星环共振。</p>
+          </article>
+          <article class="pm-card" data-form="3">
+            <div class="pm-card-idx">04 / WAVE</div>
+            <h3>流体声波</h3>
+            <p>二维谐波干涉矩阵，粒子随相位实时起伏形成声学浪涌。</p>
+          </article>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showShowcase
+        ? `<section class="pm-section" id="showcase">
+      <div class="container">
+        <div class="pm-kicker">02 / VISUAL ARCHIVE</div>
+        <h2 style="margin:0;font-size:clamp(28px,4vw,44px);">实时图形实验档案</h2>
+        <div class="pm-showcase-grid">
+          <article class="pm-work" data-work="0">
+            <div class="pm-work-vis" style="background:radial-gradient(circle at 30% 30%, ${accent}, #111827 68%, #05070D);"></div>
+            <div class="pm-work-body">
+              <div class="pm-card-idx">EXP 01 · 2026</div>
+              <h3>深空引力透镜场</h3>
+              <p>实时粒子流体模拟与交互式光学散景研究</p>
+            </div>
+          </article>
+          <article class="pm-work" data-work="1">
+            <div class="pm-work-vis" style="background:linear-gradient(135deg, #0F172A 0%, #312E81 55%, ${accent} 100%);"></div>
+            <div class="pm-work-body">
+              <div class="pm-card-idx">EXP 02 · 2026</div>
+              <h3>声场谐振可视化</h3>
+              <p>多频段声波驱动三维点云矩阵动态雕塑</p>
+            </div>
+          </article>
+          <article class="pm-work" data-work="2">
+            <div class="pm-work-vis" style="background:radial-gradient(circle at 70% 40%, #A78BFA, #0F172A 62%, #05070D);"></div>
+            <div class="pm-work-body">
+              <div class="pm-card-idx">EXP 03 · 2025</div>
+              <h3>数字展厅空间导航</h3>
+              <p>面向品牌发布会的沉浸式粒子过渡系统</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showCta
+        ? `<section class="pm-section" id="cta">
+      <div class="container">
+        <div class="pm-kicker">03 / COLLABORATION</div>
+        <h2 style="margin:0 0 24px;font-size:clamp(30px,4.6vw,54px);max-width:16ch;">让品牌叙事在实时粒子场中苏醒</h2>
+        <button type="button" class="pm-btn js-mag" id="pm-cta-btn">${cta} ↗</button>
+        <footer class="pm-footer">
+          <span>© ${new Date().getFullYear()} ${brand}</span>
+          <span>星尘形变 · 离线可运行单文件导出</span>
+        </footer>
+      </div>
+    </section>`
+        : ""
+    }
+  </main>
+
+  <div class="pm-modal" id="pm-modal" aria-hidden="true">
+    <div class="pm-modal-box">
+      <div class="pm-modal-head">
+        <h3 id="pm-modal-title" style="margin:0;font-size:20px;"></h3>
+        <button type="button" class="pm-close" id="pm-modal-close">关闭 (ESC)</button>
+      </div>
+      <p id="pm-modal-desc" style="margin:14px 0 0;line-height:1.8;color:var(--muted);font-size:14px;"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      var ACCENT = ${JSON.stringify(accent)};
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var NAMES = [
+        "FORMATION 01 · SPIRAL GALAXY",
+        "FORMATION 02 · MOBIUS SCULPTURE",
+        "FORMATION 03 · QUANTUM SPHERE",
+        "FORMATION 04 · HARMONIC WAVE"
+      ];
+      var WORKS = [
+        { title: "深空引力透镜场", desc: "基于实时粒子速度场与软散景渲染，模拟星尘在光标引力井附近的涡旋偏折与能量汇聚。" },
+        { title: "声场谐振可视化", desc: "将多组谐波函数映射到三维点云高度场，呈现丝滑流动的数字声学波纹。" },
+        { title: "数字展厅空间导航", desc: "在品牌发布会与线上策展场景中，用形态变换替代传统静态切换，提升沉浸体验。" }
+      ];
+
+      var canvas = document.getElementById("pm-canvas");
+      var ctx = canvas && canvas.getContext("2d");
+      var activeForm = 0;
+      var hud = document.getElementById("pm-hud");
+
+      function setFormation(idx) {
+        activeForm = Math.max(0, Math.min(3, idx));
+        document.querySelectorAll("[data-form]").forEach(function (el) {
+          el.classList.toggle("is-active", parseInt(el.getAttribute("data-form") || "0", 10) === activeForm);
+        });
+        if (hud) hud.textContent = NAMES[activeForm] + " · " + count + " NODES";
+      }
+
+      document.querySelectorAll("[data-form]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          setFormation(parseInt(el.getAttribute("data-form") || "0", 10));
+        });
+      });
+
+      var isMobile = window.innerWidth < 768;
+      var count = isMobile ? 320 : 640;
+      var particles = [];
+      var targets = [[], [], [], []];
+
+      for (var i = 0; i < count; i++) {
+        var u = i / count;
+        // 0: Spiral Galaxy
+        var arm = (i % 3) * ((Math.PI * 2) / 3);
+        var rad = 0.25 + Math.pow(u, 0.72) * 1.65;
+        var ang = arm + rad * 2.8 + (Math.random() - 0.5) * 0.45;
+        targets[0].push([Math.cos(ang) * rad, (Math.random() - 0.5) * 0.28, Math.sin(ang) * rad]);
+
+        // 1: Mobius / Twisted Torus
+        var t = u * Math.PI * 2;
+        var s = ((i % 16) / 16 - 0.5) * 0.55;
+        var rM = 1.25 + s * Math.cos(t * 0.5);
+        targets[1].push([rM * Math.cos(t), s * Math.sin(t * 0.5) * 1.4, rM * Math.sin(t)]);
+
+        // 2: Fibonacci Sphere
+        var yS = 1 - 2 * ((i + 0.5) / count);
+        var rS = Math.sqrt(Math.max(0, 1 - yS * yS));
+        var phi = i * 2.3999632;
+        var radS = i % 9 === 0 ? 1.75 : 1.15;
+        targets[2].push([Math.cos(phi) * rS * radS, yS * radS, Math.sin(phi) * rS * radS]);
+
+        // 3: Wave Grid
+        var side = Math.ceil(Math.sqrt(count));
+        var gx = ((i % side) / side - 0.5) * 3.1;
+        var gz = (Math.floor(i / side) / side - 0.5) * 3.1;
+        var gy = Math.sin(gx * 2.3) * Math.cos(gz * 2.3) * 0.48;
+        targets[3].push([gx, gy, gz]);
+
+        particles.push({
+          x: targets[0][i][0], y: targets[0][i][1], z: targets[0][i][2],
+          vx: 0, vy: 0, vz: 0,
+          tone: i % 3 === 0 ? ACCENT : i % 3 === 1 ? "#A78BFA" : "#F8FAFC",
+          size: 1.1 + (i % 5) * 0.35
+        });
+      }
+
+      var mx = 0, my = 0, pointerActive = false;
+      window.addEventListener("pointermove", function (e) {
+        mx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        my = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+        pointerActive = true;
+      }, { passive: true });
+
+      function resize() {
+        if (!canvas) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      var start = performance.now();
+      function draw(now) {
+        if (!REDUCED) requestAnimationFrame(draw);
+        if (!ctx || document.hidden) return;
+        var w = window.innerWidth, h = window.innerHeight;
+        ctx.fillStyle = "rgba(5, 7, 13, 0.28)";
+        ctx.fillRect(0, 0, w, h);
+
+        var t = ((now - start) / 1000) * 0.45 * SPEED;
+        var rotY = t + mx * 0.45;
+        var rotX = 0.25 + my * 0.25;
+        var cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        var cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        var scaleBase = Math.min(w, h) * 0.34;
+        var tgtList = targets[activeForm];
+
+        for (var i = 0; i < count; i++) {
+          var p = particles[i];
+          var tgt = tgtList[i];
+          var ty = activeForm === 3 ? Math.sin(tgt[0] * 2.1 + t * 2.4) * Math.cos(tgt[2] * 2.1 + t * 1.6) * 0.48 : tgt[1];
+          p.x += (tgt[0] - p.x) * 0.065;
+          p.y += (ty - p.y) * 0.065;
+          p.z += (tgt[2] - p.z) * 0.065;
+
+          var x1 = p.x * cosY - p.z * sinY;
+          var z1 = p.x * sinY + p.z * cosY;
+          var y2 = p.y * cosX - z1 * sinX;
+          var z2 = p.y * sinX + z1 * cosX;
+
+          var persp = 3.6 / (4.4 + z2);
+          var sx = w * 0.5 + x1 * scaleBase * persp;
+          var sy = h * 0.5 + y2 * scaleBase * persp;
+
+          if (pointerActive) {
+            var px = (mx * 0.5 + 0.5) * w;
+            var py = (my * 0.5 + 0.5) * h;
+            var dx = sx - px, dy = sy - py;
+            var dist = Math.hypot(dx, dy);
+            if (dist < 130 && dist > 1) {
+              var force = (1 - dist / 130) * 26;
+              sx += (dx / dist) * force;
+              sy += (dy / dist) * force;
+            }
+          }
+
+          var alpha = Math.max(0.16, Math.min(0.95, (persp - 0.45) * 1.3));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.tone;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.9, p.size * persp), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (ctx) {
+        ctx.fillStyle = "#05070D";
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+        requestAnimationFrame(draw);
+      }
+      setFormation(0);
+
+      // Modal
+      var modal = document.getElementById("pm-modal");
+      var mTitle = document.getElementById("pm-modal-title");
+      var mDesc = document.getElementById("pm-modal-desc");
+      var mClose = document.getElementById("pm-modal-close");
+      function closeModal() {
+        if (modal) { modal.classList.remove("is-open"); modal.setAttribute("aria-hidden", "true"); }
+      }
+      document.querySelectorAll("[data-work]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          var item = WORKS[parseInt(el.getAttribute("data-work") || "0", 10)];
+          if (!item || !modal) return;
+          mTitle.textContent = item.title;
+          mDesc.textContent = item.desc;
+          modal.classList.add("is-open");
+          modal.setAttribute("aria-hidden", "false");
+        });
+      });
+      if (mClose) mClose.addEventListener("click", closeModal);
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+      var ctaBtn = document.getElementById("pm-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到预约意向 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildMorphStudio3DStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "幻形工坊 · FORMA");
+  const title = escapeHtml(config.heroTitle || "一念换肤，实时重塑");
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "在实时三维材质摄影棚中自由切换液态金属、虹彩琉璃与全息线框，感受瞬时光学重塑。"
+  );
+  const cta = escapeHtml(config.ctaText || "定制专属 3D 舞台");
+  const accent = sanitizeColor(config.accentColor, "#F59E0B");
+  const speed = clampSpeed(config.motionSpeed);
+  const showStage = isEnabled(config.enabledSections, "stage");
+  const showWardrobe = isEnabled(config.enabledSections, "wardrobe");
+  const showGallery = isEnabled(config.enabledSections, "gallery");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 3D 实时变装舞台</title>
+  <style>
+    :root {
+      --bg: #0A0B0E;
+      --fg: #F4F4F5;
+      --muted: rgba(244, 244, 245, 0.62);
+      --line: rgba(255, 255, 255, 0.12);
+      --accent: ${accent};
+      --tint: rgba(245, 158, 11, 0.14);
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--fg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.5s ease;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+    .ms-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px clamp(20px, 4vw, 48px);
+      background: rgba(10, 11, 14, 0.72); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .ms-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; letter-spacing: 0.08em; }
+    .ms-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .ms-links { display: flex; gap: 24px; font-size: 13px; color: var(--muted); }
+    @media (max-width: 767px) { .ms-links { display: none; } }
+    .ms-hero {
+      position: relative; min-height: 100svh; padding: 100px 0 38px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: radial-gradient(circle at 55% 44%, var(--tint), transparent 58%);
+      transition: background 0.6s ease;
+    }
+    .ms-scanline {
+      position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0;
+      background: linear-gradient(180deg, transparent 0%, var(--accent) 50%, transparent 100%);
+      transform: translateY(-100%);
+    }
+    .ms-scanline.is-flash {
+      animation: msSweep 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes msSweep {
+      0% { opacity: 0.35; transform: translateY(-100%); }
+      50% { opacity: 0.25; }
+      100% { opacity: 0; transform: translateY(100%); }
+    }
+    .ms-hero-grid {
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 28px; align-items: center; flex: 1;
+    }
+    @media (max-width: 900px) { .ms-hero-grid { grid-template-columns: 1fr; } }
+    .ms-kicker { font-size: 12px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 14px; }
+    .ms-title { margin: 0; font-size: clamp(36px, 5.8vw, 78px); line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; }
+    .ms-sub { margin: 18px 0 0; color: var(--muted); font-size: 16px; line-height: 1.75; max-width: 480px; }
+    .ms-stage-wrap {
+      position: relative; aspect-ratio: 4 / 3; border-radius: 20px; border: 1px solid var(--line);
+      background: rgba(16, 18, 24, 0.72); overflow: hidden; cursor: grab;
+    }
+    .ms-stage-wrap:active { cursor: grabbing; }
+    #ms-3d-canvas { width: 100%; height: 100%; display: block; }
+    .ms-stage-badge {
+      position: absolute; top: 14px; left: 16px; font-size: 11px; letter-spacing: 0.14em;
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(10, 11, 14, 0.72); color: var(--muted);
+    }
+    .ms-dock {
+      margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line);
+      background: rgba(14, 16, 22, 0.82); backdrop-filter: blur(14px);
+    }
+    .ms-looks { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ms-look-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px;
+      border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.03);
+      color: var(--muted); font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .ms-look-btn.is-active { background: var(--fg); color: #0A0B0E; border-color: var(--fg); font-weight: 600; }
+    .ms-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .ms-section { padding: clamp(68px, 9vw, 112px) 0; border-top: 1px solid var(--line); }
+    .ms-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 28px; }
+    .ms-spec {
+      padding: 20px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.025);
+    }
+    .ms-spec-k { font-size: 12px; color: var(--muted); letter-spacing: 0.12em; }
+    .ms-spec-v { margin-top: 10px; font-size: 26px; font-weight: 700; color: var(--accent); font-family: ui-monospace, monospace; }
+    .ms-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 28px; }
+    .ms-look-card { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: rgba(255,255,255,0.02); }
+    .ms-look-vis { aspect-ratio: 4 / 3; }
+    .ms-look-meta { padding: 18px; }
+    .ms-look-meta h3 { margin: 6px 0 4px; font-size: 17px; }
+    .ms-look-meta p { margin: 0; font-size: 13px; color: var(--muted); }
+    .ms-btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 14px 28px; border-radius: 999px;
+      border: none; background: var(--accent); color: #0A0B0E; font-weight: 700; font-size: 14px;
+      cursor: pointer; font-family: inherit;
+    }
+    .ms-footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="ms-scanline" id="ms-scanline" aria-hidden="true"></div>
+  <header class="ms-nav">
+    <div class="ms-brand"><span class="ms-dot"></span><span>${brand}</span></div>
+    <nav class="ms-links">
+      ${showStage ? '<a href="#stage">变装舞台</a>' : ""}
+      ${showWardrobe ? '<a href="#wardrobe">材质参数</a>' : ""}
+      ${showGallery ? '<a href="#gallery">造型画册</a>' : ""}
+      ${showCta ? '<a href="#cta">项目定制</a>' : ""}
+    </nav>
+  </header>
+
+  ${
+    showStage
+      ? `<section class="ms-hero" id="stage">
+    <div class="container" style="display:flex;flex-direction:column;flex:1;justify-content:space-between;">
+      <div class="ms-hero-grid">
+        <div>
+          <div class="ms-kicker">FORMA 3D · REALTIME MATERIAL MORPH</div>
+          <h1 class="ms-title">${title}</h1>
+          <p class="ms-sub">${subtitle}</p>
+          <div style="margin-top:26px;">
+            <a href="#${showCta ? "cta" : "stage"}" class="ms-btn">${cta} ↗</a>
+          </div>
+        </div>
+        <div class="ms-stage-wrap" id="ms-stage-wrap">
+          <canvas id="ms-3d-canvas"></canvas>
+          <div class="ms-stage-badge" id="ms-stage-badge">拖拽 360° 旋转 · 液态铬银</div>
+        </div>
+      </div>
+      <div class="ms-dock">
+        <div class="ms-looks" id="ms-looks">
+          <button type="button" class="ms-look-btn is-active" data-look="0"><span class="ms-swatch" style="background:#CBD5E1"></span>液态铬银</button>
+          <button type="button" class="ms-look-btn" data-look="1"><span class="ms-swatch" style="background:#A78BFA"></span>虹彩琉璃</button>
+          <button type="button" class="ms-look-btn" data-look="2"><span class="ms-swatch" style="background:#52525B"></span>哑光黑曜</button>
+          <button type="button" class="ms-look-btn" data-look="3"><span class="ms-swatch" style="background:#22D3EE"></span>全息霓虹</button>
+          <button type="button" class="ms-look-btn" data-look="4"><span class="ms-swatch" style="background:#F59E0B"></span>暖金丝绒</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);" id="ms-look-note">PBR 金属反射 · 冷白影棚三点布光</div>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showWardrobe
+      ? `<section class="ms-section" id="wardrobe">
+    <div class="container">
+      <div class="ms-kicker">01 / PBR MATERIAL MATRIX</div>
+      <h2 style="margin:0;font-size:clamp(26px,4vw,42px);">当前造型实时材质参数</h2>
+      <div class="ms-specs">
+        <div class="ms-spec"><div class="ms-spec-k">金属度 METALNESS</div><div class="ms-spec-v" id="sp-metal">0.96</div></div>
+        <div class="ms-spec"><div class="ms-spec-k">粗糙度 ROUGHNESS</div><div class="ms-spec-v" id="sp-rough">0.08</div></div>
+        <div class="ms-spec"><div class="ms-spec-k">折射系数 IOR</div><div class="ms-spec-v" id="sp-ior">1.52</div></div>
+        <div class="ms-spec"><div class="ms-spec-k">主光色温 KELVIN</div><div class="ms-spec-v" id="sp-temp">6400K</div></div>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showGallery
+      ? `<section class="ms-section" id="gallery">
+    <div class="container">
+      <div class="ms-kicker">02 / DIGITAL LOOKBOOK</div>
+      <h2 style="margin:0;font-size:clamp(26px,4vw,42px);">数字材质造型档案</h2>
+      <div class="ms-gallery">
+        <article class="ms-look-card">
+          <div class="ms-look-vis" style="background:linear-gradient(135deg,#1E293B,#94A3B8 55%,#0F172A);"></div>
+          <div class="ms-look-meta"><div class="ms-kicker" style="margin:0;">LOOK 01</div><h3>液态铬银雕塑</h3><p>高镜面反射与冷冽建筑切面光影</p></div>
+        </article>
+        <article class="ms-look-card">
+          <div class="ms-look-vis" style="background:linear-gradient(135deg,#1E1B4B,#A78BFA 50%,#06B6D4);"></div>
+          <div class="ms-look-meta"><div class="ms-kicker" style="margin:0;">LOOK 02</div><h3>虹彩琉璃折射</h3><p>双色边缘菲涅耳辉光与通透棱面</p></div>
+        </article>
+        <article class="ms-look-card">
+          <div class="ms-look-vis" style="background:linear-gradient(135deg,#1C1917,#F59E0B 55%,#451A03);"></div>
+          <div class="ms-look-meta"><div class="ms-kicker" style="margin:0;">LOOK 03</div><h3>暖金丝绒环带</h3><p>拉丝香槟金与柔焦琥珀影棚主光</p></div>
+        </article>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section class="ms-section" id="cta">
+    <div class="container">
+      <div class="ms-kicker">03 / BESPOKE 3D STAGE</div>
+      <h2 style="margin:0 0 22px;font-size:clamp(28px,4.5vw,52px);max-width:16ch;">为品牌打造可交互的 3D 实时换肤展厅</h2>
+      <button type="button" class="ms-btn" id="ms-cta-btn">${cta} ↗</button>
+      <footer class="ms-footer">
+        <span>© ${new Date().getFullYear()} ${brand}</span>
+        <span>幻形工坊 · 离线可运行单文件导出</span>
+      </footer>
+    </div>
+  </section>`
+      : ""
+  }
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var LOOKS = [
+        { name: "液态铬银", primary: "#E2E8F0", rim: "#38BDF8", tint: "rgba(148,163,184,0.18)", wire: false, metal: "0.96", rough: "0.08", ior: "1.52", temp: "6400K", note: "PBR 金属反射 · 冷白影棚三点布光" },
+        { name: "虹彩琉璃", primary: "#C084FC", rim: "#22D3EE", tint: "rgba(167,139,250,0.22)", wire: false, metal: "0.35", rough: "0.05", ior: "2.18", temp: "5800K", note: "高折射透明棱面 · 紫青双色轮廓光" },
+        { name: "哑光黑曜", primary: "#3F3F46", rim: "#F59E0B", tint: "rgba(245,158,11,0.14)", wire: false, metal: "0.22", rough: "0.68", ior: "1.45", temp: "3800K", note: "吸光建筑哑面 · 暖金侧逆光勾边" },
+        { name: "全息霓虹", primary: "#22D3EE", rim: "#F472B6", tint: "rgba(34,211,238,0.20)", wire: true, metal: "0.80", rough: "0.15", ior: "1.80", temp: "7200K", note: "发光全息线框 · 双核能量脉冲" },
+        { name: "暖金丝绒", primary: "#FBBF24", rim: "#FDE68A", tint: "rgba(245,158,11,0.22)", wire: false, metal: "0.88", rough: "0.26", ior: "1.62", temp: "3200K", note: "香槟拉丝金属 · 暖象牙柔光箱" }
+      ];
+      var activeLook = 0;
+      var burst = 0;
+
+      function applyLook(idx) {
+        activeLook = idx;
+        burst = 1;
+        var l = LOOKS[idx];
+        document.documentElement.style.setProperty("--tint", l.tint);
+        document.querySelectorAll("[data-look]").forEach(function (b) {
+          b.classList.toggle("is-active", parseInt(b.getAttribute("data-look") || "0", 10) === idx);
+        });
+        var badge = document.getElementById("ms-stage-badge");
+        if (badge) badge.textContent = "拖拽 360° 旋转 · " + l.name;
+        var note = document.getElementById("ms-look-note");
+        if (note) note.textContent = l.note;
+        var m = document.getElementById("sp-metal"); if (m) m.textContent = l.metal;
+        var r = document.getElementById("sp-rough"); if (r) r.textContent = l.rough;
+        var ior = document.getElementById("sp-ior"); if (ior) ior.textContent = l.ior;
+        var t = document.getElementById("sp-temp"); if (t) t.textContent = l.temp;
+        var scan = document.getElementById("ms-scanline");
+        if (scan && !REDUCED) {
+          scan.classList.remove("is-flash");
+          void scan.offsetWidth;
+          scan.classList.add("is-flash");
+        }
+      }
+
+      document.querySelectorAll("[data-look]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyLook(parseInt(btn.getAttribute("data-look") || "0", 10));
+        });
+      });
+
+      // Interactive 3D wireframe/faceted sculpture on Canvas 2D
+      var canvas = document.getElementById("ms-3d-canvas");
+      var wrap = document.getElementById("ms-stage-wrap");
+      var ctx = canvas && canvas.getContext("2d");
+      var yaw = 0.4, pitch = 0.25, dragging = false, lx = 0, ly = 0;
+
+      if (wrap) {
+        wrap.addEventListener("pointerdown", function (e) { dragging = true; lx = e.clientX; ly = e.clientY; });
+        window.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          yaw += (e.clientX - lx) * 0.009;
+          pitch = Math.max(-1.1, Math.min(1.1, pitch + (e.clientY - ly) * 0.008));
+          lx = e.clientX; ly = e.clientY;
+        }, { passive: true });
+        window.addEventListener("pointerup", function () { dragging = false; });
+      }
+
+      // Octahedron + orbital rings geometry
+      var phi = (1 + Math.sqrt(5)) / 2;
+      var verts = [
+        [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+        [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+        [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1]
+      ].map(function (v) {
+        var len = Math.hypot(v[0], v[1], v[2]);
+        return [v[0] / len, v[1] / len, v[2] / len];
+      });
+      var edges = [
+        [0,11],[0,5],[0,1],[0,7],[0,10],[1,5],[5,11],[11,10],[10,7],[7,1],
+        [3,9],[3,4],[3,2],[3,6],[3,8],[4,9],[2,4],[6,2],[8,6],[9,8],
+        [4,5],[2,11],[6,10],[8,7],[9,1],[5,9],[11,4],[10,2],[7,6],[1,8]
+      ];
+
+      function resize() {
+        if (!canvas || !wrap) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.max(1, Math.floor(wrap.clientWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(wrap.clientHeight * dpr));
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      function project(v, w, h, sc) {
+        var cy = Math.cos(yaw), sy = Math.sin(yaw);
+        var cx = Math.cos(pitch), sx = Math.sin(pitch);
+        var x1 = v[0] * cy - v[2] * sy;
+        var z1 = v[0] * sy + v[2] * cy;
+        var y2 = v[1] * cx - z1 * sx;
+        var z2 = v[1] * sx + z1 * cx;
+        var p = 3.2 / (3.9 + z2);
+        return [w * 0.5 + x1 * sc * p, h * 0.5 + y2 * sc * p, z2];
+      }
+
+      function render() {
+        if (!REDUCED) requestAnimationFrame(render);
+        if (!ctx || !wrap || document.hidden) return;
+        var w = wrap.clientWidth, h = wrap.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+        if (!dragging) yaw += 0.008 * SPEED + burst * 0.09;
+        burst *= 0.88;
+
+        var look = LOOKS[activeLook];
+        var sc = Math.min(w, h) * (0.28 + burst * 0.04);
+
+        // Ambient glow behind sculpture
+        var grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, sc * 1.9);
+        grad.addColorStop(0, look.rim + "44");
+        grad.addColorStop(0.55, look.primary + "18");
+        grad.addColorStop(1, "transparent");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Orbital precision rings
+        ctx.strokeStyle = look.rim;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.5, sc * 1.48, sc * 0.46, yaw * 0.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.5, sc * 1.22, sc * 0.34, -yaw * 0.3 + 0.8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Faceted core
+        var proj = verts.map(function (v) { return project(v, w, h, sc); });
+        if (!look.wire) {
+          ctx.globalAlpha = 0.24;
+          ctx.fillStyle = look.primary;
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.5, sc * 0.92, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = look.wire ? 0.92 : 0.72;
+        ctx.strokeStyle = look.wire ? look.primary : look.rim;
+        ctx.lineWidth = look.wire ? 1.6 : 1.1;
+        for (var i = 0; i < edges.length; i++) {
+          var a = proj[edges[i][0]], b = proj[edges[i][1]];
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]);
+          ctx.lineTo(b[0], b[1]);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = look.primary;
+        for (var j = 0; j < proj.length; j++) {
+          ctx.beginPath();
+          ctx.arc(proj[j][0], proj[j][1], 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (ctx) requestAnimationFrame(render);
+      applyLook(0);
+
+      var ctaBtn = document.getElementById("ms-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已登记定制需求 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildCreatorPersonaStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "林序 · 交互设计师");
+  const title = escapeHtml(config.heroTitle || "用代码与光影，构筑记忆点");
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "独立创意开发者与视觉交互设计师，专注实时图形、设计系统与高质感品牌数字旗舰。"
+  );
+  const cta = escapeHtml(config.ctaText || "发起合作交流");
+  const accent = sanitizeColor(config.accentColor, "#A78BFA");
+  const speed = clampSpeed(config.motionSpeed);
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showWorks = isEnabled(config.enabledSections, "works");
+  const showSkills = isEnabled(config.enabledSections, "skills");
+  const showContact = isEnabled(config.enabledSections, "contact");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 个体引力交互名片</title>
+  <style>
+    :root {
+      --bg: #07080C;
+      --fg: #F4F4F8;
+      --muted: rgba(244, 244, 248, 0.62);
+      --line: rgba(255, 255, 255, 0.11);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
+      overflow-x: clip; scroll-behavior: smooth;
+    }
+    a { color: inherit; text-decoration: none; }
+    #cp-trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .cp-wrap { position: relative; z-index: 2; padding-bottom: 92px; }
+    .container { width: min(1140px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 44px); }
+    .cp-hero { min-height: 94svh; display: flex; align-items: center; padding: 72px 0 48px; }
+    .cp-hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center; width: 100%; }
+    @media (max-width: 860px) { .cp-hero-grid { grid-template-columns: 1fr; } }
+    .cp-status {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+      border: 1px solid var(--line); background: rgba(255,255,255,0.04); font-size: 12px; color: var(--muted);
+    }
+    .cp-pulse { width: 8px; height: 8px; border-radius: 50%; background: #34D399; box-shadow: 0 0 10px #34D399; }
+    .cp-title { margin: 20px 0 0; font-size: clamp(36px, 5.5vw, 74px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+    .cp-sub { margin: 18px 0 0; font-size: 16px; line-height: 1.75; color: var(--muted); max-width: 500px; }
+    .cp-card-stage { perspective: 1000px; }
+    .cp-holo-card {
+      position: relative; padding: 28px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(155deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      backdrop-filter: blur(18px); transform-style: preserve-3d; transition: transform 0.14s ease-out;
+      overflow: hidden;
+    }
+    .cp-glare {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,0.22), transparent 55%);
+    }
+    .cp-avatar {
+      width: 72px; height: 72px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 700; color: #07080C;
+      background: linear-gradient(135deg, var(--accent), #38BDF8);
+    }
+    .cp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .cp-tag { font-size: 12px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .cp-section { padding: clamp(64px, 8vw, 100px) 0; border-top: 1px solid var(--line); }
+    .cp-kicker { font-size: 12px; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 12px; }
+    .cp-bento { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 26px; }
+    .cp-work {
+      padding: 22px; border-radius: 18px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03); cursor: pointer; transition: transform 0.25s, border-color 0.25s;
+    }
+    .cp-work:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .cp-work-thumb { aspect-ratio: 16 / 10; border-radius: 12px; margin-bottom: 16px; }
+    .cp-work h3 { margin: 0 0 6px; font-size: 18px; }
+    .cp-work p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+    .cp-skill-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .cp-skill {
+      padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03); color: var(--fg); font-size: 13px; cursor: pointer;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .cp-skill.is-active { background: var(--accent); color: #07080C; border-color: var(--accent); font-weight: 600; }
+    .cp-contact-box {
+      padding: clamp(26px, 4vw, 44px); border-radius: 22px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px;
+    }
+    .cp-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px;
+      border: none; background: var(--accent); color: #07080C; font-weight: 700; font-size: 14px;
+      cursor: pointer; font-family: inherit;
+    }
+    .cp-btn-ghost {
+      display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px;
+      border: 1px solid var(--line); background: rgba(255,255,255,0.04); color: var(--fg);
+      font-size: 14px; cursor: pointer; font-family: inherit;
+    }
+    .cp-dock {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40;
+      display: flex; gap: 6px; padding: 7px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(12, 14, 22, 0.84);
+      backdrop-filter: blur(18px); box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+    }
+    .cp-dock-btn {
+      padding: 8px 15px; border-radius: 999px; border: none; background: transparent;
+      color: var(--muted); font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.2s; white-space: nowrap;
+    }
+    .cp-dock-btn.is-active { background: var(--accent); color: #07080C; font-weight: 600; }
+    .cp-modal {
+      position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(4, 5, 10, 0.84); backdrop-filter: blur(12px);
+    }
+    .cp-modal.is-open { display: flex; }
+    .cp-modal-box { width: min(560px, 100%); border-radius: 18px; border: 1px solid var(--line); background: #0E1019; padding: 24px; }
+  </style>
+</head>
+<body>
+  <canvas id="cp-trail" aria-hidden="true"></canvas>
+  <div class="cp-wrap">
+    ${
+      showHero
+        ? `<section class="cp-hero container" id="hero">
+      <div class="cp-hero-grid">
+        <div>
+          <span class="cp-status"><span class="cp-pulse"></span>开放合作中 · SHANGHAI</span>
+          <h1 class="cp-title">${title}</h1>
+          <p class="cp-sub">${subtitle}</p>
+          <div style="margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;">
+            <a href="#${showContact ? "contact" : "hero"}" class="cp-btn">${cta} ↗</a>
+            ${showWorks ? '<a href="#works" class="cp-btn-ghost">浏览代表作</a>' : ""}
+          </div>
+        </div>
+        <div class="cp-card-stage">
+          <div class="cp-holo-card" id="cp-holo-card">
+            <div class="cp-glare"></div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="cp-avatar">${brand.slice(0, 1)}</div>
+              <div>
+                <div style="font-size:19px;font-weight:700;">${brand}</div>
+                <div style="font-size:13px;color:var(--muted);margin-top:4px;">Creative Developer &amp; Interaction Designer</div>
+              </div>
+            </div>
+            <p style="margin:18px 0 0;font-size:14px;line-height:1.7;color:var(--muted);">
+              擅长将实时着色器、微交互物理曲线与极简中文排版结合，为品牌与独立产品打造高辨识度线上体验。
+            </p>
+            <div class="cp-tags">
+              <span class="cp-tag">WebGL / GLSL</span>
+              <span class="cp-tag">交互动效系统</span>
+              <span class="cp-tag">全栈原型</span>
+              <span class="cp-tag">2026 档期可约</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showWorks
+        ? `<section class="cp-section container" id="works">
+      <div class="cp-kicker">01 / SIGNATURE WORKS</div>
+      <h2 style="margin:0;font-size:clamp(26px,4vw,40px);">精选代表作</h2>
+      <div class="cp-bento">
+        <article class="cp-work" data-cp-work="0">
+          <div class="cp-work-thumb" style="background:linear-gradient(135deg,#1E1B4B,${accent});"></div>
+          <h3>器物空间数字志</h3>
+          <p>东方器物美学与滚动光影排版结合的交互式线上杂志。</p>
+        </article>
+        <article class="cp-work" data-cp-work="1">
+          <div class="cp-work-thumb" style="background:linear-gradient(135deg,#0F172A,#38BDF8);"></div>
+          <h3>光场交互控制台</h3>
+          <p>实时光学滤镜与零延迟响应的创意设计工具界面。</p>
+        </article>
+        <article class="cp-work" data-cp-work="2">
+          <div class="cp-work-thumb" style="background:linear-gradient(135deg,#1F2937,#F472B6);"></div>
+          <h3>声画演出视觉官网</h3>
+          <p>将舞台光束与声波节拍转译为浏览器内实时交互体验。</p>
+        </article>
+        <article class="cp-work" data-cp-work="3">
+          <div class="cp-work-thumb" style="background:linear-gradient(135deg,#18181B,#34D399);"></div>
+          <h3>白盒数字美术馆</h3>
+          <p>高留白策展框架与物理装裱视觉导览系统。</p>
+        </article>
+      </div>
+    </section>`
+        : ""
+    }
+
+    ${
+      showSkills
+        ? `<section class="cp-section container" id="skills">
+      <div class="cp-kicker">02 / CAPABILITY MAP</div>
+      <h2 style="margin:0;font-size:clamp(26px,4vw,40px);">能力星图与创作领域</h2>
+      <div class="cp-skill-pills" id="cp-skills">
+        <button type="button" class="cp-skill is-active" data-sk="实时着色器与光学场域（WebGL1 / GLSL / 粒子系统）">实时图形着色器</button>
+        <button type="button" class="cp-skill" data-sk="高响应微交互与弹簧动效架构（GSAP / Lenis / 物理曲线）">微交互动效架构</button>
+        <button type="button" class="cp-skill" data-sk="中英双语排版规范与组件级设计令牌系统">设计系统与排版</button>
+        <button type="button" class="cp-skill" data-sk="从概念原型到高帧率生产级前端整站交付">独立整站交付</button>
+      </div>
+      <p id="cp-skill-detail" style="margin:20px 0 0;color:var(--muted);font-size:15px;line-height:1.75;">
+        实时着色器与光学场域（WebGL1 / GLSL / 粒子系统）
+      </p>
+    </section>`
+        : ""
+    }
+
+    ${
+      showContact
+        ? `<section class="cp-section container" id="contact">
+      <div class="cp-kicker">03 / DIRECT CONTACT</div>
+      <div class="cp-contact-box">
+        <div>
+          <h2 style="margin:0 0 8px;font-size:clamp(24px,3.5vw,38px);">有有趣的创意或产品构想？</h2>
+          <p style="margin:0;color:var(--muted);font-size:14px;">hello@studio-lin.design · 通常 24 小时内回复</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button type="button" class="cp-btn" id="cp-copy-btn">一键复制邮箱</button>
+          <a href="#hero" class="cp-btn-ghost">${cta} ↗</a>
+        </div>
+      </div>
+      <div style="margin-top:32px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);">
+        <span>© ${new Date().getFullYear()} ${brand}</span>
+        <span>个体引力 · 离线可运行单文件导出</span>
+      </div>
+    </section>`
+        : ""
+    }
+  </div>
+
+  <nav class="cp-dock" aria-label="章节切换">
+    ${showHero ? '<button type="button" class="cp-dock-btn is-active" data-jump="hero">关于我</button>' : ""}
+    ${showWorks ? '<button type="button" class="cp-dock-btn" data-jump="works">代表作</button>' : ""}
+    ${showSkills ? '<button type="button" class="cp-dock-btn" data-jump="skills">能力星图</button>' : ""}
+    ${showContact ? '<button type="button" class="cp-dock-btn" data-jump="contact">合作联络</button>' : ""}
+  </nav>
+
+  <div class="cp-modal" id="cp-modal" aria-hidden="true">
+    <div class="cp-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h3 id="cp-m-title" style="margin:0;"></h3>
+        <button type="button" class="cp-btn-ghost" style="padding:6px 12px;font-size:12px;" id="cp-m-close">关闭 (ESC)</button>
+      </div>
+      <p id="cp-m-desc" style="margin:14px 0 0;color:var(--muted);line-height:1.8;font-size:14px;"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      var ACCENT = ${JSON.stringify(accent)};
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // 3D Tilt Holographic Card
+      var card = document.getElementById("cp-holo-card");
+      if (card && !REDUCED) {
+        card.addEventListener("pointermove", function (e) {
+          var r = card.getBoundingClientRect();
+          var px = (e.clientX - r.left) / Math.max(1, r.width);
+          var py = (e.clientY - r.top) / Math.max(1, r.height);
+          var rx = (0.5 - py) * 14;
+          var ry = (px - 0.5) * 16;
+          card.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
+          card.style.setProperty("--gx", (px * 100).toFixed(1) + "%");
+          card.style.setProperty("--gy", (py * 100).toFixed(1) + "%");
+        });
+        card.addEventListener("pointerleave", function () {
+          card.style.transform = "rotateX(0deg) rotateY(0deg)";
+        });
+      }
+
+      // Dock navigation
+      document.querySelectorAll("[data-jump]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var id = btn.getAttribute("data-jump");
+          document.querySelectorAll("[data-jump]").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+          var target = id && document.getElementById(id);
+          if (target) target.scrollIntoView({ behavior: "smooth" });
+        });
+      });
+
+      // Skills toggle
+      var skDetail = document.getElementById("cp-skill-detail");
+      document.querySelectorAll("[data-sk]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-sk]").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+          if (skDetail) skDetail.textContent = btn.getAttribute("data-sk") || "";
+        });
+      });
+
+      // Work modal
+      var WORKS = [
+        { title: "器物空间数字志", desc: "围绕当代手工器物打造的线上数字刊物，融合中文分词排版动效与柔和自然光影。" },
+        { title: "光场交互控制台", desc: "面向创意团队的实时光学参数调节台，在浏览器中实现流畅 60fps 折射预览。" },
+        { title: "声画演出视觉官网", desc: "结合音频可视化波形与暗场舞台灯光，为年度巡演提供高记忆点票务与视觉入口。" },
+        { title: "白盒数字美术馆", desc: "以物理画框卡纸与策展动线为核心的当代艺术线上馆藏导览空间。" }
+      ];
+      var modal = document.getElementById("cp-modal");
+      var mTitle = document.getElementById("cp-m-title");
+      var mDesc = document.getElementById("cp-m-desc");
+      function closeModal() { if (modal) { modal.classList.remove("is-open"); modal.setAttribute("aria-hidden", "true"); } }
+      document.querySelectorAll("[data-cp-work]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          var w = WORKS[parseInt(el.getAttribute("data-cp-work") || "0", 10)];
+          if (!w || !modal) return;
+          mTitle.textContent = w.title; mDesc.textContent = w.desc;
+          modal.classList.add("is-open"); modal.setAttribute("aria-hidden", "false");
+        });
+      });
+      var mClose = document.getElementById("cp-m-close");
+      if (mClose) mClose.addEventListener("click", closeModal);
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+      // Copy email
+      var copyBtn = document.getElementById("cp-copy-btn");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText("hello@studio-lin.design").catch(function () {});
+          }
+          copyBtn.textContent = "已复制 hello@studio-lin.design ✓";
+          window.setTimeout(function () { copyBtn.textContent = "一键复制邮箱"; }, 2200);
+        });
+      }
+
+      // Mouse trail fluid luminous ribbon
+      var canvas = document.getElementById("cp-trail");
+      var ctx = canvas && canvas.getContext("2d");
+      var pts = [];
+      for (var i = 0; i < 20; i++) pts.push({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 });
+      var tx = window.innerWidth * 0.5, ty = window.innerHeight * 0.45, lastMove = 0;
+      window.addEventListener("pointermove", function (e) { tx = e.clientX; ty = e.clientY; lastMove = performance.now(); }, { passive: true });
+      function resize() {
+        if (!canvas) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+      function tick(now) {
+        if (!REDUCED) requestAnimationFrame(tick);
+        if (!ctx || document.hidden) return;
+        var w = window.innerWidth, h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+        if (now - lastMove > 1800) {
+          var t = (now / 1000) * 0.55 * SPEED;
+          tx = w * (0.5 + 0.24 * Math.sin(t * 1.1));
+          ty = h * (0.45 + 0.18 * Math.sin(t * 1.7));
+        }
+        pts[0].x += (tx - pts[0].x) * 0.16;
+        pts[0].y += (ty - pts[0].y) * 0.16;
+        for (var i = 1; i < pts.length; i++) {
+          pts[i].x += (pts[i - 1].x - pts[i].x) * 0.28;
+          pts[i].y += (pts[i - 1].y - pts[i].y) * 0.28;
+        }
+        for (var j = 1; j < pts.length; j++) {
+          var ratio = 1 - j / pts.length;
+          ctx.strokeStyle = ACCENT;
+          ctx.globalAlpha = ratio * 0.26;
+          ctx.lineWidth = ratio * 34;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(pts[j - 1].x, pts[j - 1].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (ctx) requestAnimationFrame(tick);
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildPrismOpticsStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "棱镜视界 · PRISM");
+  const title = escapeHtml(config.heroTitle || "穿过长虹玻璃，凝视光的形态");
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "以实时长虹玻璃折射、半调点阵与流体网格着色器，构建克制而锐利的光学交互体验。"
+  );
+  const cta = escapeHtml(config.ctaText || "探索光学方案");
+  const accent = sanitizeColor(config.accentColor, "#38BDF8");
+  const speed = clampSpeed(config.motionSpeed);
+  const showLens = isEnabled(config.enabledSections, "lens");
+  const showGallery = isEnabled(config.enabledSections, "gallery");
+  const showManifesto = isEnabled(config.enabledSections, "manifesto");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 长虹玻璃光学交互站</title>
+  <style>
+    :root {
+      --bg: #07090E;
+      --fg: #F1F5F9;
+      --muted: rgba(241, 245, 249, 0.62);
+      --line: rgba(241, 245, 249, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+    .po-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px clamp(20px, 4vw, 48px);
+      background: rgba(7, 9, 14, 0.68); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .po-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; letter-spacing: 0.1em; }
+    .po-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .po-links { display: flex; gap: 24px; font-size: 13px; color: var(--muted); }
+    @media (max-width: 767px) { .po-links { display: none; } }
+    .po-hero {
+      position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 108px 0 40px; overflow: hidden;
+    }
+    #po-optics-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    .po-hero-inner { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; flex: 1; gap: 36px; }
+    .po-kicker { font-size: 12px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 14px; }
+    .po-title { margin: 0; font-size: clamp(36px, 6.2vw, 84px); line-height: 1.08; font-weight: 700; max-width: 15ch; }
+    .po-sub { margin: 18px 0 0; max-width: 540px; font-size: 16px; line-height: 1.75; color: var(--muted); }
+    .po-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line);
+      background: rgba(7, 9, 14, 0.78); backdrop-filter: blur(16px);
+    }
+    .po-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+    .po-mode-btn {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03); color: var(--muted); font-size: 13px; cursor: pointer; font-family: inherit;
+    }
+    .po-mode-btn.is-active { background: var(--accent); color: #07090E; border-color: var(--accent); font-weight: 600; }
+    .po-slider-wrap { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+    .po-slider { accent-color: var(--accent); cursor: pointer; }
+    .po-ribbon {
+      overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      padding: 16px 0; background: rgba(255,255,255,0.02);
+    }
+    .po-track {
+      display: flex; gap: 36px; white-space: nowrap; font-size: 13px; letter-spacing: 0.18em; color: var(--muted);
+      animation: poScroll 22s linear infinite;
+    }
+    .po-ribbon:hover .po-track { animation-play-state: paused; }
+    @keyframes poScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .po-section { padding: clamp(72px, 9vw, 118px) 0; border-top: 1px solid var(--line); }
+    .po-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin-top: 32px; }
+    .po-lens-card {
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: rgba(255,255,255,0.02);
+      filter: blur(5px); opacity: 0.62; transform: translateY(14px);
+      transition: filter 0.65s ease, opacity 0.65s ease, transform 0.65s ease;
+    }
+    .po-lens-card.is-sharp { filter: blur(0px); opacity: 1; transform: translateY(0); }
+    .po-lens-vis { aspect-ratio: 4 / 3; }
+    .po-lens-body { padding: 18px 20px; }
+    .po-lens-body h3 { margin: 6px 0 4px; font-size: 18px; }
+    .po-lens-body p { margin: 0; font-size: 13px; color: var(--muted); }
+    .po-btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 14px 28px; border-radius: 999px;
+      border: none; background: var(--accent); color: #07090E; font-weight: 700; font-size: 14px;
+      cursor: pointer; font-family: inherit;
+    }
+    .po-footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="po-nav">
+    <div class="po-brand"><span class="po-dot"></span><span>${brand}</span></div>
+    <nav class="po-links">
+      ${showLens ? '<a href="#lens">光学舞台</a>' : ""}
+      ${showGallery ? '<a href="#gallery">焦距画廊</a>' : ""}
+      ${showManifesto ? '<a href="#manifesto">光学宣言</a>' : ""}
+      ${showCta ? '<a href="#cta">预约共创</a>' : ""}
+    </nav>
+  </header>
+
+  ${
+    showLens
+      ? `<section class="po-hero" id="lens">
+    <canvas id="po-optics-canvas" aria-hidden="true"></canvas>
+    <div class="container po-hero-inner">
+      <div>
+        <div class="po-kicker">PRISM OPTICS · FLUTED GLASS &amp; DITHER LAB</div>
+        <h1 class="po-title">${title}</h1>
+        <p class="po-sub">${subtitle}</p>
+      </div>
+      <div class="po-bar">
+        <div class="po-modes">
+          <button type="button" class="po-mode-btn is-active" data-omode="0">长虹玻璃折射</button>
+          <button type="button" class="po-mode-btn" data-omode="1">像素半调点阵</button>
+          <button type="button" class="po-mode-btn" data-omode="2">四色流体网格</button>
+        </div>
+        <label class="po-slider-wrap">
+          <span>折射密度</span>
+          <input type="range" min="10" max="100" value="56" class="po-slider" id="po-density" />
+          <span id="po-density-val">56%</span>
+        </label>
+      </div>
+    </div>
+  </section>
+  <div class="po-ribbon">
+    <div class="po-track">
+      <span>FLUTED GLASS REFRACTION</span><span>·</span><span>BAYER HALFTONE DITHER</span><span>·</span><span>CHROMATIC DISPERSION</span><span>·</span><span>FLUID MESH OPTICS</span><span>·</span>
+      <span>FLUTED GLASS REFRACTION</span><span>·</span><span>BAYER HALFTONE DITHER</span><span>·</span><span>CHROMATIC DISPERSION</span><span>·</span><span>FLUID MESH OPTICS</span>
+    </div>
+  </div>`
+      : ""
+  }
+
+  ${
+    showGallery
+      ? `<section class="po-section" id="gallery">
+    <div class="container">
+      <div class="po-kicker">01 / LENS-FOCUS GALLERY</div>
+      <h2 style="margin:0;font-size:clamp(26px,4vw,42px);">滚动对焦建筑光影画廊</h2>
+      <div class="po-gallery">
+        <article class="po-lens-card">
+          <div class="po-lens-vis" style="background:repeating-linear-gradient(90deg,rgba(255,255,255,0.08) 0 6px,transparent 6px 14px),linear-gradient(135deg,#0F172A,${accent});"></div>
+          <div class="po-lens-body"><div class="po-kicker" style="margin:0;">OPTIC 01</div><h3>柱面长虹折射立面</h3><p>光线穿过垂直棱柱玻璃后的微距色散切片</p></div>
+        </article>
+        <article class="po-lens-card">
+          <div class="po-lens-vis" style="background:radial-gradient(circle at 40% 40%,rgba(241,245,249,0.22) 1px,transparent 2px) 0 0/10px 10px,linear-gradient(135deg,#111827,#1E293B);"></div>
+          <div class="po-lens-body"><div class="po-kicker" style="margin:0;">OPTIC 02</div><h3>有序抖动点阵场</h3><p>模拟胶片银盐与数字像素之间的临界秩序</p></div>
+        </article>
+        <article class="po-lens-card">
+          <div class="po-lens-vis" style="background:radial-gradient(circle at 30% 30%,${accent},#1E1B4B 55%,#07090E);"></div>
+          <div class="po-lens-body"><div class="po-kicker" style="margin:0;">OPTIC 03</div><h3>四色柔光流体面</h3><p>丝绸般连续演化的高动态暗场环境光</p></div>
+        </article>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showManifesto
+      ? `<section class="po-section" id="manifesto">
+    <div class="container">
+      <div class="po-kicker">02 / OPTICAL MANIFESTO</div>
+      <p style="margin:0;font-size:clamp(24px,3.6vw,44px);line-height:1.48;max-width:26ch;">
+        透明并非虚无，而是光线在界面间折射、色散与聚焦的精密秩序。我们用实时光学算法，为数字产品赋予可感知的玻璃温度。
+      </p>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section class="po-section" id="cta">
+    <div class="container">
+      <div class="po-kicker">03 / OPTICAL STUDIO</div>
+      <h2 style="margin:0 0 22px;font-size:clamp(28px,4.4vw,52px);max-width:16ch;">为下一代数字体验注入光学质感</h2>
+      <button type="button" class="po-btn" id="po-cta-btn">${cta} ↗</button>
+      <footer class="po-footer">
+        <span>© ${new Date().getFullYear()} ${brand}</span>
+        <span>棱镜视界 · 离线可运行单文件导出</span>
+      </footer>
+    </div>
+  </section>`
+      : ""
+  }
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      var ACCENT = ${JSON.stringify(accent)};
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var mode = 0;
+      var density = 0.56;
+
+      document.querySelectorAll("[data-omode]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          mode = parseInt(btn.getAttribute("data-omode") || "0", 10);
+          document.querySelectorAll("[data-omode]").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+        });
+      });
+      var slider = document.getElementById("po-density");
+      var sliderVal = document.getElementById("po-density-val");
+      if (slider) {
+        slider.addEventListener("input", function () {
+          density = parseInt(slider.value, 10) / 100;
+          if (sliderVal) sliderVal.textContent = slider.value + "%";
+        });
+      }
+
+      // Lens focus IntersectionObserver
+      var cards = document.querySelectorAll(".po-lens-card");
+      if ("IntersectionObserver" in window && cards.length) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { e.target.classList.toggle("is-sharp", e.isIntersecting); });
+        }, { threshold: 0.25 });
+        cards.forEach(function (c) { io.observe(c); });
+      } else {
+        cards.forEach(function (c) { c.classList.add("is-sharp"); });
+      }
+
+      // Real-time 3-mode optical canvas
+      var canvas = document.getElementById("po-optics-canvas");
+      var ctx = canvas && canvas.getContext("2d");
+      var mx = 0.5, my = 0.5;
+      window.addEventListener("pointermove", function (e) {
+        mx = e.clientX / Math.max(1, window.innerWidth);
+        my = e.clientY / Math.max(1, window.innerHeight);
+      }, { passive: true });
+      function resize() {
+        if (!canvas) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      var start = performance.now();
+      function render(now) {
+        if (!REDUCED) requestAnimationFrame(render);
+        if (!ctx || !canvas || document.hidden) return;
+        var w = canvas.clientWidth, h = canvas.clientHeight;
+        var t = ((now - start) / 1000) * SPEED;
+        ctx.fillStyle = "#07090E";
+        ctx.fillRect(0, 0, w, h);
+
+        if (mode === 0) {
+          // Fluted glass ribs with chromatic sweep
+          var cols = Math.max(14, Math.floor(18 + density * 46));
+          var cw = w / cols;
+          var lightX = w * (0.25 + mx * 0.5 + Math.sin(t * 0.5) * 0.12);
+          for (var i = 0; i < cols; i++) {
+            var x = i * cw;
+            var dist = Math.abs(x + cw * 0.5 - lightX) / Math.max(1, w * 0.42);
+            var intensity = Math.exp(-dist * dist * 2.2);
+            var g = ctx.createLinearGradient(x, 0, x + cw, 0);
+            g.addColorStop(0, "rgba(56,189,248," + (intensity * 0.08).toFixed(3) + ")");
+            g.addColorStop(0.45, "rgba(241,245,249," + (intensity * 0.22).toFixed(3) + ")");
+            g.addColorStop(0.55, ACCENT + Math.floor(intensity * 110).toString(16).padStart(2, "0"));
+            g.addColorStop(1, "rgba(167,139,250," + (intensity * 0.06).toFixed(3) + ")");
+            ctx.fillStyle = g;
+            ctx.fillRect(x, 0, cw - 1, h);
+          }
+        } else if (mode === 1) {
+          // Ordered halftone dither grid
+          var step = Math.max(14, Math.floor(34 - density * 18));
+          for (var y = step * 0.5; y < h; y += step) {
+            for (var x2 = step * 0.5; x2 < w; x2 += step) {
+              var nx = x2 / w, ny = y / h;
+              var d = Math.hypot(nx - mx, ny - my);
+              var wave = 0.5 + 0.5 * Math.sin(nx * 6 + t + Math.cos(ny * 5 - t * 0.7));
+              var r = Math.max(0.8, (wave * 0.55 + Math.exp(-d * 3.5) * 0.85) * (step * 0.34));
+              ctx.fillStyle = d < 0.28 ? ACCENT : "rgba(241,245,249,0.34)";
+              ctx.beginPath();
+              ctx.arc(x2, y, r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else {
+          // 4-pole mesh aurora gradient
+          var poles = [
+            { x: w * (0.25 + Math.sin(t * 0.4) * 0.14), y: h * 0.32, c: ACCENT },
+            { x: w * (0.72 + Math.cos(t * 0.35) * 0.14), y: h * 0.65, c: "#818CF8" },
+            { x: w * mx, y: h * my, c: "#34D399" }
+          ];
+          for (var k = 0; k < poles.length; k++) {
+            var rad = Math.max(w, h) * (0.35 + density * 0.25);
+            var gr = ctx.createRadialGradient(poles[k].x, poles[k].y, 0, poles[k].x, poles[k].y, rad);
+            gr.addColorStop(0, poles[k].c + "55");
+            gr.addColorStop(1, "transparent");
+            ctx.fillStyle = gr;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+      }
+      if (ctx) requestAnimationFrame(render);
+
+      var ctaBtn = document.getElementById("po-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已发送光学方案咨询 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildDepthTunnelStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "时空回廊 · VORTEX");
+  const title = escapeHtml(config.heroTitle || "向前穿行，步入三维展廊");
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "告别扁平垂直切片，以真实 Z 轴三维透视推拉穿越六座悬浮数字艺术展框。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约空间展厅");
+  const accent = sanitizeColor(config.accentColor, "#E2C7B5");
+  const speed = clampSpeed(config.motionSpeed);
+  const showTunnel = isEnabled(config.enabledSections, "tunnel");
+  const showArchive = isEnabled(config.enabledSections, "archive");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand} — 3D Z 轴纵深漫游画廊</title>
+  <style>
+    :root {
+      --bg: #06070A;
+      --fg: #F5F2EC;
+      --muted: rgba(245, 242, 236, 0.60);
+      --line: rgba(245, 242, 236, 0.13);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1200px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 44px); }
+    .dt-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px clamp(20px, 4vw, 44px);
+      background: rgba(6, 7, 10, 0.72); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .dt-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: 0.1em; }
+    .dt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .dt-runway { position: relative; min-height: 360vh; }
+    .dt-viewport {
+      position: sticky; top: 0; height: 100vh; overflow: hidden;
+      perspective: 1100px; display: flex; align-items: center; justify-content: center;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(226,199,181,0.08), transparent 55%),
+        linear-gradient(180deg, #06070A 0%, #0B0D13 100%);
+    }
+    .dt-grid-bg {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
+      background-image:
+        linear-gradient(to right, rgba(245,242,236,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(245,242,236,0.08) 1px, transparent 1px);
+      background-size: 96px 96px;
+      mask-image: radial-gradient(circle at 50% 50%, black 20%, transparent 78%);
+    }
+    .dt-world {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d; transition: transform 0.12s ease-out;
+    }
+    .dt-frame {
+      position: absolute; left: 50%; top: 50%;
+      width: min(520px, 84vw); margin-left: calc(min(520px, 84vw) / -2); margin-top: -170px;
+      border-radius: 16px; overflow: hidden; border: 1px solid rgba(245,242,236,0.2);
+      background: #101218; box-shadow: 0 28px 80px rgba(0,0,0,0.65);
+      cursor: pointer; will-change: transform, opacity;
+    }
+    .dt-frame-vis { height: 220px; position: relative; }
+    .dt-frame-meta { padding: 16px 20px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .dt-hud-top {
+      position: absolute; top: 82px; left: 0; right: 0; z-index: 12; text-align: center; pointer-events: none;
+      padding: 0 20px;
+    }
+    .dt-hud-top h1 { margin: 0; font-size: clamp(26px, 4.2vw, 52px); font-weight: 700; letter-spacing: -0.02em; }
+    .dt-hud-top p { margin: 8px auto 0; max-width: 520px; font-size: 14px; color: var(--muted); }
+    .dt-hud-bottom {
+      position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 15;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(8, 10, 16, 0.84); backdrop-filter: blur(14px); max-width: 94vw;
+    }
+    .dt-stop {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent;
+      color: var(--muted); font-size: 12px; cursor: pointer; font-family: ui-monospace, monospace;
+    }
+    .dt-stop.is-active { background: var(--accent); color: #06070A; border-color: var(--accent); font-weight: 700; }
+    .dt-section { padding: clamp(68px, 9vw, 112px) 0; border-top: 1px solid var(--line); }
+    .dt-kicker { font-size: 12px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 12px; }
+    .dt-archive-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 28px; }
+    .dt-arch-row {
+      padding: 18px 20px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.025); display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      cursor: pointer;
+    }
+    .dt-arch-row:hover { border-color: var(--accent); }
+    .dt-btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 14px 28px; border-radius: 999px;
+      border: none; background: var(--accent); color: #06070A; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit;
+    }
+    .dt-modal {
+      position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(4, 5, 8, 0.88); backdrop-filter: blur(12px);
+    }
+    .dt-modal.is-open { display: flex; }
+    .dt-modal-box { width: min(600px, 100%); border-radius: 16px; border: 1px solid var(--line); background: #0E1016; padding: 24px; }
+    .dt-footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="dt-nav">
+    <div class="dt-brand"><span class="dt-dot"></span><span>${brand}</span></div>
+    <div style="font-size:12px;font-family:ui-monospace,monospace;color:var(--muted);" id="dt-depth-readout">Z: 0000m</div>
+  </header>
+
+  ${
+    showTunnel
+      ? `<section class="dt-runway" id="tunnel">
+    <div class="dt-viewport">
+      <div class="dt-grid-bg" aria-hidden="true"></div>
+      <div class="dt-hud-top">
+        <h1>${title}</h1>
+        <p>${subtitle}</p>
+      </div>
+      <div class="dt-world" id="dt-world"></div>
+      <div class="dt-hud-bottom">
+        <button type="button" class="dt-stop" id="dt-prev">← 后退</button>
+        <button type="button" class="dt-stop is-active" data-stop="0">01</button>
+        <button type="button" class="dt-stop" data-stop="1">02</button>
+        <button type="button" class="dt-stop" data-stop="2">03</button>
+        <button type="button" class="dt-stop" data-stop="3">04</button>
+        <button type="button" class="dt-stop" data-stop="4">05</button>
+        <button type="button" class="dt-stop" data-stop="5">06</button>
+        <button type="button" class="dt-stop" id="dt-next">前进 →</button>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showArchive
+      ? `<section class="dt-section" id="archive">
+    <div class="container">
+      <div class="dt-kicker">01 / SPATIAL EXHIBITION INDEX</div>
+      <h2 style="margin:0;font-size:clamp(26px,4vw,42px);">空间展陈编目</h2>
+      <div class="dt-archive-grid" id="dt-archive-list"></div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section class="dt-section" id="cta">
+    <div class="container">
+      <div class="dt-kicker">02 / CURATORIAL INQUIRY</div>
+      <h2 style="margin:0 0 22px;font-size:clamp(28px,4.4vw,50px);max-width:16ch;">定制属于品牌的三维纵深数字展廊</h2>
+      <button type="button" class="dt-btn" id="dt-cta-btn">${cta} ↗</button>
+      <footer class="dt-footer">
+        <span>© ${new Date().getFullYear()} ${brand}</span>
+        <span>时空回廊 · 离线可运行单文件导出</span>
+      </footer>
+    </div>
+  </section>`
+      : ""
+  }
+
+  <div class="dt-modal" id="dt-modal" aria-hidden="true">
+    <div class="dt-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h3 id="dt-m-title" style="margin:0;"></h3>
+        <button type="button" class="dt-stop" id="dt-m-close">关闭 (ESC)</button>
+      </div>
+      <p id="dt-m-desc" style="margin:14px 0 0;color:var(--muted);line-height:1.8;font-size:14px;"></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SPEED = ${speed.toFixed(2)};
+      var ACCENT = ${JSON.stringify(accent)};
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FRAMES = [
+        { idx: "01", title: "光域序章 · 建筑切面", z: -200, x: -120, y: -24, bg: "linear-gradient(135deg,#1C1917,#57534E 55%," + ACCENT + ")", desc: "深度坐标 Z=-200：以建筑立面侧光开启三维空间序列。" },
+        { idx: "02", title: "静默柱廊 · 清水微光", z: -800, x: 130, y: 28, bg: "linear-gradient(135deg,#0F172A,#334155 55%,#94A3B8)", desc: "深度坐标 Z=-800：还原自然天光在混凝土廊柱间的推移。" },
+        { idx: "03", title: "银盐宽画幅 · 暗室纪实", z: -1400, x: -110, y: 36, bg: "linear-gradient(135deg,#18181B,#3F3F46 55%," + ACCENT + ")", desc: "深度坐标 Z=-1400：以 35mm 银盐层次凝练时间停顿。" },
+        { idx: "04", title: "器物肌理 · 象牙纸本", z: -2000, x: 120, y: -30, bg: "linear-gradient(135deg,#292524,#78716C 55%,#D6D3D1)", desc: "深度坐标 Z=-2000：在数字空间重建器物的手触温润感。" },
+        { idx: "05", title: "高定褶皱 · 丝绸暗影", z: -2600, x: -100, y: -18, bg: "linear-gradient(135deg,#1E1B4B,#4338CA 55%," + ACCENT + ")", desc: "深度坐标 Z=-2600：捕捉高定面料在微光下的雕塑折痕。" },
+        { idx: "06", title: "白盒终章 · 无限消失点", z: -3200, x: 80, y: 18, bg: "linear-gradient(135deg,#09090B,#27272A 55%," + ACCENT + ")", desc: "深度坐标 Z=-3200：空间回廊尽头的静默凝视时刻。" }
+      ];
+
+      var world = document.getElementById("dt-world");
+      var archiveList = document.getElementById("dt-archive-list");
+      var frameEls = [];
+      var modal = document.getElementById("dt-modal");
+      var mTitle = document.getElementById("dt-m-title");
+      var mDesc = document.getElementById("dt-m-desc");
+
+      function openModal(item) {
+        if (!modal) return;
+        mTitle.textContent = item.idx + " · " + item.title;
+        mDesc.textContent = item.desc;
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+      function closeModal() {
+        if (!modal) return;
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      FRAMES.forEach(function (f, i) {
+        if (world) {
+          var el = document.createElement("article");
+          el.className = "dt-frame";
+          el.innerHTML = '<div class="dt-frame-vis" style="background:' + f.bg + ';"></div>' +
+            '<div class="dt-frame-meta"><div><span style="color:var(--accent);font-family:ui-monospace,monospace;font-size:12px;">' + f.idx + '</span> <strong style="margin-left:8px;font-size:16px;">' + f.title + '</strong></div><span style="font-size:12px;color:var(--muted);">Z ' + f.z + '</span></div>';
+          el.addEventListener("click", function () { openModal(f); });
+          world.appendChild(el);
+          frameEls.push(el);
+        }
+        if (archiveList) {
+          var row = document.createElement("div");
+          row.className = "dt-arch-row";
+          row.innerHTML = '<div><span style="color:var(--accent);font-family:ui-monospace,monospace;font-size:12px;">' + f.idx + '</span><strong style="margin-left:10px;">' + f.title + '</strong></div><span style="font-size:12px;color:var(--muted);">Z ' + f.z + '</span>';
+          row.addEventListener("click", function () { openModal(f); });
+          archiveList.appendChild(row);
+        }
+      });
+
+      var targetZ = 200, currentZ = 200, activeStop = 0;
+      var runway = document.getElementById("tunnel");
+      var readout = document.getElementById("dt-depth-readout");
+
+      function updateStopButtons(idx) {
+        activeStop = Math.max(0, Math.min(FRAMES.length - 1, idx));
+        document.querySelectorAll("[data-stop]").forEach(function (b) {
+          b.classList.toggle("is-active", parseInt(b.getAttribute("data-stop") || "0", 10) === activeStop);
+        });
+      }
+
+      function jumpToStop(idx) {
+        updateStopButtons(idx);
+        targetZ = -FRAMES[activeStop].z;
+        if (runway) {
+          var maxScroll = Math.max(1, runway.offsetHeight - window.innerHeight);
+          var ratio = activeStop / (FRAMES.length - 1);
+          window.scrollTo({ top: runway.offsetTop + ratio * maxScroll, behavior: "smooth" });
+        }
+      }
+
+      document.querySelectorAll("[data-stop]").forEach(function (b) {
+        b.addEventListener("click", function () { jumpToStop(parseInt(b.getAttribute("data-stop") || "0", 10)); });
+      });
+      var prevBtn = document.getElementById("dt-prev");
+      var nextBtn = document.getElementById("dt-next");
+      if (prevBtn) prevBtn.addEventListener("click", function () { jumpToStop(activeStop - 1); });
+      if (nextBtn) nextBtn.addEventListener("click", function () { jumpToStop(activeStop + 1); });
+
+      window.addEventListener("scroll", function () {
+        if (!runway) return;
+        var rect = runway.getBoundingClientRect();
+        var max = Math.max(1, runway.offsetHeight - window.innerHeight);
+        var prog = Math.max(0, Math.min(1, -rect.top / max));
+        targetZ = 200 + prog * 3000;
+        var near = Math.round(prog * (FRAMES.length - 1));
+        updateStopButtons(near);
+      }, { passive: true });
+
+      var rx = 0, ry = 0;
+      window.addEventListener("pointermove", function (e) {
+        if (REDUCED) return;
+        ry = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 9;
+        rx = (0.5 - e.clientY / Math.max(1, window.innerHeight)) * 7;
+      }, { passive: true });
+
+      function tick() {
+        if (!REDUCED) requestAnimationFrame(tick);
+        currentZ += (targetZ - currentZ) * Math.min(0.18, 0.09 * SPEED);
+        if (readout) readout.textContent = "Z: " + Math.round(currentZ).toString().padStart(4, "0") + "m";
+        if (world) world.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
+        var mobile = window.innerWidth < 768;
+        for (var i = 0; i < frameEls.length; i++) {
+          var f = FRAMES[i];
+          var relZ = f.z + currentZ;
+          var opacity = 1;
+          if (relZ > 360) opacity = Math.max(0, 1 - (relZ - 360) / 360);
+          else if (relZ < -1800) opacity = Math.max(0.08, 1 + (relZ + 1800) / 1400);
+          var ox = mobile ? f.x * 0.22 : f.x;
+          frameEls[i].style.transform = "translate3d(" + ox + "px," + f.y + "px," + relZ.toFixed(1) + "px)";
+          frameEls[i].style.opacity = opacity.toFixed(3);
+          frameEls[i].style.pointerEvents = relZ > -900 && relZ < 420 ? "auto" : "none";
+        }
+      }
+      requestAnimationFrame(tick);
+
+      var mClose = document.getElementById("dt-m-close");
+      if (mClose) mClose.addEventListener("click", closeModal);
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+      var ctaBtn = document.getElementById("dt-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到空间展厅预约 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
  * for any of the flagship templates, reflecting every TemplateConfig customization
@@ -8534,6 +10519,21 @@ export function generateStandaloneTemplateHtml(
       break;
     case "interactive-pitch":
       html = buildInteractivePitchStandaloneHtml(config);
+      break;
+    case "particle-morph":
+      html = buildParticleMorphStandaloneHtml(config);
+      break;
+    case "morph-studio-3d":
+      html = buildMorphStudio3DStandaloneHtml(config);
+      break;
+    case "creator-persona":
+      html = buildCreatorPersonaStandaloneHtml(config);
+      break;
+    case "prism-optics":
+      html = buildPrismOpticsStandaloneHtml(config);
+      break;
+    case "depth-tunnel":
+      html = buildDepthTunnelStandaloneHtml(config);
       break;
   }
   const withPlugins = injectWhiteboardPluginRuntime(html, config);

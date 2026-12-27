@@ -9,6 +9,7 @@ import {
 } from "@/components/registry";
 import {
   compressImageFileToDataUrl,
+  normalizeMultilineText,
   useWhiteboard,
   type FreeformNode,
 } from "@/lib/whiteboard";
@@ -258,11 +259,11 @@ function FreeformNodeCard({
           {editingText ? (
             <textarea
               autoFocus
-              defaultValue={node.text ?? ""}
+              defaultValue={normalizeMultilineText(node.text ?? "")}
               onPointerDown={(e) => e.stopPropagation()}
               onBlur={(e) => {
                 setEditingText(false);
-                onUpdate({ text: e.target.value });
+                onUpdate({ text: normalizeMultilineText(e.target.value) });
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -273,6 +274,7 @@ function FreeformNodeCard({
               style={{
                 color: node.color || "#FFFFFF",
                 fontSize: `${node.fontSize ?? 28}px`,
+                whiteSpace: "pre-line",
               }}
               className="w-full resize-none bg-transparent font-semibold leading-tight outline-none"
               rows={2}
@@ -282,10 +284,11 @@ function FreeformNodeCard({
               style={{
                 color: node.color || "#FFFFFF",
                 fontSize: `${node.fontSize ?? 28}px`,
+                whiteSpace: "pre-line",
               }}
-              className="whitespace-pre-wrap font-semibold leading-tight tracking-tight"
+              className="whitespace-pre-line font-semibold leading-tight tracking-tight"
             >
-              {node.text || "双击编辑自由文本"}
+              {normalizeMultilineText(node.text || "双击编辑自由文本")}
             </div>
           )}
         </div>

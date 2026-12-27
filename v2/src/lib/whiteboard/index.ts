@@ -14,6 +14,7 @@ export type {
   NodeTransform,
   NormalizedTemplateConfig,
   PendingLabPluginPayload,
+  SaveProjectOptions,
   SelectedSlotInfo,
   SelectedSlotRect,
   WhiteboardDraftExtras,
@@ -54,3 +55,28 @@ export type {
   UniversalElementKind,
   UniversalElementOverride,
 } from "./universal-editor";
+export {
+  extractCleanDomText,
+  normalizeMultilineText,
+} from "./text-utils";
+export {
+  PROJECTS_DB_NAME,
+  PROJECTS_FALLBACK_STORAGE_KEY,
+  PROJECTS_STORE_NAME,
+  PROJECT_FILE_SCHEMA,
+  buildProjectFileJson,
+  createProjectId,
+  deleteSavedProject,
+  duplicateSavedProject,
+  getSavedProject,
+  listSavedProjects,
+  parseProjectFileJson,
+  renameSavedProject,
+  saveProjectRecord,
+} from "./projects-store";
+export type {
+  ProjectFileEnvelope,
+  SavedProjectRecord,
+  SavedProjectSnapshot,
+  TemplateCustomConfig,
+} from "./projects-store";

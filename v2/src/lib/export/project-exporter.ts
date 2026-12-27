@@ -194,7 +194,37 @@ const INDEX_CSS_THEME: Record<
     bg: "#07090F",
     fg: "#F8FAFC",
     fontFamily:
-      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "particle-morph": {
+    bg: "#05070D",
+    fg: "#F8FAFC",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "morph-studio-3d": {
+    bg: "#0A0B0E",
+    fg: "#F4F4F5",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "creator-persona": {
+    bg: "#07080C",
+    fg: "#F4F4F8",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "prism-optics": {
+    bg: "#07090E",
+    fg: "#F1F5F9",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "depth-tunnel": {
+    bg: "#06070A",
+    fg: "#F5F2EC",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
   },
 };
 
@@ -2739,6 +2769,689 @@ export default function App() {
 `;
   }
 
+  if (templateId === "particle-morph") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+const FORMATIONS = [
+  { id: 0, label: "01 星云星环", desc: "双旋臂对数螺旋分布，微粒绕中心引力井公转并响应指针扰动。" },
+  { id: 1, label: "02 莫比乌斯环", desc: "单侧连续曲面拓扑，呈现无始无终的扭转环带与空间纵深。" },
+  { id: 2, label: "03 量子球体", desc: "黄金角斐波那契球面均匀采样，辅以外层轨道星环共振。" },
+  { id: 3, label: "04 流体声波", desc: "二维谐波干涉矩阵，粒子随相位实时起伏形成声学浪涌。" },
+];
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [formation, setFormation] = useState(0);
+  const formationRef = useRef(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+
+  useEffect(() => {
+    formationRef.current = formation;
+  }, [formation]);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const count = window.innerWidth < 768 ? 280 : 560;
+    const targets: [number, number, number][][] = [[], [], [], []];
+    const pts = Array.from({ length: count }, (_, i) => {
+      const u = i / count;
+      const arm = (i % 3) * ((Math.PI * 2) / 3);
+      const rad = 0.25 + Math.pow(u, 0.72) * 1.65;
+      const ang = arm + rad * 2.8;
+      targets[0].push([Math.cos(ang) * rad, ((i % 9) - 4) * 0.05, Math.sin(ang) * rad]);
+      const t = u * Math.PI * 2;
+      const s = ((i % 16) / 16 - 0.5) * 0.55;
+      const rM = 1.25 + s * Math.cos(t * 0.5);
+      targets[1].push([rM * Math.cos(t), s * Math.sin(t * 0.5) * 1.4, rM * Math.sin(t)]);
+      const yS = 1 - 2 * ((i + 0.5) / count);
+      const rS = Math.sqrt(Math.max(0, 1 - yS * yS));
+      const phi = i * 2.3999632;
+      targets[2].push([Math.cos(phi) * rS * 1.25, yS * 1.25, Math.sin(phi) * rS * 1.25]);
+      const side = Math.ceil(Math.sqrt(count));
+      const gx = ((i % side) / side - 0.5) * 3;
+      const gz = (Math.floor(i / side) / side - 0.5) * 3;
+      targets[3].push([gx, Math.sin(gx * 2.2) * Math.cos(gz * 2.2) * 0.45, gz]);
+      return {
+        x: targets[0][i][0],
+        y: targets[0][i][1],
+        z: targets[0][i][2],
+        tone: i % 3 === 0 ? CONFIG.accentColor : i % 3 === 1 ? "#A78BFA" : "#F8FAFC",
+      };
+    });
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    let raf = 0;
+    const start = performance.now();
+    const render = (now: number) => {
+      raf = requestAnimationFrame(render);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.fillStyle = "rgba(5,7,13,0.28)";
+      ctx.fillRect(0, 0, w, h);
+      const t = ((now - start) / 1000) * 0.45 * speed;
+      const cosY = Math.cos(t);
+      const sinY = Math.sin(t);
+      const sc = Math.min(w, h) * 0.34;
+      const list = targets[formationRef.current];
+      for (let i = 0; i < count; i++) {
+        const p = pts[i];
+        const tgt = list[i];
+        p.x += (tgt[0] - p.x) * 0.065;
+        p.y += (tgt[1] - p.y) * 0.065;
+        p.z += (tgt[2] - p.z) * 0.065;
+        const x1 = p.x * cosY - p.z * sinY;
+        const z1 = p.x * sinY + p.z * cosY;
+        const persp = 3.6 / (4.4 + z1);
+        ctx.fillStyle = p.tone;
+        ctx.globalAlpha = Math.max(0.2, Math.min(0.95, persp));
+        ctx.beginPath();
+        ctx.arc(w * 0.5 + x1 * sc * persp, h * 0.5 + p.y * sc * persp, 1.8 * persp, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    raf = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, [speed]);
+
+  useGSAP(() => {}, { scope: rootRef });
+
+  return (
+    <div ref={rootRef} className="relative min-h-screen bg-[#05070D] text-[#F8FAFC]">
+      <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 h-full w-full" />
+      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#05070D]/70 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <nav className="hidden gap-6 text-xs text-slate-400 md:flex">
+          {enabled("stage") && <a href="#stage">粒子宇宙</a>}
+          {enabled("formations") && <a href="#formations">几何形态</a>}
+          {enabled("cta") && <a href="#cta">联络共创</a>}
+        </nav>
+      </header>
+
+      <main className="relative z-10">
+        {enabled("stage") && (
+          <section id="stage" className="mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-6 pb-12 pt-28 md:px-12">
+            <div>
+              <p className="mb-4 text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+                AETHER PARTICLE FIELD · REALTIME 3D MORPH
+              </p>
+              <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-7xl">{CONFIG.heroTitle}</h1>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">{CONFIG.heroSubtitle}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#080C16]/75 p-4 backdrop-blur-md">
+              <div className="flex flex-wrap gap-2">
+                {FORMATIONS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFormation(f.id)}
+                    className="rounded-full border px-4 py-2 text-xs font-medium transition"
+                    style={
+                      formation === f.id
+                        ? { backgroundColor: CONFIG.accentColor, borderColor: CONFIG.accentColor, color: "#05070D" }
+                        : { borderColor: "rgba(255,255,255,0.14)", color: "#CBD5E1" }
+                    }
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <span className="font-mono text-xs text-slate-400">{FORMATIONS[formation].label}</span>
+            </div>
+          </section>
+        )}
+
+        {enabled("formations") && (
+          <section id="formations" className="border-t border-white/10 px-6 py-24 md:px-12">
+            <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-4">
+              {FORMATIONS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFormation(f.id)}
+                  className="rounded-xl border border-white/10 bg-[#0A0E1A]/75 p-5 text-left transition hover:border-white/30"
+                >
+                  <div className="text-xs font-mono" style={{ color: CONFIG.accentColor }}>{f.label}</div>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-300">{f.desc}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {enabled("cta") && (
+          <section id="cta" className="border-t border-white/10 px-6 py-24 md:px-12">
+            <div className="mx-auto max-w-6xl">
+              <h2 className="mb-6 text-3xl font-bold md:text-5xl">让品牌叙事在实时粒子场中苏醒</h2>
+              <button
+                type="button"
+                className="rounded-full px-8 py-4 text-sm font-bold text-[#05070D]"
+                style={{ backgroundColor: CONFIG.accentColor }}
+              >
+                {CONFIG.ctaText} ↗
+              </button>
+              <footer className="mt-16 flex justify-between border-t border-white/10 pt-6 text-xs text-slate-500">
+                <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+                <span>星尘形变 · Motion Studio</span>
+              </footer>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "morph-studio-3d") {
+    return `import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const CONFIG = ${serializedConfig} as const;
+
+const LOOKS = [
+  { id: "chrome", name: "液态铬银", color: "#E2E8F0", tint: "rgba(148,163,184,0.18)", metal: "0.96", rough: "0.08", ior: "1.52", temp: "6400K" },
+  { id: "iridescent", name: "虹彩琉璃", color: "#C084FC", tint: "rgba(167,139,250,0.22)", metal: "0.35", rough: "0.05", ior: "2.18", temp: "5800K" },
+  { id: "obsidian", name: "哑光黑曜", color: "#52525B", tint: "rgba(245,158,11,0.16)", metal: "0.22", rough: "0.68", ior: "1.45", temp: "3800K" },
+  { id: "hologram", name: "全息霓虹", color: "#22D3EE", tint: "rgba(34,211,238,0.20)", metal: "0.80", rough: "0.15", ior: "1.80", temp: "7200K" },
+  { id: "velvet-gold", name: "暖金丝绒", color: "#F59E0B", tint: "rgba(245,158,11,0.22)", metal: "0.88", rough: "0.26", ior: "1.62", temp: "3200K" },
+];
+
+export default function App() {
+  const [lookIdx, setLookIdx] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const active = LOOKS[lookIdx];
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
+
+  return (
+    <div
+      className="min-h-screen bg-[#0A0B0E] text-[#F4F4F5] transition-colors duration-500"
+      style={{ backgroundImage: \`radial-gradient(circle at 55% 32%, \${active.tint}, transparent 55%)\` }}
+    >
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#0A0B0E]/75 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <span className="font-mono text-xs text-zinc-400">LOOK · {active.name}</span>
+      </header>
+
+      {enabled("stage") && (
+        <section id="stage" className="mx-auto flex min-h-[88vh] max-w-6xl flex-col justify-between px-6 py-16 md:px-12">
+          <div className="grid items-center gap-10 md:grid-cols-2">
+            <div>
+              <p className="mb-3 text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+                FORMA 3D · REALTIME MATERIAL MORPH
+              </p>
+              <h1 className="text-4xl font-bold leading-tight md:text-6xl">{CONFIG.heroTitle}</h1>
+              <p className="mt-5 text-base leading-relaxed text-zinc-400">{CONFIG.heroSubtitle}</p>
+            </div>
+            <div className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
+              <div
+                className="h-44 w-44 rounded-full border-2 transition-all duration-500"
+                style={{
+                  borderColor: active.color,
+                  boxShadow: \`0 0 80px \${active.tint}, inset 0 0 36px \${active.tint}\`,
+                  background: \`radial-gradient(circle at 35% 30%, \${active.color}55, transparent 70%)\`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#12141B]/80 p-4 backdrop-blur-md">
+            <div className="flex flex-wrap gap-2">
+              {LOOKS.map((l, idx) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => setLookIdx(idx)}
+                  className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition"
+                  style={
+                    lookIdx === idx
+                      ? { backgroundColor: "#F4F4F5", borderColor: "#F4F4F5", color: "#0A0B0E" }
+                      : { borderColor: "rgba(255,255,255,0.14)", color: "#D4D4D8" }
+                  }
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: l.color }} />
+                  {l.name}
+                </button>
+              ))}
+            </div>
+            <span className="font-mono text-xs text-zinc-400">TEMP {active.temp}</span>
+          </div>
+        </section>
+      )}
+
+      {enabled("wardrobe") && (
+        <section id="wardrobe" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-4">
+            {[
+              { k: "金属度 METALNESS", v: active.metal },
+              { k: "粗糙度 ROUGHNESS", v: active.rough },
+              { k: "折射系数 IOR", v: active.ior },
+              { k: "主光色温 KELVIN", v: active.temp },
+            ].map((spec) => (
+              <div key={spec.k} className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
+                <div className="text-xs text-zinc-400">{spec.k}</div>
+                <div className="mt-2 font-mono text-2xl font-bold" style={{ color: CONFIG.accentColor }}>
+                  {spec.v}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">为品牌打造 3D 实时换肤展厅</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-[#0A0B0E]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-white/10 pt-6 text-xs text-zinc-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>幻形工坊 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "creator-persona") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const WORKS = [
+  { title: "器物空间数字志", desc: "东方器物美学与滚动光影排版结合的交互式线上杂志。" },
+  { title: "光场交互控制台", desc: "实时光学滤镜与零延迟响应的创意设计工具界面。" },
+  { title: "声画演出视觉官网", desc: "将舞台光束与声波节拍转译为浏览器内实时交互体验。" },
+  { title: "白盒数字美术馆", desc: "高留白策展框架与物理装裱视觉导览系统。" },
+];
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState("hero");
+  const [copied, setCopied] = useState(false);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+
+  const jump = (id: string) => {
+    setActiveTab(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#07080C] pb-24 text-[#F4F4F8]">
+      {enabled("hero") && (
+        <section id="hero" className="mx-auto grid min-h-[88vh] max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2 md:px-12">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-zinc-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" /> 开放合作中
+            </span>
+            <h1 className="mt-5 text-4xl font-bold leading-tight md:text-6xl">{CONFIG.heroTitle}</h1>
+            <p className="mt-5 text-base leading-relaxed text-zinc-400">{CONFIG.heroSubtitle}</p>
+          </div>
+          <div className="rounded-3xl border border-white/15 bg-white/[0.04] p-7 backdrop-blur-xl">
+            <div className="flex items-center gap-4">
+              <div
+                className="flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-bold text-[#07080C]"
+                style={{ backgroundColor: CONFIG.accentColor }}
+              >
+                {CONFIG.brandName.slice(0, 1)}
+              </div>
+              <div>
+                <div className="text-lg font-bold">{CONFIG.brandName}</div>
+                <div className="text-xs text-zinc-400">Creative Developer &amp; Interaction Designer</div>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2 text-xs text-zinc-300">
+              {["WebGL / GLSL", "交互动效系统", "设计系统", "全栈原型"].map((t) => (
+                <span key={t} className="rounded-full border border-white/10 px-3 py-1">{t}</span>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("works") && (
+        <section id="works" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-8 text-3xl font-bold">精选代表作</h2>
+            <div className="grid gap-5 md:grid-cols-2">
+              {WORKS.map((w) => (
+                <article key={w.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                  <h3 className="text-lg font-semibold">{w.title}</h3>
+                  <p className="mt-2 text-sm text-zinc-400">{w.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("contact") && (
+        <section id="contact" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 rounded-3xl border border-white/10 bg-white/[0.03] p-8">
+            <div>
+              <h2 className="text-2xl font-bold">发起创意与产品合作</h2>
+              <p className="mt-2 text-sm text-zinc-400">hello@studio-lin.design</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText("hello@studio-lin.design").catch(() => {});
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+              }}
+              className="rounded-full px-7 py-3.5 text-sm font-bold text-[#07080C]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {copied ? "已复制邮箱 ✓" : CONFIG.ctaText}
+            </button>
+          </div>
+        </section>
+      )}
+
+      <nav className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 gap-1.5 rounded-full border border-white/15 bg-[#0C0E16]/85 p-1.5 backdrop-blur-lg">
+        {[
+          { id: "hero", label: "关于我" },
+          { id: "works", label: "代表作" },
+          { id: "contact", label: "合作联络" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => jump(tab.id)}
+            className="rounded-full px-4 py-2 text-xs font-medium transition"
+            style={
+              activeTab === tab.id
+                ? { backgroundColor: CONFIG.accentColor, color: "#07080C" }
+                : { color: "#A1A1AA" }
+            }
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "prism-optics") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const MODES = [
+  { id: "fluted", label: "长虹玻璃折射" },
+  { id: "dither", label: "像素半调点阵" },
+  { id: "mesh", label: "四色流体网格" },
+];
+
+export default function App() {
+  const [mode, setMode] = useState("fluted");
+  const [density, setDensity] = useState(56);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+
+  return (
+    <div className="min-h-screen bg-[#07090E] text-[#F1F5F9]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#07090E]/75 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <span className="font-mono text-xs text-slate-400">OPTICS · {mode.toUpperCase()}</span>
+      </header>
+
+      {enabled("lens") && (
+        <section
+          id="lens"
+          className="relative flex min-h-[88vh] flex-col justify-between px-6 py-20 md:px-12"
+          style={{
+            backgroundImage:
+              mode === "fluted"
+                ? \`repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 4px, transparent 4px \${Math.max(8, 28 - Math.round(density / 5))}px), radial-gradient(circle at 50% 40%, \${CONFIG.accentColor}33, transparent 60%)\`
+                : mode === "dither"
+                  ? \`radial-gradient(circle, rgba(241,245,249,0.22) 1px, transparent 1.5px)\`
+                  : \`radial-gradient(circle at 30% 35%, \${CONFIG.accentColor}44, transparent 55%), radial-gradient(circle at 75% 65%, rgba(129,140,248,0.35), transparent 55%)\`,
+            backgroundSize: mode === "dither" ? \`\${Math.max(8, 22 - Math.round(density / 8))}px \${Math.max(8, 22 - Math.round(density / 8))}px\` : undefined,
+          }}
+        >
+          <div className="mx-auto w-full max-w-6xl">
+            <p className="mb-3 text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+              PRISM OPTICS · FLUTED GLASS LAB
+            </p>
+            <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-7xl">{CONFIG.heroTitle}</h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">{CONFIG.heroSubtitle}</p>
+          </div>
+          <div className="mx-auto mt-12 flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#07090E]/80 p-4 backdrop-blur-md">
+            <div className="flex flex-wrap gap-2">
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMode(m.id)}
+                  className="rounded-full border px-4 py-2 text-xs font-medium transition"
+                  style={
+                    mode === m.id
+                      ? { backgroundColor: CONFIG.accentColor, borderColor: CONFIG.accentColor, color: "#07090E" }
+                      : { borderColor: "rgba(255,255,255,0.14)", color: "#CBD5E1" }
+                  }
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <label className="flex items-center gap-3 text-xs text-slate-300">
+              <span>折射密度</span>
+              <input
+                type="range"
+                min={10}
+                max={100}
+                value={density}
+                onChange={(e) => setDensity(Number(e.target.value))}
+              />
+              <span className="font-mono">{density}%</span>
+            </label>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">为数字体验注入实时光学质感</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-[#07090E]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-white/10 pt-6 text-xs text-slate-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>棱镜视界 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "depth-tunnel") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const FRAMES = [
+  { idx: "01", title: "光域序章 · 建筑切面", z: -200 },
+  { idx: "02", title: "静默柱廊 · 清水微光", z: -800 },
+  { idx: "03", title: "银盐宽画幅 · 暗室纪实", z: -1400 },
+  { idx: "04", title: "器物肌理 · 象牙纸本", z: -2000 },
+  { idx: "05", title: "高定褶皱 · 丝绸暗影", z: -2600 },
+  { idx: "06", title: "白盒终章 · 无限消失点", z: -3200 },
+];
+
+export default function App() {
+  const [stop, setStop] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const cameraZ = -FRAMES[stop].z;
+
+  return (
+    <div className="min-h-screen bg-[#06070A] text-[#F5F2EC]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#06070A]/80 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <span className="font-mono text-xs text-stone-400">Z: {cameraZ}m</span>
+      </header>
+
+      {enabled("tunnel") && (
+        <section id="tunnel" className="relative flex min-h-[88vh] flex-col items-center justify-between overflow-hidden px-6 py-14">
+          <div className="text-center">
+            <h1 className="text-3xl font-bold md:text-5xl">{CONFIG.heroTitle}</h1>
+            <p className="mt-2 text-sm text-stone-400">{CONFIG.heroSubtitle}</p>
+          </div>
+          <div className="relative flex h-[420px] w-full max-w-4xl items-center justify-center [perspective:1100px]">
+            {FRAMES.map((f, i) => {
+              const relZ = f.z + cameraZ;
+              const opacity = relZ > 300 ? 0 : Math.max(0.12, 1 - Math.abs(relZ) / 2200);
+              return (
+                <div
+                  key={f.idx}
+                  onClick={() => setStop(i)}
+                  className="absolute w-[min(460px,84vw)] cursor-pointer rounded-2xl border border-white/15 bg-[#11131A] p-6 shadow-2xl transition-all duration-700"
+                  style={{
+                    transform: \`translate3d(\${(i % 2 === 0 ? -1 : 1) * 40}px, 0px, \${relZ}px)\`,
+                    opacity,
+                  }}
+                >
+                  <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>{f.idx} · Z {f.z}</div>
+                  <div className="mt-2 text-xl font-semibold">{f.title}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-[#0A0C12]/85 p-2 backdrop-blur-md">
+            <button type="button" onClick={() => setStop((s) => Math.max(0, s - 1))} className="rounded-full px-3 py-1 text-xs text-stone-300">← 后退</button>
+            {FRAMES.map((f, i) => (
+              <button
+                key={f.idx}
+                type="button"
+                onClick={() => setStop(i)}
+                className="rounded-full px-3 py-1 font-mono text-xs transition"
+                style={
+                  stop === i
+                    ? { backgroundColor: CONFIG.accentColor, color: "#06070A", fontWeight: 700 }
+                    : { color: "#A8A29E" }
+                }
+              >
+                {f.idx}
+              </button>
+            ))}
+            <button type="button" onClick={() => setStop((s) => Math.min(FRAMES.length - 1, s + 1))} className="rounded-full px-3 py-1 text-xs text-stone-300">前进 →</button>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">定制三维纵深数字展廊</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-[#06070A]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-white/10 pt-6 text-xs text-stone-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>时空回廊 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
   // interactive-pitch
   return `import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -2950,6 +3663,11 @@ const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
   "spatial-3d": "穹境空间 3D 摄影机雕塑漫游旗舰站 (Spatial 3D)",
   "infinite-portfolio": "异维工坊 2.5D 无限拖拽画布作品集 (Infinite Portfolio)",
   "interactive-pitch": "星图纪元 3D 脉冲飞线地球数据叙事 BP (Interactive Pitch)",
+  "particle-morph": "星尘形变 粒子交互宇宙 (Particle Morph)",
+  "morph-studio-3d": "幻形工坊 3D 实时变装舞台 (Morph Studio 3D)",
+  "creator-persona": "个体引力 爆款个人交互名片 (Creator Persona)",
+  "prism-optics": "棱镜视界 长虹玻璃光学交互站 (Prism Optics)",
+  "depth-tunnel": "时空回廊 3D Z 轴纵深漫游画廊 (Depth Tunnel)",
 };
 
 function buildReadme(templateId: TemplateId, config: TemplateConfig): string {
@@ -2981,6 +3699,13 @@ npm run dev
 # 4. 构建生产静态文件（输出至 dist/ 目录，可直接部署至任意静态托管或对象存储）
 npm run build
 \`\`\`
+
+## 商用合规与开源许可说明
+
+- **纯净自研代码**：本工程模板与动效脚本均为 Clean-Room 原创实现，可直接用于个人或商业项目二次开发与部署。
+- **字体安全**：默认采用操作系统原生无衬线/衬线字体栈及 SIL OFL 开源字体（如 Noto Sans SC / Noto Serif SC），避免商业字体侵权风险。
+- **开源依赖**：所引用的 React、Vite、Tailwind CSS、Lenis、Lucide 等核心依赖均遵循 MIT / Apache-2.0 许可；GSAP 核心库遵循其标准免费商用许可（若需付费会员插件请按需采购）。
+- **自定义素材**：请确保您替换或上传的图片、视频与品牌标识均拥有合法使用授权。
 `;
 }
 

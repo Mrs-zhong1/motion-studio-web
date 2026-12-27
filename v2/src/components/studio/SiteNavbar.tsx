@@ -5,18 +5,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, X, ArrowUpRight, Layers } from "lucide-react";
+import { listSavedProjects } from "@/lib/whiteboard";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/", label: "首页", matchPrefix: "/" },
   { href: "/#templates", label: "精选模板", matchPrefix: "/templates" },
   { href: "/components", label: "动效库", matchPrefix: "/components" },
+  { href: "/projects", label: "我的作品", matchPrefix: "/projects" },
 ] as const;
 
 export function SiteNavbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [projectCount, setProjectCount] = useState<number>(0);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -24,6 +27,23 @@ export function SiteNavbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshCount = () => {
+      void listSavedProjects().then((records) => {
+        if (active) setProjectCount(records.length);
+      });
+    };
+    refreshCount();
+    window.addEventListener("focus", refreshCount);
+    window.addEventListener("storage", refreshCount);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshCount);
+      window.removeEventListener("storage", refreshCount);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -72,12 +92,13 @@ export function SiteNavbar() {
                 item.matchPrefix === "/"
                   ? pathname === "/"
                   : pathname?.startsWith(item.matchPrefix);
+              const showBadge = item.href === "/projects" && projectCount > 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors",
+                    "relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors",
                     isActive
                       ? "text-white"
                       : "text-slate-400 hover:text-slate-100"
@@ -95,6 +116,14 @@ export function SiteNavbar() {
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
+                  {showBadge && (
+                    <span
+                      data-testid="nav-projects-count"
+                      className="relative z-10 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-400/20 px-1 text-[10px] font-semibold text-sky-300"
+                    >
+                      {projectCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -153,6 +182,8 @@ export function SiteNavbar() {
                     item.matchPrefix === "/"
                       ? pathname === "/"
                       : pathname?.startsWith(item.matchPrefix);
+                  const showBadge =
+                    item.href === "/projects" && projectCount > 0;
                   return (
                     <Link
                       key={item.href}
@@ -165,7 +196,14 @@ export function SiteNavbar() {
                           : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
                       )}
                     >
-                      <span>{item.label}</span>
+                      <span className="inline-flex items-center gap-2">
+                        <span>{item.label}</span>
+                        {showBadge && (
+                          <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-sky-400/20 px-1.5 text-[11px] font-semibold text-sky-300">
+                            {projectCount}
+                          </span>
+                        )}
+                      </span>
                       <ArrowUpRight className="h-4 w-4 opacity-50" />
                     </Link>
                   );

@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { cn } from "@/lib/utils";
+import { normalizeMultilineText } from "@/lib/whiteboard/text-utils";
 import type { CjkGranularity, CjkSplitMode } from "./types";
 
 if (typeof window !== "undefined") {
@@ -63,7 +64,8 @@ export function segmentCjkText(
 ): TextSegment[] {
   if (!text) return [];
 
-  const lines = text.split("\n");
+  const normalized = normalizeMultilineText(text);
+  const lines = normalized.split("\n");
   const result: TextSegment[] = [];
 
   const hasIntlSegmenter =
@@ -279,7 +281,7 @@ export function CjkSplitText({
   return (
     <Tag
       ref={setRef as React.Ref<never>}
-      aria-label={text}
+      aria-label={normalizeMultilineText(text)}
       className={cn(
         mode === "char-stagger" && "[perspective:800px]",
         className

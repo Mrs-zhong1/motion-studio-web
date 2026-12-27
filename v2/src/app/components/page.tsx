@@ -36,6 +36,11 @@ import { cn } from "@/lib/utils";
 type CategoryFilter = "all" | MotionCategory;
 
 const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
+  { id: "particle-morph", label: "星尘实验室 · AETHER" },
+  { id: "morph-studio-3d", label: "幻形工坊 · FORMA" },
+  { id: "creator-persona", label: "林序 · 个人交互名片" },
+  { id: "prism-optics", label: "棱镜视界 · PRISM" },
+  { id: "depth-tunnel", label: "时空回廊 · VORTEX" },
   { id: "cinema-stage", label: "光影剧场 · LUMINA" },
   { id: "agency", label: "光影工坊" },
   { id: "saas", label: "星枢 OS" },
@@ -84,7 +89,7 @@ function MotionComponentLabInner() {
     }
   );
   const [replayKey, setReplayKey] = useState(0);
-  const [targetTemplate, setTargetTemplate] = useState<TemplateId>("cinema-stage");
+  const [targetTemplate, setTargetTemplate] = useState<TemplateId>("particle-morph");
   const [outputTab, setOutputTab] = useState<"domestic" | "tsx">("domestic");
   const [copiedTab, setCopiedTab] = useState<"domestic" | "tsx" | null>(null);
   const [toast, setToast] = useState<string | null>(null);

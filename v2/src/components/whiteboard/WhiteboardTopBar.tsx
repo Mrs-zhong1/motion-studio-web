@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ChevronDown,
@@ -16,6 +17,9 @@ import {
   Copy,
   FileCode2,
   FolderArchive,
+  FolderKanban,
+  Save,
+  AlertTriangle,
   X,
 } from "lucide-react";
 import type { TemplateId } from "@/lib/motion/types";
@@ -44,6 +48,36 @@ const IMMERSIVE_TEMPLATES: TemplateMenuItem[] = [
     shortName: "光影剧场 · 电影标杆",
     subtitle: "电影级宽银幕沉浸旗舰",
     dotColor: "#F59E0B",
+  },
+  {
+    id: "particle-morph",
+    shortName: "星尘形变 · 粒子宇宙",
+    subtitle: "3D 粒子形态实时形变宇宙",
+    dotColor: "#818CF8",
+  },
+  {
+    id: "morph-studio-3d",
+    shortName: "幻形工坊 · 3D 变装",
+    subtitle: "3D 空间材质与形态交互工坊",
+    dotColor: "#F472B6",
+  },
+  {
+    id: "creator-persona",
+    shortName: "个体引力 · 个人名片",
+    subtitle: "创作者立体引力个人主页",
+    dotColor: "#34D399",
+  },
+  {
+    id: "prism-optics",
+    shortName: "棱镜视界 · 长虹玻璃",
+    subtitle: "长虹玻璃光学折射视觉画廊",
+    dotColor: "#38BDF8",
+  },
+  {
+    id: "depth-tunnel",
+    shortName: "时空回廊 · 3D 隧道",
+    subtitle: "纵深时空隧道沉浸漫游",
+    dotColor: "#FB923C",
   },
   {
     id: "spatial-3d",
@@ -127,6 +161,7 @@ export interface WhiteboardTopBarProps {
 }
 
 export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
+  const router = useRouter();
   const {
     templateId,
     mode,
@@ -142,6 +177,9 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
     redo,
     canUndo,
     canRedo,
+    isDirty,
+    lastSavedAt,
+    saveCurrentProject,
     toast,
     showToast,
     dismissToast,
@@ -151,8 +189,41 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
 
   const barRef = useRef<HTMLDivElement>(null);
+
+  const handleSaveProject = useCallback(async () => {
+    if (saving) return null;
+    setSaving(true);
+    try {
+      return await saveCurrentProject();
+    } finally {
+      setSaving(false);
+    }
+  }, [saving, saveCurrentProject]);
+
+  const handleModalSaveAndLeave = useCallback(async () => {
+    const target = pendingNavHref;
+    if (!target || saving) return;
+    setSaving(true);
+    try {
+      await saveCurrentProject();
+    } finally {
+      setSaving(false);
+    }
+    setPendingNavHref(null);
+    router.push(target);
+  }, [pendingNavHref, saving, saveCurrentProject, router]);
+
+  const handleModalDiscardAndLeave = useCallback(() => {
+    const target = pendingNavHref;
+    setPendingNavHref(null);
+    if (target) {
+      router.push(target);
+    }
+  }, [pendingNavHref, router]);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -165,6 +236,17 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
       if (e.key === "Escape") {
         setSwitcherOpen(false);
         setExportOpen(false);
+        setPendingNavHref(null);
+        return;
+      }
+
+      if (
+        mode === "edit" &&
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "s"
+      ) {
+        e.preventDefault();
+        void handleSaveProject();
         return;
       }
 
@@ -195,7 +277,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
       document.removeEventListener("mousedown", handleOutsideClick);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [mode, undo, redo]);
+  }, [mode, undo, redo, handleSaveProject]);
 
   const currentTemplate =
     ALL_TEMPLATES.find((item) => item.id === templateId) ?? ALL_TEMPLATES[0];
@@ -311,10 +393,18 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
         )}
       >
         <div className="relative mx-auto flex h-full w-full items-center justify-between gap-2 px-2.5 sm:px-4">
-          {/* Left: Return + 12-Template Switcher */}
+          {/* Left: Return + 17-Template Switcher + My Projects */}
           <div className="flex min-w-0 items-center gap-1.5">
             <Link
               href="/"
+              onClick={(e) => {
+                if (isDirty) {
+                  e.preventDefault();
+                  setSwitcherOpen(false);
+                  setExportOpen(false);
+                  setPendingNavHref("/");
+                }
+              }}
               aria-label="返回首页"
               className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
             >
@@ -356,7 +446,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
               {switcherOpen && (
                 <div className="absolute top-[calc(100%+8px)] left-0 z-[85] max-h-[70vh] w-[min(288px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-white/15 bg-[#0B0F19]/98 p-2 text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
                   <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-[#38BDF8]">
-                    沉浸交互 4 套
+                    沉浸交互 {IMMERSIVE_TEMPLATES.length} 套
                   </div>
                   <div className="space-y-0.5">
                     {IMMERSIVE_TEMPLATES.map((item) => {
@@ -365,9 +455,17 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
                         <Link
                           key={item.id}
                           href={`/templates/${item.id}`}
-                          onClick={() => {
+                          onClick={(e) => {
                             tactileSound.playClick();
                             setSwitcherOpen(false);
+                            if (active) {
+                              e.preventDefault();
+                              return;
+                            }
+                            if (isDirty) {
+                              e.preventDefault();
+                              setPendingNavHref(`/templates/${item.id}`);
+                            }
                           }}
                           className={cn(
                             "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition",
@@ -401,7 +499,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
                   <div className="my-2 h-px bg-white/10" />
 
                   <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-white/50">
-                    经典行业旗舰 8 套
+                    经典行业旗舰 {CLASSIC_TEMPLATES.length} 套
                   </div>
                   <div className="space-y-0.5">
                     {CLASSIC_TEMPLATES.map((item) => {
@@ -410,9 +508,17 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
                         <Link
                           key={item.id}
                           href={`/templates/${item.id}`}
-                          onClick={() => {
+                          onClick={(e) => {
                             tactileSound.playClick();
                             setSwitcherOpen(false);
+                            if (active) {
+                              e.preventDefault();
+                              return;
+                            }
+                            if (isDirty) {
+                              e.preventDefault();
+                              setPendingNavHref(`/templates/${item.id}`);
+                            }
                           }}
                           className={cn(
                             "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition",
@@ -445,6 +551,22 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
                 </div>
               )}
             </div>
+
+            <Link
+              href="/projects"
+              onClick={(e) => {
+                if (isDirty) {
+                  e.preventDefault();
+                  setSwitcherOpen(false);
+                  setExportOpen(false);
+                  setPendingNavHref("/projects");
+                }
+              }}
+              className="hidden h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-white/70 transition hover:bg-white/10 hover:text-white xl:inline-flex"
+            >
+              <FolderKanban className="h-3.5 w-3.5 text-[#38BDF8]" />
+              <span>我的作品</span>
+            </Link>
           </div>
 
           {/* Center: Prominent Segmented Mode Toggle (浏览 | ✨ 编辑白板) */}
@@ -489,8 +611,47 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
             </button>
           </div>
 
-          {/* Right: Undo / Redo / Sound / Export */}
+          {/* Right: Dirty Status / Save / Undo / Redo / Sound / Export */}
           <div className="flex shrink-0 items-center gap-1">
+            {mode === "edit" && (
+              <>
+                {isDirty ? (
+                  <span
+                    data-testid="whiteboard-dirty-badge"
+                    className="hidden items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/12 px-2 py-0.5 text-[11px] font-medium text-amber-300 lg:inline-flex"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                    <span>未保存</span>
+                  </span>
+                ) : lastSavedAt ? (
+                  <span
+                    data-testid="whiteboard-saved-badge"
+                    className="hidden items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/12 px-2 py-0.5 text-[11px] font-medium text-emerald-300 lg:inline-flex"
+                  >
+                    <Check className="h-3 w-3" />
+                    <span>已保存</span>
+                  </span>
+                ) : null}
+
+                <button
+                  type="button"
+                  data-testid="whiteboard-save-btn"
+                  disabled={saving}
+                  onClick={() => void handleSaveProject()}
+                  title="保存作品 (Ctrl/Cmd+S)"
+                  className={cn(
+                    "hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition disabled:opacity-50 sm:inline-flex",
+                    isDirty
+                      ? "bg-[#38BDF8] text-[#050811] hover:bg-[#7DD3FC]"
+                      : "border border-white/12 bg-white/[0.07] text-white/90 hover:bg-white/15"
+                  )}
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>{saving ? "保存中..." : "保存作品"}</span>
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={undo}
@@ -622,6 +783,26 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
                         </div>
                       </div>
                     </button>
+
+                    <div className="my-1.5 h-px bg-white/10" />
+
+                    <Link
+                      href="/projects"
+                      onClick={(e) => {
+                        setExportOpen(false);
+                        if (isDirty) {
+                          e.preventDefault();
+                          setPendingNavHref("/projects");
+                        }
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <FolderKanban className="h-3.5 w-3.5 text-[#38BDF8]" />
+                        <span>管理我的作品</span>
+                      </span>
+                      <span className="text-[11px] text-white/45">/projects</span>
+                    </Link>
                   </div>
                 </div>
               )}
@@ -629,6 +810,69 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
           </div>
         </div>
       </header>
+
+      {/* Unsaved Exit Confirmation Modal */}
+      {pendingNavHref && (
+        <div
+          data-testid="unsaved-exit-modal"
+          data-wb-chrome="true"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-exit-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setPendingNavHref(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0C101A]/98 p-5 text-white shadow-[0_28px_80px_rgba(0,0,0,0.75)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-400/12 text-amber-300">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id="unsaved-exit-title"
+                  className="text-sm font-semibold text-white"
+                >
+                  当前有未保存的修改
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-white/60">
+                  离开前可将当前白板修改保存到「我的作品」中心，随时继续编辑或导出。
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingNavHref(null)}
+                className="rounded-xl border border-white/12 bg-white/[0.05] px-3.5 py-2 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+              >
+                继续编辑
+              </button>
+              <button
+                type="button"
+                data-testid="modal-discard-and-leave"
+                onClick={handleModalDiscardAndLeave}
+                className="rounded-xl border border-rose-400/25 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/25"
+              >
+                放弃修改
+              </button>
+              <button
+                type="button"
+                data-testid="modal-save-and-leave"
+                disabled={saving}
+                onClick={() => void handleModalSaveAndLeave()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-[#050811] transition hover:bg-[#7DD3FC] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? "保存中..." : "保存并离开"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

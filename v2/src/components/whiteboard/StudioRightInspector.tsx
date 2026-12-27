@@ -16,6 +16,7 @@ import {
 import {
   compressImageFileToDataUrl,
   DEFAULT_UNIVERSAL_OVERRIDE,
+  normalizeMultilineText,
   useWhiteboard,
   type CustomMediaEffect,
   type ImageFilterEffect,
@@ -43,6 +44,10 @@ const STAGE_EFFECT_OPTIONS = [
   { id: "silk-wave-shader", label: "液态丝绸" },
   { id: "chromatic-blob-shader", label: "弥散光球" },
   { id: "liquid-glass-grid", label: "液态玻璃" },
+  { id: "fluted-glass-shader", label: "长虹玻璃" },
+  { id: "ascii-dither-shader", label: "点阵光场" },
+  { id: "mouse-trail-fluid-shader", label: "流体光带" },
+  { id: "mesh-aurora-gradient", label: "四色网格" },
 ];
 
 const FREE_EFFECT_OPTIONS = [
@@ -334,6 +339,9 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
                   <ImagePlus className="h-3.5 w-3.5" />
                   <span>替换这张图片</span>
                 </button>
+                <p className="text-[10px] leading-relaxed text-white/45">
+                  请确保上传图片拥有合法使用权，仅保存在本地与导出包中
+                </p>
 
                 {!activeFreeNode && (
                   <div className="space-y-1">
@@ -367,19 +375,19 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
                   <label className="mb-1 block text-[11px] text-white/60">
                     文案内容
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={3}
                     value={currentTextValue}
                     onChange={(e) => {
-                      const val = e.target.value;
+                      const val = normalizeMultilineText(e.target.value);
                       if (activeFreeNode) {
                         updateFreeNode(activeFreeNode.id, { text: val });
                       } else if (selectedElementId) {
                         updateElementOverride(selectedElementId, { text: val });
                       }
                     }}
-                    placeholder="输入文案..."
-                    className="w-full rounded-xl border border-white/12 bg-black/40 px-2.5 py-1.5 text-xs text-white outline-none transition focus:border-[#38BDF8]"
+                    placeholder="输入文案（支持回车换行）..."
+                    className="w-full resize-y rounded-xl border border-white/12 bg-black/40 px-2.5 py-1.5 text-xs leading-relaxed text-white outline-none transition focus:border-[#38BDF8]"
                   />
                 </div>
 
@@ -530,6 +538,9 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
                     </button>
                   )}
                 </div>
+                <p className="text-[10px] leading-relaxed text-white/45">
+                  请确保上传图片拥有合法使用权，仅保存在本地与导出包中
+                </p>
 
                 <div className="space-y-1.5">
                   <span className="block text-[11px] text-white/65">

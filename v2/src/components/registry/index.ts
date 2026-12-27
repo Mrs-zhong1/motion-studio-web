@@ -22,6 +22,11 @@ import { CinematicPreloader } from "./CinematicPreloader";
 import { InfiniteDragCanvas } from "./InfiniteDragCanvas";
 import { ScrollExplodeViewer } from "./ScrollExplodeViewer";
 import { TactileSoundPad } from "./TactileSoundPad";
+import { FlutedGlassShader } from "./FlutedGlassShader";
+import { AsciiDitherShader } from "./AsciiDitherShader";
+import { MouseTrailFluidShader } from "./MouseTrailFluidShader";
+import { MeshAuroraGradient } from "./MeshAuroraGradient";
+import { KineticTickerRibbon } from "./KineticTickerRibbon";
 
 export { AuroraFluidShader } from "./AuroraFluidShader";
 export type { AuroraFluidShaderProps } from "./AuroraFluidShader";
@@ -98,6 +103,21 @@ export type { ScrollExplodeViewerProps } from "./ScrollExplodeViewer";
 export { TactileSoundPad } from "./TactileSoundPad";
 export type { TactileSoundPadProps } from "./TactileSoundPad";
 
+export { FlutedGlassShader } from "./FlutedGlassShader";
+export type { FlutedGlassShaderProps } from "./FlutedGlassShader";
+
+export { AsciiDitherShader } from "./AsciiDitherShader";
+export type { AsciiDitherShaderProps } from "./AsciiDitherShader";
+
+export { MouseTrailFluidShader } from "./MouseTrailFluidShader";
+export type { MouseTrailFluidShaderProps } from "./MouseTrailFluidShader";
+
+export { MeshAuroraGradient } from "./MeshAuroraGradient";
+export type { MeshAuroraGradientProps } from "./MeshAuroraGradient";
+
+export { KineticTickerRibbon } from "./KineticTickerRibbon";
+export type { KineticTickerRibbonProps } from "./KineticTickerRibbon";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "aurora-fluid-shader": AuroraFluidShader,
@@ -122,4 +142,9 @@ export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "infinite-drag-canvas": InfiniteDragCanvas,
   "scroll-explode-viewer": ScrollExplodeViewer,
   "tactile-sound-pad": TactileSoundPad,
+  "fluted-glass-shader": FlutedGlassShader,
+  "ascii-dither-shader": AsciiDitherShader,
+  "mouse-trail-fluid-shader": MouseTrailFluidShader,
+  "mesh-aurora-gradient": MeshAuroraGradient,
+  "kinetic-ticker-ribbon": KineticTickerRibbon,
 };

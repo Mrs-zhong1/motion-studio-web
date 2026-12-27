@@ -5,6 +5,8 @@ import { Eye, EyeOff, ImagePlus, RotateCcw, Type } from "lucide-react";
 import {
   compressImageFileToDataUrl,
   DEFAULT_UNIVERSAL_OVERRIDE,
+  extractCleanDomText,
+  normalizeMultilineText,
   useWhiteboard,
   type ScannedLayerItem,
   type UniversalElementKind,
@@ -103,21 +105,47 @@ function buildElementLabel(
     if (alt) return alt.slice(0, 20);
     return `图片 ${index + 1}`;
   }
-  const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+  const text = extractCleanDomText(el).replace(/\s+/g, " ").trim();
   if (text) return text.slice(0, 20);
   return kind === "button" ? `按钮 ${index + 1}` : `文案 ${index + 1}`;
 }
 
-function getBoxRect(el: HTMLElement | null): BoxRect | null {
+function getBoxRect(
+  el: HTMLElement | null,
+  containerEl?: HTMLElement | null
+): BoxRect | null {
   if (!el || !el.isConnected) return null;
   const r = el.getBoundingClientRect();
   if (r.width <= 0 && r.height <= 0) return null;
+  // Hide selection cleanly when element has scrolled completely out of the visible center canvas
+  if (r.bottom <= 52 || r.top >= window.innerHeight) return null;
+
+  let topOffset = 48;
+  let leftOffset = window.innerWidth >= 768 ? 228 : 0;
+  if (containerEl) {
+    const cr = containerEl.getBoundingClientRect();
+    if (r.right <= cr.left || r.left >= cr.right) return null;
+    topOffset = cr.top;
+    leftOffset = cr.left;
+  }
+
   return {
-    top: r.top,
-    left: r.left,
+    top: r.top - topOffset,
+    left: r.left - leftOffset,
     width: r.width,
     height: r.height,
   };
+}
+
+function rectsEqual(a: BoxRect | null, b: BoxRect | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    Math.abs(a.top - b.top) < 0.35 &&
+    Math.abs(a.left - b.left) < 0.35 &&
+    Math.abs(a.width - b.width) < 0.35 &&
+    Math.abs(a.height - b.height) < 0.35
+  );
 }
 
 function applyOverrideToElement(
@@ -140,6 +168,10 @@ function applyOverrideToElement(
         el.textContent = el.dataset.msOrigText;
       }
       delete el.dataset.msOrigText;
+    }
+    if (el.dataset.msOrigWs !== undefined) {
+      el.style.whiteSpace = el.dataset.msOrigWs;
+      delete el.dataset.msOrigWs;
     }
     if (el.dataset.msOrigFs !== undefined) {
       el.style.fontSize = el.dataset.msOrigFs;
@@ -176,12 +208,22 @@ function applyOverrideToElement(
       delete el.dataset.msOrigSrc;
     }
   } else if (override.text !== undefined) {
-    // 2. Text replacement
+    // 2. Text replacement with multiline normalization
+    const cleanText = normalizeMultilineText(override.text);
     if (el.dataset.msOrigText === undefined) {
-      el.dataset.msOrigText = el.textContent ?? "";
+      el.dataset.msOrigText = extractCleanDomText(el);
     }
-    if (document.activeElement !== el && el.textContent !== override.text) {
-      el.textContent = override.text;
+    if (document.activeElement !== el && el.textContent !== cleanText) {
+      el.textContent = cleanText;
+    }
+    if (cleanText.includes("\n")) {
+      if (el.dataset.msOrigWs === undefined) {
+        el.dataset.msOrigWs = el.style.whiteSpace || "";
+      }
+      el.style.whiteSpace = "pre-line";
+    } else if (el.dataset.msOrigWs !== undefined) {
+      el.style.whiteSpace = el.dataset.msOrigWs;
+      delete el.dataset.msOrigWs;
     }
   }
 
@@ -305,6 +347,8 @@ export function UniversalCanvasOverlay({
   const [hoverLabel, setHoverLabel] = useState<string>("");
   const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
 
+  const overlayContainerRef = useRef<HTMLDivElement | null>(null);
+  const lastSelectedRectRef = useRef<BoxRect | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastLayersSigRef = useRef<string>("");
   const lastReplayRef = useRef<number>(replayCounter);
@@ -315,11 +359,57 @@ export function UniversalCanvasOverlay({
   selectedIdRef.current = selectedElementId;
   const inlineEditingRef = useRef(inlineEditingId);
   inlineEditingRef.current = inlineEditingId;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+
+  const updateSelectedRectIfChanged = useCallback((next: BoxRect | null) => {
+    if (!rectsEqual(lastSelectedRectRef.current, next)) {
+      lastSelectedRectRef.current = next;
+      setSelectedRect(next);
+    }
+  }, []);
 
   // Inject CSS keyframes once
   useEffect(() => {
     ensureMotionStylesInjected();
   }, []);
+
+  // Clear selection cleanly whenever templateId changes
+  useEffect(() => {
+    selectElement(null, null, "");
+    updateSelectedRectIfChanged(null);
+    setHoverRect(null);
+    setHoverLabel("");
+    setInlineEditingId(null);
+  }, [templateId, selectElement, updateSelectedRectIfChanged]);
+
+  // Clear selection on Escape key when not inline editing
+  useEffect(() => {
+    if (mode !== "edit") return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (inlineEditingRef.current) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (selectedIdRef.current) {
+        selectElement(null, null, "");
+        updateSelectedRectIfChanged(null);
+        setHoverRect(null);
+        setHoverLabel("");
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [mode, selectElement, updateSelectedRectIfChanged]);
 
   // Scan DOM inside canvasRef for editable elements and assign deterministic data-ms-id
   const scanCanvasDom = useCallback(() => {
@@ -358,7 +448,7 @@ export function UniversalCanvasOverlay({
       }
 
       if (kind !== "image") {
-        const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+        const text = extractCleanDomText(el).replace(/\s+/g, " ").trim();
         if (!text && !existingId) return;
       }
 
@@ -377,6 +467,15 @@ export function UniversalCanvasOverlay({
         el.dataset.msKind = kind;
       }
 
+      if (overridesRef.current[id]) {
+        applyOverrideToElement(
+          el,
+          overridesRef.current[id],
+          modeRef.current,
+          false
+        );
+      }
+
       const label = buildElementLabel(el, kind, layers.length);
       el.dataset.msLabel = label;
 
@@ -389,7 +488,7 @@ export function UniversalCanvasOverlay({
       if (kind === "image") {
         item.previewSrc = (el as HTMLImageElement).currentSrc || (el as HTMLImageElement).src;
       } else {
-        item.previewText = (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+        item.previewText = extractCleanDomText(el).trim().slice(0, 80);
       }
       layers.push(item);
     });
@@ -456,14 +555,14 @@ export function UniversalCanvasOverlay({
       id === "page-background" ||
       selectedElementKind?.startsWith("free-")
     ) {
-      setSelectedRect(null);
+      updateSelectedRectIfChanged(null);
       return;
     }
     const target = root.querySelector<HTMLElement>(
       `[data-ms-id="${CSS.escape(id)}"]`
     );
-    setSelectedRect(getBoxRect(target));
-  }, [canvasRef, mode, selectedElementKind]);
+    updateSelectedRectIfChanged(getBoxRect(target, overlayContainerRef.current));
+  }, [canvasRef, mode, selectedElementKind, updateSelectedRectIfChanged]);
 
   useEffect(() => {
     syncSelectedRect();
@@ -476,18 +575,43 @@ export function UniversalCanvasOverlay({
     const handleScrollOrResize = () => syncSelectedRect();
     window.addEventListener("scroll", handleScrollOrResize, true);
     window.addEventListener("resize", handleScrollOrResize);
+
+    // Lightweight rAF loop while an element is selected so Lenis inertial scroll & GSAP pins never lag
+    let rafId: number | null = null;
+    const shouldTrack =
+      Boolean(selectedElementId) &&
+      selectedElementId !== "page-background" &&
+      !selectedElementKind?.startsWith("free-");
+
+    if (shouldTrack) {
+      const tick = () => {
+        syncSelectedRect();
+        rafId = window.requestAnimationFrame(tick);
+      };
+      rafId = window.requestAnimationFrame(tick);
+    }
+
     return () => {
       window.removeEventListener("scroll", handleScrollOrResize, true);
       window.removeEventListener("resize", handleScrollOrResize);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
     };
-  }, [mode, selectedElementId, universalOverrides, syncSelectedRect]);
+  }, [
+    mode,
+    selectedElementId,
+    selectedElementKind,
+    universalOverrides,
+    syncSelectedRect,
+  ]);
 
   // Start inline contentEditable editing for a text/button DOM node
   const startInlineEdit = useCallback(
     (el: HTMLElement, id: string) => {
       if (el.tagName === "IMG") return;
       if (el.dataset.msOrigText === undefined) {
-        el.dataset.msOrigText = el.textContent ?? "";
+        el.dataset.msOrigText = extractCleanDomText(el);
       }
       setInlineEditingId(id);
       el.contentEditable = "true";
@@ -514,7 +638,7 @@ export function UniversalCanvasOverlay({
         el.removeEventListener("blur", finish);
         el.removeEventListener("keydown", onKeyDown);
         setInlineEditingId(null);
-        const nextText = el.textContent ?? "";
+        const nextText = extractCleanDomText(el);
         updateElementOverride(id, { text: nextText });
         syncSelectedRect();
       };
@@ -556,7 +680,7 @@ export function UniversalCanvasOverlay({
         setHoverLabel("");
         return;
       }
-      setHoverRect(getBoxRect(target));
+      setHoverRect(getBoxRect(target, overlayContainerRef.current));
       setHoverLabel(target.dataset.msLabel || target.tagName.toLowerCase());
     };
 
@@ -575,7 +699,7 @@ export function UniversalCanvasOverlay({
       if (!target) {
         // Clicked empty canvas background
         selectElement("page-background", "background", "页面背景");
-        setSelectedRect(null);
+        updateSelectedRectIfChanged(null);
         return;
       }
 
@@ -591,7 +715,7 @@ export function UniversalCanvasOverlay({
       const kind = (target.dataset.msKind as UniversalElementKind) || "text";
       const label = target.dataset.msLabel || id;
       selectElement(id, kind, label);
-      setSelectedRect(getBoxRect(target));
+      updateSelectedRectIfChanged(getBoxRect(target, overlayContainerRef.current));
       setHoverRect(null);
 
       // Drag-to-move setup
@@ -618,7 +742,9 @@ export function UniversalCanvasOverlay({
           rafId = window.requestAnimationFrame(() => {
             rafId = null;
             target.style.transform = `translate3d(${latestDx}px, ${latestDy}px, 0) scale(${currentScale})`;
-            setSelectedRect(getBoxRect(target));
+            updateSelectedRectIfChanged(
+              getBoxRect(target, overlayContainerRef.current)
+            );
           });
         }
       };
@@ -631,7 +757,9 @@ export function UniversalCanvasOverlay({
         }
         if (moved) {
           updateElementOverride(id, { dx: latestDx, dy: latestDy });
-          setSelectedRect(getBoxRect(target));
+          updateSelectedRectIfChanged(
+            getBoxRect(target, overlayContainerRef.current)
+          );
         }
       };
 
@@ -677,7 +805,14 @@ export function UniversalCanvasOverlay({
       root.removeEventListener("dblclick", handleDblClick, true);
       root.removeEventListener("click", handleClickCapture, true);
     };
-  }, [canvasRef, mode, selectElement, updateElementOverride, startInlineEdit]);
+  }, [
+    canvasRef,
+    mode,
+    selectElement,
+    updateElementOverride,
+    startInlineEdit,
+    updateSelectedRectIfChanged,
+  ]);
 
   // Bottom-right corner resize handle drag -> scale (0.4..2.5)
   const handleResizePointerDown = (e: React.PointerEvent) => {
@@ -708,7 +843,9 @@ export function UniversalCanvasOverlay({
         rafId = window.requestAnimationFrame(() => {
           rafId = null;
           target.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${latestScale})`;
-          setSelectedRect(getBoxRect(target));
+          updateSelectedRectIfChanged(
+            getBoxRect(target, overlayContainerRef.current)
+          );
         });
       }
     };
@@ -718,7 +855,9 @@ export function UniversalCanvasOverlay({
       window.removeEventListener("pointerup", onUp);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       updateElementOverride(id, { scale: latestScale });
-      setSelectedRect(getBoxRect(target));
+      updateSelectedRectIfChanged(
+        getBoxRect(target, overlayContainerRef.current)
+      );
     };
 
     window.addEventListener("pointermove", onMove);
@@ -761,14 +900,26 @@ export function UniversalCanvasOverlay({
   const isImageSelected = selectedElementKind === "image";
   const isHidden = Boolean(activeOverride?.hidden);
 
-  // Clamp pill position so it stays visible below the 48px top bar
-  const pillTop = selectedRect ? Math.max(56, selectedRect.top - 40) : 56;
+  // Clamp pill position inside the viewport-clipped center canvas container
+  const containerWidth =
+    overlayContainerRef.current?.clientWidth ??
+    (typeof window !== "undefined"
+      ? Math.max(320, window.innerWidth - (window.innerWidth >= 768 ? 492 : 0))
+      : 800);
+  const pillTop = selectedRect ? Math.max(8, selectedRect.top - 40) : 8;
   const pillLeft = selectedRect
-    ? Math.max(240, Math.min(window.innerWidth - 280, selectedRect.left + selectedRect.width / 2))
-    : 0;
+    ? Math.max(
+        104,
+        Math.min(containerWidth - 104, selectedRect.left + selectedRect.width / 2)
+      )
+    : 104;
 
   return (
-    <div data-wb-chrome="true" className="pointer-events-none fixed inset-0 z-[65]">
+    <div
+      ref={overlayContainerRef}
+      data-wb-chrome="true"
+      className="pointer-events-none fixed top-12 right-0 bottom-0 left-0 z-[48] overflow-hidden md:right-[264px] md:left-[228px]"
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -780,7 +931,7 @@ export function UniversalCanvasOverlay({
       {/* Subtle hover highlight box */}
       {hoverRect && (
         <div
-          className="pointer-events-none fixed rounded-[4px] border border-dashed border-[#38BDF8]/70 bg-[#38BDF8]/[0.04]"
+          className="pointer-events-none absolute rounded-[4px] border border-dashed border-[#38BDF8]/70 bg-[#38BDF8]/[0.04]"
           style={{
             top: hoverRect.top,
             left: hoverRect.left,
@@ -799,7 +950,7 @@ export function UniversalCanvasOverlay({
       {/* Active selection box + bottom-right resize handle */}
       {selectedRect && selectedElementId && (
         <div
-          className="pointer-events-none fixed rounded-[4px] border-[1.5px] border-[#38BDF8] shadow-[0_0_0_1px_rgba(56,189,248,0.25)]"
+          className="pointer-events-none absolute rounded-[4px] border-[1.5px] border-[#38BDF8] shadow-[0_0_0_1px_rgba(56,189,248,0.25)]"
           style={{
             top: selectedRect.top,
             left: selectedRect.left,
@@ -825,7 +976,7 @@ export function UniversalCanvasOverlay({
       {/* Tiny 3-Button Quick Action Pill floating above selected element */}
       {selectedRect && selectedElementId && !inlineEditingId && (
         <div
-          className="pointer-events-auto fixed flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-[#0C101A]/95 p-1 text-[11px] font-medium text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md"
+          className="pointer-events-auto absolute flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-[#0C101A]/95 p-1 text-[11px] font-medium text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md"
           style={{
             top: pillTop,
             left: pillLeft,

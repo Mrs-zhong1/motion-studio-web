@@ -18,6 +18,31 @@ import {
 } from "@/components/whiteboard";
 import { CinematicPreloader } from "@/components/registry";
 import {
+  ParticleMorphTemplate,
+  DEFAULT_PARTICLE_MORPH_CONFIG,
+  PARTICLE_MORPH_SECTIONS,
+} from "@/templates/particle-morph";
+import {
+  MorphStudio3DTemplate,
+  DEFAULT_MORPH_STUDIO_CONFIG,
+  MORPH_STUDIO_SECTIONS,
+} from "@/templates/morph-studio-3d";
+import {
+  CreatorPersonaTemplate,
+  DEFAULT_CREATOR_PERSONA_CONFIG,
+  CREATOR_PERSONA_SECTIONS,
+} from "@/templates/creator-persona";
+import {
+  PrismOpticsTemplate,
+  DEFAULT_PRISM_OPTICS_CONFIG,
+  PRISM_OPTICS_SECTIONS,
+} from "@/templates/prism-optics";
+import {
+  DepthTunnelTemplate,
+  DEFAULT_DEPTH_TUNNEL_CONFIG,
+  DEPTH_TUNNEL_SECTIONS,
+} from "@/templates/depth-tunnel";
+import {
   CinemaStageTemplate,
   DEFAULT_CINEMA_STAGE_CONFIG,
   CINEMA_STAGE_SECTIONS,
@@ -94,6 +119,41 @@ interface TemplateRegistryEntry {
 }
 
 const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
+  "particle-morph": {
+    slug: "particle-morph",
+    defaultConfig: DEFAULT_PARTICLE_MORPH_CONFIG,
+    sections: PARTICLE_MORPH_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "morph-studio-3d": {
+    slug: "morph-studio-3d",
+    defaultConfig: DEFAULT_MORPH_STUDIO_CONFIG,
+    sections: MORPH_STUDIO_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "creator-persona": {
+    slug: "creator-persona",
+    defaultConfig: DEFAULT_CREATOR_PERSONA_CONFIG,
+    sections: CREATOR_PERSONA_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "prism-optics": {
+    slug: "prism-optics",
+    defaultConfig: DEFAULT_PRISM_OPTICS_CONFIG,
+    sections: PRISM_OPTICS_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "depth-tunnel": {
+    slug: "depth-tunnel",
+    defaultConfig: DEFAULT_DEPTH_TUNNEL_CONFIG,
+    sections: DEPTH_TUNNEL_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
   "cinema-stage": {
     slug: "cinema-stage",
     defaultConfig: DEFAULT_CINEMA_STAGE_CONFIG,
@@ -184,7 +244,7 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
   const { mode, setMode, config, customMedia } = useWhiteboard();
   const canvasRef = useRef<HTMLDivElement>(null);
 
-  // Allow direct entry into edit mode via ?edit=1
+  // Allow direct entry into edit mode via ?edit=1 (composes seamlessly with ?project=<id> hydration in WhiteboardProvider)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
@@ -207,6 +267,16 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
 
   const renderTemplate = () => {
     switch (entry.slug) {
+      case "particle-morph":
+        return <ParticleMorphTemplate config={config} />;
+      case "morph-studio-3d":
+        return <MorphStudio3DTemplate config={config} />;
+      case "creator-persona":
+        return <CreatorPersonaTemplate config={config} />;
+      case "prism-optics":
+        return <PrismOpticsTemplate config={config} />;
+      case "depth-tunnel":
+        return <DepthTunnelTemplate config={config} />;
       case "cinema-stage":
         return <CinemaStageTemplate config={config} />;
       case "spatial-3d":

@@ -90,7 +90,12 @@ export type TemplateId =
   | "gallery"
   | "spatial-3d"
   | "infinite-portfolio"
-  | "interactive-pitch";
+  | "interactive-pitch"
+  | "particle-morph"
+  | "morph-studio-3d"
+  | "creator-persona"
+  | "prism-optics"
+  | "depth-tunnel";
 
 export interface TemplateSectionSpec {
   /** Stable section key matching TemplateConfig.enabledSections */

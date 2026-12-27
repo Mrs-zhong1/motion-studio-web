@@ -92,6 +92,12 @@ export interface WhiteboardSnapshot extends WhiteboardDraftExtras {
   config: NormalizedTemplateConfig;
 }
 
+export interface SaveProjectOptions {
+  asNew?: boolean;
+  customTitle?: string;
+  previewImage?: string;
+}
+
 export const DEFAULT_NODE_TRANSFORM: NodeTransform = {
   x: 0,
   y: 0,

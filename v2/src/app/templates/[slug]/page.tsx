@@ -5,6 +5,11 @@ import type { TemplateId } from "@/lib/motion";
 import { TemplatePreviewClient } from "@/components/studio/TemplatePreviewClient";
 
 const VALID_SLUGS: TemplateId[] = [
+  "particle-morph",
+  "morph-studio-3d",
+  "creator-persona",
+  "prism-optics",
+  "depth-tunnel",
   "cinema-stage",
   "spatial-3d",
   "infinite-portfolio",
@@ -20,6 +25,31 @@ const VALID_SLUGS: TemplateId[] = [
 ];
 
 const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
+  "particle-morph": {
+    title: "星尘实验室 · AETHER — Motion Studio",
+    description:
+      "GPU 粒子宇宙形变旗舰模板，支持星云、莫比乌斯环、量子球体与声波矩阵实时形变、指针磁力漩涡与自由白板编辑。",
+  },
+  "morph-studio-3d": {
+    title: "幻形工坊 · FORMA — Motion Studio",
+    description:
+      "3D 实时变装与材质工坊模板，支持液态镀铬、虹彩薄膜、黑曜石、全息线框与天鹅绒金实时材质形态切换与白板编辑。",
+  },
+  "creator-persona": {
+    title: "林序 · 交互设计师 — Motion Studio",
+    description:
+      "个人交互名片与作品集模板，内置 3D 全息名片、交互作品 Bento 墙、技能图谱与时间轴，支持可视化白板二创。",
+  },
+  "prism-optics": {
+    title: "棱镜视界 · PRISM — Motion Studio",
+    description:
+      "实时光学交互画廊模板，融合长虹玻璃折射、半调点阵与四色流体网格着色器，支持景深聚焦与自由白板编辑。",
+  },
+  "depth-tunnel": {
+    title: "时空回廊 · VORTEX — Motion Studio",
+    description:
+      "Z 轴三维纵深空间隧道模板，沿真实建筑透视线穿行六幅悬浮展陈画框，支持全屏策展审阅与白板二创。",
+  },
   "cinema-stage": {
     title: "光影剧场 · LUMINA — Motion Studio",
     description:
