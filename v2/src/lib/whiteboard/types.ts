@@ -12,6 +12,8 @@ export type WhiteboardMode = "preview" | "edit";
 
 export type ViewportPreviewMode = "desktop" | "mobile";
 
+export type FreeNodeReorderDirection = "up" | "down";
+
 export type EditableSlotKind =
   | "stage"
   | "headline"

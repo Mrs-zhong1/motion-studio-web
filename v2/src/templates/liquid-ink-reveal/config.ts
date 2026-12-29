@@ -36,7 +36,7 @@ export interface LiquidInkArtifact {
   story: string;
 }
 
-export const LIQUID_INK_STAGE_IMAGE = assetPath("/assets/templates/cinema-01.png");
+export const LIQUID_INK_STAGE_IMAGE = assetPath("/assets/templates/ink-perfume-hero.jpg");
 
 export const LIQUID_INK_SECTIONS: TemplateSectionSpec[] = [
   {
@@ -142,7 +142,7 @@ export const LIQUID_INK_ARTIFACTS: LiquidInkArtifact[] = [
     heartNote: "徽州松烟墨 · 焚香乳香 · 干枯鸢尾",
     baseNote: "老山檀香 · 烟熏岩兰草 · 龙涎琥珀",
     moodTag: "东方墨韵",
-    image: assetPath("/assets/templates/editorial-01.png"),
+    image: assetPath("/assets/templates/ink-perfume-hero.jpg"),
     summary:
       "取雨后松烟入砚之清冽，以微苦墨香平衡烟熏木质，落于肌肤如宣纸晕开的一笔留白。",
     story:
@@ -160,7 +160,7 @@ export const LIQUID_INK_ARTIFACTS: LiquidInkArtifact[] = [
     heartNote: "冷露紫罗兰叶 · 幽蓝鼠尾草 · 矿物盐",
     baseNote: "银桦木 · 白麝香 · 龙涎酮",
     moodTag: "液态水银",
-    image: assetPath("/assets/templates/fashion-02.png"),
+    image: assetPath("/assets/templates/ink-mercury-02.jpg"),
     summary:
       "捕捉液态金属折射月光的清冷张力，在矿物盐与白茶雾气之间勾勒克制的未来感轮廓。",
     story:
@@ -178,7 +178,7 @@ export const LIQUID_INK_ARTIFACTS: LiquidInkArtifact[] = [
     heartNote: "金桂原精 · 没药树脂 · 焙火乌龙",
     baseNote: "海南沉香 · 蜂蜜安息香 · 炭烤雪松",
     moodTag: "鎏金香氛",
-    image: assetPath("/assets/templates/cinema-01.png"),
+    image: assetPath("/assets/templates/ink-incense-01.jpg"),
     summary:
       "将晚秋金桂、焙火茶汤与温热没药凝于炭黑木调之中，如暗室烛影下缓缓流淌的鎏金。",
     story:

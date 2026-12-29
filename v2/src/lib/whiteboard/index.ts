@@ -11,6 +11,7 @@ export type {
   CustomMediaConfig,
   CustomMediaEffect,
   EditableSlotKind,
+  FreeNodeReorderDirection,
   NodeTransform,
   NormalizedTemplateConfig,
   PendingLabPluginPayload,
@@ -40,6 +41,8 @@ export type {
 } from "./WhiteboardContext";
 export {
   DEFAULT_UNIVERSAL_OVERRIDE,
+  EFFECT_PALETTE_PRESETS,
+  GLOBAL_MOOD_PRESETS,
   compressImageFileToDataUrl,
   createFreeformNode,
   normalizeFreeformNode,
@@ -50,10 +53,14 @@ export {
 export type {
   EffectBlendMode,
   EffectLayerOrder,
+  EffectPalettePreset,
   EffectPlacement,
   ElementFontFamily,
   ElementTextAlign,
+  FreeButtonSize,
+  FreeButtonVariant,
   FreeformNode,
+  GlobalMoodPreset,
   ImageFilterEffect,
   MotionPreset,
   MotionTrigger,

@@ -33,3 +33,6 @@ export type { StudioRightInspectorProps } from "./StudioRightInspector";
 
 export { WhiteboardTopBar } from "./WhiteboardTopBar";
 export type { WhiteboardTopBarProps } from "./WhiteboardTopBar";
+
+export { EffectsPickerModal } from "./EffectsPickerModal";
+export type { EffectsPickerModalProps } from "./EffectsPickerModal";

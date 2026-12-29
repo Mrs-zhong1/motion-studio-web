@@ -17,5 +17,6 @@ export type {
   WebOsAppDefinition,
   WebOsReelCase,
   WebOsSoundPad,
+  WebOsHighlightItem,
   WebOsStudioProfile,
 } from "./config";

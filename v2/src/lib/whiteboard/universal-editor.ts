@@ -42,6 +42,130 @@ export type EffectBlendMode = "screen" | "soft-light" | "overlay" | "normal";
 
 export type EffectLayerOrder = "behind-content" | "above-content";
 
+export type FreeButtonVariant =
+  | "solid"
+  | "glass"
+  | "gradient-fill"
+  | "gradient-border"
+  | "outline"
+  | "brutal";
+
+export type FreeButtonSize = "sm" | "md" | "lg";
+
+export interface EffectPalettePreset {
+  id: string;
+  name: string;
+  colorA: string;
+  colorB: string;
+  colorC: string;
+  angle: number;
+}
+
+export interface GlobalMoodPreset {
+  id: string;
+  name: string;
+  subtitle: string;
+  accentColor: string;
+  secondaryColor: string;
+  tertiaryColor: string;
+  fontFamily: ElementFontFamily;
+  swatchColors: [string, string, string];
+}
+
+export const EFFECT_PALETTE_PRESETS: readonly EffectPalettePreset[] = [
+  {
+    id: "aurora-cyan-violet",
+    name: "极光青紫",
+    colorA: "#38BDF8",
+    colorB: "#818CF8",
+    colorC: "#F472B6",
+    angle: 135,
+  },
+  {
+    id: "gilded-obsidian",
+    name: "鎏金暗夜",
+    colorA: "#F59E0B",
+    colorB: "#D97706",
+    colorC: "#312E81",
+    angle: 125,
+  },
+  {
+    id: "sunset-lava",
+    name: "落日熔岩",
+    colorA: "#FB7185",
+    colorB: "#F97316",
+    colorC: "#FACC15",
+    angle: 140,
+  },
+  {
+    id: "glacier-silver",
+    name: "冰川银蓝",
+    colorA: "#E0F2FE",
+    colorB: "#38BDF8",
+    colorC: "#6366F1",
+    angle: 150,
+  },
+  {
+    id: "cyber-neon",
+    name: "赛博霓虹",
+    colorA: "#22D3EE",
+    colorB: "#A855F7",
+    colorC: "#EC4899",
+    angle: 130,
+  },
+  {
+    id: "oriental-ink",
+    name: "东方水墨",
+    colorA: "#CBD5E1",
+    colorB: "#475569",
+    colorC: "#C9A86A",
+    angle: 160,
+  },
+] as const;
+
+export const GLOBAL_MOOD_PRESETS: readonly GlobalMoodPreset[] = [
+  {
+    id: "obsidian-aurora",
+    name: "曜石极光",
+    subtitle: "深邃暗场 · 青紫极光流动",
+    accentColor: "#38BDF8",
+    secondaryColor: "#818CF8",
+    tertiaryColor: "#F472B6",
+    fontFamily: "sans",
+    swatchColors: ["#090B12", "#38BDF8", "#818CF8"],
+  },
+  {
+    id: "alabaster-gold",
+    name: "宣纸暖金",
+    subtitle: "东方雅韵 · 温润暖金层次",
+    accentColor: "#C9A86A",
+    secondaryColor: "#D97706",
+    tertiaryColor: "#E7D5B3",
+    fontFamily: "serif",
+    swatchColors: ["#F5F1E8", "#C9A86A", "#2C2620"],
+  },
+  {
+    id: "swiss-contrast",
+    name: "瑞士高反差",
+    subtitle: "建筑网格 · 国际主义朱红",
+    accentColor: "#FF4D2E",
+    secondaryColor: "#18181B",
+    tertiaryColor: "#F97316",
+    fontFamily: "mono",
+    swatchColors: ["#111113", "#FF4D2E", "#F4F2ED"],
+  },
+  {
+    id: "midnight-violet",
+    name: "午夜紫雾",
+    subtitle: "暮色霓虹 · 紫雾与洋红光晕",
+    accentColor: "#A855F7",
+    secondaryColor: "#6366F1",
+    tertiaryColor: "#EC4899",
+    fontFamily: "sans",
+    swatchColors: ["#0D0A1A", "#A855F7", "#EC4899"],
+  },
+] as const;
+
 export interface UniversalElementOverride {
   text?: string;
   imageSrc?: string;
@@ -76,16 +200,31 @@ export interface FreeformNode {
   width: number;
   height?: number;
   scale: number;
+  zIndex?: number;
   color?: string;
   fontSize?: number;
   fontFamily?: ElementFontFamily;
   textAlign?: ElementTextAlign;
   opacity?: number;
+  // Pro button styling & action fields
+  buttonVariant?: FreeButtonVariant;
+  buttonBgColor?: string;
+  buttonBgColorEnd?: string;
+  buttonRadius?: number;
+  buttonSize?: FreeButtonSize;
+  buttonHref?: string;
+  // Pro effect tuning fields
   effectPlacement?: EffectPlacement;
   blendMode?: EffectBlendMode;
   feather?: number;
   syncTemplateAccent?: boolean;
   layerOrder?: EffectLayerOrder;
+  effectColorA?: string;
+  effectColorB?: string;
+  effectColorC?: string;
+  effectGradientAngle?: number;
+  effectSpeed?: number;
+  effectIntensity?: number;
   trigger?: MotionTrigger;
   motionPreset?: MotionPreset;
   hidden?: boolean;
@@ -161,6 +300,21 @@ const VALID_EFFECT_BLEND_MODES: ReadonlySet<EffectBlendMode> = new Set([
 const VALID_EFFECT_LAYER_ORDERS: ReadonlySet<EffectLayerOrder> = new Set([
   "behind-content",
   "above-content",
+]);
+
+const VALID_BUTTON_VARIANTS: ReadonlySet<FreeButtonVariant> = new Set([
+  "solid",
+  "glass",
+  "gradient-fill",
+  "gradient-border",
+  "outline",
+  "brutal",
+]);
+
+const VALID_BUTTON_SIZES: ReadonlySet<FreeButtonSize> = new Set([
+  "sm",
+  "md",
+  "lg",
 ]);
 
 const VALID_FREEFORM_KINDS: ReadonlySet<FreeformNode["kind"]> = new Set([
@@ -287,6 +441,7 @@ export function normalizeFreeformNode(
 
   const kind = node.kind as FreeformNode["kind"];
   const isEffect = kind === "free-effect";
+  const isButton = kind === "free-button";
   const normalized: FreeformNode = {
     id: node.id,
     kind,
@@ -328,11 +483,77 @@ export function normalizeFreeformNode(
     normalized.height = 360;
   }
 
+  if (typeof node.zIndex === "number" && Number.isFinite(node.zIndex)) {
+    normalized.zIndex = Math.round(clampNumber(node.zIndex, -100, 9999));
+  }
+
   if (typeof node.text === "string") {
     normalized.text = node.text;
   }
   if (typeof node.imageSrc === "string" && node.imageSrc.length > 0) {
     normalized.imageSrc = node.imageSrc;
+  }
+
+  if (isButton) {
+    normalized.buttonVariant =
+      typeof node.buttonVariant === "string" &&
+      VALID_BUTTON_VARIANTS.has(node.buttonVariant as FreeButtonVariant)
+        ? (node.buttonVariant as FreeButtonVariant)
+        : "gradient-fill";
+    normalized.buttonBgColor =
+      typeof node.buttonBgColor === "string" && node.buttonBgColor.trim().length > 0
+        ? node.buttonBgColor.trim()
+        : "#38BDF8";
+    normalized.buttonBgColorEnd =
+      typeof node.buttonBgColorEnd === "string" &&
+      node.buttonBgColorEnd.trim().length > 0
+        ? node.buttonBgColorEnd.trim()
+        : "#818CF8";
+    normalized.buttonRadius =
+      typeof node.buttonRadius === "number" && Number.isFinite(node.buttonRadius)
+        ? Math.round(clampNumber(node.buttonRadius, 0, 999))
+        : 999;
+    normalized.buttonSize =
+      typeof node.buttonSize === "string" &&
+      VALID_BUTTON_SIZES.has(node.buttonSize as FreeButtonSize)
+        ? (node.buttonSize as FreeButtonSize)
+        : "md";
+    normalized.buttonHref =
+      typeof node.buttonHref === "string" ? node.buttonHref.trim() : "";
+  } else {
+    if (
+      typeof node.buttonVariant === "string" &&
+      VALID_BUTTON_VARIANTS.has(node.buttonVariant as FreeButtonVariant)
+    ) {
+      normalized.buttonVariant = node.buttonVariant as FreeButtonVariant;
+    }
+    if (
+      typeof node.buttonBgColor === "string" &&
+      node.buttonBgColor.trim().length > 0
+    ) {
+      normalized.buttonBgColor = node.buttonBgColor.trim();
+    }
+    if (
+      typeof node.buttonBgColorEnd === "string" &&
+      node.buttonBgColorEnd.trim().length > 0
+    ) {
+      normalized.buttonBgColorEnd = node.buttonBgColorEnd.trim();
+    }
+    if (
+      typeof node.buttonRadius === "number" &&
+      Number.isFinite(node.buttonRadius)
+    ) {
+      normalized.buttonRadius = Math.round(clampNumber(node.buttonRadius, 0, 999));
+    }
+    if (
+      typeof node.buttonSize === "string" &&
+      VALID_BUTTON_SIZES.has(node.buttonSize as FreeButtonSize)
+    ) {
+      normalized.buttonSize = node.buttonSize as FreeButtonSize;
+    }
+    if (typeof node.buttonHref === "string") {
+      normalized.buttonHref = node.buttonHref.trim();
+    }
   }
 
   const rawEffectPluginId =
@@ -371,6 +592,32 @@ export function normalizeFreeformNode(
       VALID_EFFECT_LAYER_ORDERS.has(node.layerOrder as EffectLayerOrder)
         ? (node.layerOrder as EffectLayerOrder)
         : "behind-content";
+    normalized.effectColorA =
+      typeof node.effectColorA === "string" && node.effectColorA.trim().length > 0
+        ? node.effectColorA.trim()
+        : "#38BDF8";
+    normalized.effectColorB =
+      typeof node.effectColorB === "string" && node.effectColorB.trim().length > 0
+        ? node.effectColorB.trim()
+        : "#818CF8";
+    normalized.effectColorC =
+      typeof node.effectColorC === "string" && node.effectColorC.trim().length > 0
+        ? node.effectColorC.trim()
+        : "#F472B6";
+    normalized.effectGradientAngle =
+      typeof node.effectGradientAngle === "number" &&
+      Number.isFinite(node.effectGradientAngle)
+        ? Math.round(clampNumber(node.effectGradientAngle, 0, 360))
+        : 135;
+    normalized.effectSpeed =
+      typeof node.effectSpeed === "number" && Number.isFinite(node.effectSpeed)
+        ? Number(clampNumber(node.effectSpeed, 0.2, 2.5).toFixed(2))
+        : 1.0;
+    normalized.effectIntensity =
+      typeof node.effectIntensity === "number" &&
+      Number.isFinite(node.effectIntensity)
+        ? Number(clampNumber(node.effectIntensity, 0.2, 1.6).toFixed(2))
+        : 1.0;
   } else {
     if (rawEffectId) {
       normalized.effectId = rawEffectId;
@@ -401,6 +648,48 @@ export function normalizeFreeformNode(
       VALID_EFFECT_LAYER_ORDERS.has(node.layerOrder as EffectLayerOrder)
     ) {
       normalized.layerOrder = node.layerOrder as EffectLayerOrder;
+    }
+    if (
+      typeof node.effectColorA === "string" &&
+      node.effectColorA.trim().length > 0
+    ) {
+      normalized.effectColorA = node.effectColorA.trim();
+    }
+    if (
+      typeof node.effectColorB === "string" &&
+      node.effectColorB.trim().length > 0
+    ) {
+      normalized.effectColorB = node.effectColorB.trim();
+    }
+    if (
+      typeof node.effectColorC === "string" &&
+      node.effectColorC.trim().length > 0
+    ) {
+      normalized.effectColorC = node.effectColorC.trim();
+    }
+    if (
+      typeof node.effectGradientAngle === "number" &&
+      Number.isFinite(node.effectGradientAngle)
+    ) {
+      normalized.effectGradientAngle = Math.round(
+        clampNumber(node.effectGradientAngle, 0, 360)
+      );
+    }
+    if (
+      typeof node.effectSpeed === "number" &&
+      Number.isFinite(node.effectSpeed)
+    ) {
+      normalized.effectSpeed = Number(
+        clampNumber(node.effectSpeed, 0.2, 2.5).toFixed(2)
+      );
+    }
+    if (
+      typeof node.effectIntensity === "number" &&
+      Number.isFinite(node.effectIntensity)
+    ) {
+      normalized.effectIntensity = Number(
+        clampNumber(node.effectIntensity, 0.2, 1.6).toFixed(2)
+      );
     }
   }
 
@@ -475,11 +764,11 @@ function getDefaultFreeformWidth(kind: FreeformNode["kind"]): number {
 
 export function createFreeformNode(
   kind: FreeformNode["kind"],
-  initial?: Partial<FreeformNode>
+  initialPatch?: Partial<FreeformNode>
 ): FreeformNode {
   const id =
-    typeof initial?.id === "string" && initial.id.length > 0
-      ? initial.id
+    typeof initialPatch?.id === "string" && initialPatch.id.length > 0
+      ? initialPatch.id
       : `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
   const defaultsByKind: Partial<FreeformNode> =
@@ -497,6 +786,12 @@ export function createFreeformNode(
             color: "#FFFFFF",
             fontSize: 15,
             opacity: 1,
+            buttonVariant: "gradient-fill",
+            buttonBgColor: "#38BDF8",
+            buttonBgColorEnd: "#818CF8",
+            buttonRadius: 999,
+            buttonSize: "md",
+            buttonHref: "",
             trigger: "hover",
             motionPreset: "magnetic",
           }
@@ -512,6 +807,12 @@ export function createFreeformNode(
               opacity: 0.55,
               effectPluginId: "fluted-glass-shader",
               effectId: "fluted-glass-shader",
+              effectColorA: "#38BDF8",
+              effectColorB: "#818CF8",
+              effectColorC: "#F472B6",
+              effectGradientAngle: 135,
+              effectSpeed: 1.0,
+              effectIntensity: 1.0,
               motionPreset: "none",
             }
           : {
@@ -520,12 +821,12 @@ export function createFreeformNode(
             };
 
   const resolvedInitialEffect =
-    initial?.effectPluginId ?? initial?.effectId;
+    initialPatch?.effectPluginId ?? initialPatch?.effectId;
 
   return (
     normalizeFreeformNode({
       ...defaultsByKind,
-      ...initial,
+      ...initialPatch,
       ...(kind === "free-effect" && resolvedInitialEffect
         ? {
             effectPluginId: resolvedInitialEffect,
@@ -534,11 +835,11 @@ export function createFreeformNode(
         : {}),
       id,
       kind,
-      label: initial?.label ?? getDefaultFreeformLabel(kind),
-      x: initial?.x ?? 120,
-      y: initial?.y ?? 140,
-      width: initial?.width ?? getDefaultFreeformWidth(kind),
-      scale: initial?.scale ?? 1,
+      label: initialPatch?.label ?? getDefaultFreeformLabel(kind),
+      x: initialPatch?.x ?? 120,
+      y: initialPatch?.y ?? 140,
+      width: initialPatch?.width ?? getDefaultFreeformWidth(kind),
+      scale: initialPatch?.scale ?? 1,
     }) ?? {
       id,
       kind,

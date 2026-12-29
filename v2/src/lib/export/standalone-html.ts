@@ -7363,14 +7363,21 @@ ${cssRules.join("\n")}
       padding: 12px 24px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.18);
-      background: ${safeAccent};
-      color: #111113;
+      background: linear-gradient(135deg, #38BDF8, #818CF8);
+      color: #FFFFFF;
       font-weight: 600;
+      text-decoration: none;
+      box-sizing: border-box;
       cursor: pointer;
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, box-shadow 0.25s ease;
     }
     .wb-free-button:hover {
-      opacity: 0.92;
+      opacity: 0.94;
+      transform: translateY(-1px);
+    }
+    .wb-free-button.wb-free-btn-brutal:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px #0B0B0D !important;
     }
     .wb-free-effect {
       width: 100%;
@@ -7407,6 +7414,8 @@ ${cssRules.join("\n")}
       (function applyUniversalEditorRuntime() {
         var overrides = ${serializedOverrides};
         var freeNodes = ${serializedFreeNodes};
+        var GLOBAL_SPEED = ${speed.toFixed(2)};
+        var TEMPLATE_ACCENT = ${JSON.stringify(safeAccent)};
 
         var FONT_STACKS = {
           sans: '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
@@ -7422,11 +7431,44 @@ ${cssRules.join("\n")}
           return s.indexOf("data:image/") === 0 || s.indexOf("https://") === 0 || s.indexOf("http://") === 0 || s.indexOf("/") === 0;
         }
 
+        function isSafeHref(href) {
+          if (typeof href !== "string") return false;
+          var h = href.trim();
+          if (!h) return false;
+          return h.indexOf("https://") === 0 || h.indexOf("http://") === 0 || h.indexOf("#") === 0 || h.indexOf("/") === 0 || h.indexOf("mailto:") === 0 || h.indexOf("tel:") === 0;
+        }
+
         function isSafeCssColor(col) {
           if (typeof col !== "string") return false;
           var c = col.trim();
           return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(c) ||
             /^rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}(\\s*,\\s*(0|1|0?\\.\\d+))?\\s*\\)$/.test(c);
+        }
+
+        function colorToRgba(col, alpha) {
+          var a = Math.max(0, Math.min(1, typeof alpha === "number" ? alpha : 1));
+          if (typeof col !== "string") return "rgba(56,189,248," + a.toFixed(3) + ")";
+          var c = col.trim();
+          if (c.charAt(0) === "#") {
+            var hex = c.slice(1);
+            if (hex.length === 3) {
+              hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+            }
+            if (hex.length >= 6) {
+              var num = parseInt(hex.slice(0, 6), 16);
+              if (!isNaN(num)) {
+                var r = (num >> 16) & 255;
+                var g = (num >> 8) & 255;
+                var b = num & 255;
+                return "rgba(" + r + "," + g + "," + b + "," + a.toFixed(3) + ")";
+              }
+            }
+          }
+          var m = c.match(/^rgba?\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})/i);
+          if (m) {
+            return "rgba(" + m[1] + "," + m[2] + "," + m[3] + "," + a.toFixed(3) + ")";
+          }
+          return "rgba(56,189,248," + a.toFixed(3) + ")";
         }
 
         function isSkipped(el) {
@@ -7634,6 +7676,9 @@ ${cssRules.join("\n")}
             if (typeof node.opacity === "number" && isFinite(node.opacity)) {
               wrap.style.opacity = String(Math.min(1, Math.max(0, node.opacity)));
             }
+            if (typeof node.zIndex === "number" && isFinite(node.zIndex)) {
+              wrap.style.zIndex = String(Math.round(node.zIndex));
+            }
 
             var targetLayer = layer;
 
@@ -7665,10 +7710,34 @@ ${cssRules.join("\n")}
                 : "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a1917"/><stop offset="100%" stop-color="#3a3329"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/></svg>');
               wrap.appendChild(img);
             } else if (node.kind === "free-button") {
-              var btn = document.createElement("button");
-              btn.type = "button";
-              btn.className = "wb-free-button";
+              var rawHref = typeof node.buttonHref === "string" ? node.buttonHref.trim() : "";
+              var isLink = rawHref.length > 0 && isSafeHref(rawHref);
+              var btn = document.createElement(isLink ? "a" : "button");
+              if (isLink) {
+                btn.setAttribute("href", rawHref);
+                if (rawHref.indexOf("http://") === 0 || rawHref.indexOf("https://") === 0) {
+                  btn.setAttribute("target", "_blank");
+                  btn.setAttribute("rel", "noopener noreferrer");
+                }
+              } else {
+                btn.setAttribute("type", "button");
+              }
+
+              var btnVariant = typeof node.buttonVariant === "string" ? node.buttonVariant : "gradient-fill";
+              btn.className = "wb-free-button wb-free-btn-" + btnVariant;
               btn.textContent = typeof node.text === "string" ? node.text : "探索更多";
+
+              var btnSize = node.buttonSize === "sm" || node.buttonSize === "lg" ? node.buttonSize : "md";
+              if (btnSize === "sm") {
+                btn.style.padding = "8px 18px";
+                btn.style.fontSize = "13px";
+              } else if (btnSize === "lg") {
+                btn.style.padding = "16px 32px";
+                btn.style.fontSize = "17px";
+              } else {
+                btn.style.padding = "12px 24px";
+                btn.style.fontSize = "15px";
+              }
               if (isFinite(node.fontSize) && node.fontSize > 0) {
                 btn.style.fontSize = Math.round(node.fontSize) + "px";
               }
@@ -7677,9 +7746,64 @@ ${cssRules.join("\n")}
               }
               if (typeof node.textAlign === "string" && VALID_ALIGNS[node.textAlign]) {
                 btn.style.textAlign = node.textAlign;
+                btn.style.justifyContent =
+                  node.textAlign === "left"
+                    ? "flex-start"
+                    : node.textAlign === "right"
+                    ? "flex-end"
+                    : "center";
               }
-              if (isSafeCssColor(node.color)) {
-                btn.style.color = node.color.trim();
+
+              var btnRadius =
+                typeof node.buttonRadius === "number" && isFinite(node.buttonRadius)
+                  ? Math.min(999, Math.max(0, Math.round(node.buttonRadius)))
+                  : 999;
+              btn.style.borderRadius = btnRadius + "px";
+
+              var bgA = isSafeCssColor(node.buttonBgColor) ? node.buttonBgColor.trim() : "#38BDF8";
+              var bgB = isSafeCssColor(node.buttonBgColorEnd) ? node.buttonBgColorEnd.trim() : "#818CF8";
+              var hasCustomTextColor = isSafeCssColor(node.color);
+              var textCol = hasCustomTextColor ? node.color.trim() : "#FFFFFF";
+
+              if (btnVariant === "solid") {
+                btn.style.background = bgA;
+                btn.style.border = "1px solid transparent";
+                btn.style.color = textCol;
+                btn.style.boxShadow = "0 10px 26px -8px " + colorToRgba(bgA, 0.55);
+              } else if (btnVariant === "glass") {
+                btn.style.background = colorToRgba(bgA, 0.16);
+                btn.style.backdropFilter = "blur(16px)";
+                btn.style.webkitBackdropFilter = "blur(16px)";
+                btn.style.border = "1px solid " + colorToRgba(bgA, 0.42);
+                btn.style.color = textCol;
+                btn.style.boxShadow = "0 10px 30px rgba(0, 0, 0, 0.24)";
+              } else if (btnVariant === "gradient-border") {
+                btn.style.background =
+                  "linear-gradient(rgba(12, 14, 20, 0.88), rgba(12, 14, 20, 0.88)) padding-box, linear-gradient(135deg, " +
+                  bgA +
+                  ", " +
+                  bgB +
+                  ") border-box";
+                btn.style.border = "2px solid transparent";
+                btn.style.color = textCol;
+                btn.style.boxShadow = "0 10px 26px -10px " + colorToRgba(bgA, 0.5);
+              } else if (btnVariant === "outline") {
+                btn.style.background = "transparent";
+                btn.style.border = "1.5px solid " + bgA;
+                btn.style.color = hasCustomTextColor ? textCol : bgA;
+                btn.style.boxShadow = "none";
+              } else if (btnVariant === "brutal") {
+                btn.style.background = bgA;
+                btn.style.border = "2px solid #0B0B0D";
+                btn.style.color = hasCustomTextColor ? textCol : "#0B0B0D";
+                btn.style.boxShadow = "4px 4px 0px #0B0B0D";
+                btn.style.fontWeight = "700";
+                btn.style.letterSpacing = "0.02em";
+              } else {
+                btn.style.background = "linear-gradient(135deg, " + bgA + ", " + bgB + ")";
+                btn.style.border = "1px solid rgba(255, 255, 255, 0.22)";
+                btn.style.color = textCol;
+                btn.style.boxShadow = "0 12px 30px -8px " + colorToRgba(bgA, 0.55);
               }
               wrap.appendChild(btn);
             } else if (node.kind === "free-effect") {
@@ -7692,7 +7816,12 @@ ${cssRules.join("\n")}
 
               wrap.style.mixBlendMode = blend;
               wrap.style.opacity = String(effectOpacity);
-              wrap.style.zIndex = layerOrder === "above-content" ? "45" : "0";
+              if (typeof node.zIndex === "number" && isFinite(node.zIndex)) {
+                wrap.style.zIndex = String(Math.round(node.zIndex));
+              } else {
+                wrap.style.zIndex = layerOrder === "above-content" ? "45" : "0";
+              }
+
               if (placement === "ambient-backdrop") {
                 wrap.classList.add("is-ambient-backdrop");
               } else {
@@ -7718,6 +7847,65 @@ ${cssRules.join("\n")}
                   ? "wb-free-effect-aurora"
                   : "wb-free-effect-fluted";
               fx.className = "wb-free-effect " + fxClass;
+
+              var colA = isSafeCssColor(node.effectColorA)
+                ? node.effectColorA.trim()
+                : node.syncTemplateAccent !== false
+                ? TEMPLATE_ACCENT
+                : "#38BDF8";
+              var colB = isSafeCssColor(node.effectColorB) ? node.effectColorB.trim() : "#818CF8";
+              var colC = isSafeCssColor(node.effectColorC) ? node.effectColorC.trim() : "#F472B6";
+              var angle =
+                typeof node.effectGradientAngle === "number" && isFinite(node.effectGradientAngle)
+                  ? Math.min(360, Math.max(0, Math.round(node.effectGradientAngle)))
+                  : 135;
+              var fxSpeed =
+                typeof node.effectSpeed === "number" && isFinite(node.effectSpeed)
+                  ? Math.min(2.5, Math.max(0.2, node.effectSpeed))
+                  : 1.0;
+              var intensity =
+                typeof node.effectIntensity === "number" && isFinite(node.effectIntensity)
+                  ? Math.min(1.6, Math.max(0.2, node.effectIntensity))
+                  : 1.0;
+
+              if (fxId === "silk-wave-shader") {
+                fx.style.backgroundImage =
+                  "radial-gradient(ellipse at 30% 35%, " + colorToRgba(colA, 0.58) + ", transparent 58%), " +
+                  "radial-gradient(ellipse at 72% 65%, " + colorToRgba(colC, 0.48) + ", transparent 58%), " +
+                  "linear-gradient(" + angle + "deg, " + colorToRgba(colA, 0.25) + " 0%, " + colorToRgba(colA, 0.68) + " 30%, " + colorToRgba(colB, 0.72) + " 60%, " + colorToRgba(colC, 0.55) + " 86%, " + colorToRgba(colA, 0.18) + " 100%)";
+              } else if (fxId === "chromatic-blob-shader") {
+                fx.style.backgroundImage =
+                  "radial-gradient(circle at 28% 36%, " + colorToRgba(colA, 0.72) + ", transparent 52%), " +
+                  "radial-gradient(circle at 66% 42%, " + colorToRgba(colB, 0.64) + ", transparent 50%), " +
+                  "radial-gradient(circle at 52% 72%, " + colorToRgba(colC, 0.62) + ", transparent 54%), " +
+                  "linear-gradient(" + angle + "deg, " + colorToRgba(colA, 0.28) + ", " + colorToRgba(colB, 0.34) + ", " + colorToRgba(colC, 0.28) + ")";
+              } else if (fxId === "aurora-fluid-shader") {
+                fx.style.backgroundImage =
+                  "radial-gradient(circle at 20% 25%, " + colorToRgba(colA, 0.7) + ", transparent 56%), " +
+                  "radial-gradient(circle at 80% 72%, " + colorToRgba(colC, 0.62) + ", transparent 56%), " +
+                  "linear-gradient(" + angle + "deg, " + colorToRgba(colA, 0.46) + " 0%, " + colorToRgba(colB, 0.58) + " 52%, " + colorToRgba(colC, 0.46) + " 100%)";
+              } else if (fxId === "fluted-glass-shader") {
+                fx.style.backgroundImage =
+                  "repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0px, rgba(255, 255, 255, 0.02) 8px, rgba(0, 0, 0, 0.16) 14px, transparent 20px), " +
+                  "radial-gradient(circle at 28% 32%, " + colorToRgba(colA, 0.72) + ", transparent 58%), " +
+                  "radial-gradient(circle at 74% 68%, " + colorToRgba(colC, 0.56) + ", transparent 56%), " +
+                  "linear-gradient(" + angle + "deg, " + colorToRgba(colA, 0.5) + ", " + colorToRgba(colB, 0.55) + ", " + colorToRgba(colC, 0.46) + ")";
+              } else {
+                fx.style.backgroundImage =
+                  "radial-gradient(circle at 30% 30%, " + colorToRgba(colA, 0.65) + ", transparent 58%), " +
+                  "radial-gradient(circle at 72% 70%, " + colorToRgba(colC, 0.58) + ", transparent 58%), " +
+                  "linear-gradient(" + angle + "deg, " + colorToRgba(colA, 0.48) + ", " + colorToRgba(colB, 0.54) + ", " + colorToRgba(colC, 0.48) + ")";
+              }
+
+              fx.style.animationDuration = Math.max(1.5, 10 / (GLOBAL_SPEED * fxSpeed)).toFixed(2) + "s";
+              fx.style.filter =
+                "saturate(" +
+                (0.72 + intensity * 0.48).toFixed(2) +
+                ") brightness(" +
+                (0.74 + intensity * 0.3).toFixed(2) +
+                ") contrast(" +
+                (0.9 + intensity * 0.14).toFixed(2) +
+                ")";
               wrap.appendChild(fx);
 
               if (layerOrder === "behind-content") {

@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { href: "/", label: "首页", matchPrefix: "/" },
   { href: "/#templates", label: "精选模板", matchPrefix: "/templates" },
   { href: "/components", label: "动效库", matchPrefix: "/components" },
+  { href: "/community", label: "创作者广场", matchPrefix: "/community" },
   { href: "/projects", label: "我的作品", matchPrefix: "/projects" },
 ] as const;
 
@@ -63,7 +64,7 @@ export function SiteNavbar() {
       <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4 pointer-events-none">
         <div
           className={cn(
-            "pointer-events-auto mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border px-3.5 sm:px-5 transition-all duration-300",
+            "pointer-events-auto mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-2xl border px-3.5 sm:px-5 transition-all duration-300",
             scrolled
               ? "border-white/12 bg-[#0B0D14]/84 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl"
               : "border-white/[0.08] bg-[#0B0D14]/60 backdrop-blur-lg"
@@ -85,7 +86,7 @@ export function SiteNavbar() {
           {/* Desktop Navigation */}
           <nav
             aria-label="站点主导航"
-            className="hidden md:flex items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.025] p-1"
+            className="hidden md:flex items-center gap-0.5 lg:gap-1 rounded-xl border border-white/[0.06] bg-white/[0.025] p-1"
           >
             {NAV_LINKS.map((item) => {
               const isActive =
@@ -98,7 +99,7 @@ export function SiteNavbar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors",
+                    "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 lg:px-3.5 py-1.5 text-[13px] font-medium transition-colors",
                     isActive
                       ? "text-white"
                       : "text-slate-400 hover:text-slate-100"
@@ -130,10 +131,10 @@ export function SiteNavbar() {
           </nav>
 
           {/* Desktop Right CTA + Mobile Trigger */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href={pathname === "/components" ? "/#templates" : "/components"}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-slate-100 transition-all hover:border-white/25 hover:bg-white/[0.12] hover:text-white"
+              className="hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/12 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-slate-100 transition-all hover:border-white/25 hover:bg-white/[0.12] hover:text-white"
             >
               <span>{pathname === "/components" ? "浏览模板" : "动效库"}</span>
               <ArrowUpRight className="h-3.5 w-3.5 opacity-75" />

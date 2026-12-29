@@ -115,7 +115,7 @@ export const SCROLLYTELLING_ACTS: ReelActSpec[] = [
       "光圈画框随滚动自中央向全屏平稳舒展，大尺度编辑字体与暗房片门标尺共同定下克制而庄重的纪年序幕。",
     metricValue: "24 FPS",
     metricLabel: "影院级时间码同步",
-    image: assetPath("/assets/templates/cinema-01.png"),
+    image: assetPath("/assets/templates/reel-cinema-01.jpg"),
   },
   {
     id: "reel-act-02",
@@ -134,7 +134,7 @@ export const SCROLLYTELLING_ACTS: ReelActSpec[] = [
       "建筑影像沿光轴平滑推进并伴随逆向悬浮字幕视差，还原实体摄影机在展厅中缓缓推轨的呼吸节奏。",
     metricValue: "f / 1.4",
     metricLabel: "光学推轨景深视差",
-    image: assetPath("/assets/templates/arch-01.png"),
+    image: assetPath("/assets/templates/globe-tokyo.jpg"),
   },
   {
     id: "reel-act-03",
@@ -153,7 +153,7 @@ export const SCROLLYTELLING_ACTS: ReelActSpec[] = [
       "贝塞尔增长曲线由时间轴进度直接驱动描边，在暗房坐标栅格中依次点亮 2023 至 2026 的关键品牌节点。",
     metricValue: "3.8x",
     metricLabel: "留存跃升 · 140+ 全球展映",
-    image: assetPath("/assets/templates/agency-case-01.png"),
+    image: assetPath("/assets/templates/ink-mercury-02.jpg"),
   },
   {
     id: "reel-act-04",
@@ -172,7 +172,7 @@ export const SCROLLYTELLING_ACTS: ReelActSpec[] = [
       "可拖拽分屏拉帘将灰阶原片与最终影院级色彩科学并置同一画幅，让工艺演进与视觉张力触手可及。",
     metricValue: "14-BIT",
     metricLabel: "暗室原片 / 影院调色对照",
-    image: assetPath("/assets/templates/agency-case-02.png"),
+    image: assetPath("/assets/templates/webos-reel-02.jpg"),
   },
 ];
 
@@ -226,6 +226,6 @@ export const SCROLLYTELLING_COMPARISON: ReelComparisonSpec = {
   afterLabel: "影院调色",
   afterCode: "CHRONICLE 2383 · PRINT LUT",
   afterNote: "注入暖琥珀高光与深曜石暗部的终版影院成片",
-  image: assetPath("/assets/templates/agency-case-02.png"),
+  image: assetPath("/assets/templates/webos-reel-02.jpg"),
   caption: "拖动中轴手柄或使用方向键，实时对比暗室原片与影院调色层级",
 };

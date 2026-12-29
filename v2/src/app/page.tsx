@@ -66,7 +66,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "水墨着色器",
     accent: "#D4AF37",
     accentSoft: "rgba(212, 175, 55, 0.24)",
-    image: "/assets/templates/editorial-01.png",
+    image: "/assets/covers/liquid-ink-reveal.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -79,7 +79,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "四幕分镜",
     accent: "#E11D48",
     accentSoft: "rgba(225, 29, 72, 0.24)",
-    image: "/assets/templates/cinema-01.png",
+    image: "/assets/covers/scrollytelling-reel.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -92,7 +92,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "全球航线",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.24)",
-    image: "/assets/templates/arch-01.png",
+    image: "/assets/covers/globe-storyteller.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -105,7 +105,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "碰撞抛掷",
     accent: "#FF5E3A",
     accentSoft: "rgba(255, 94, 58, 0.24)",
-    image: "/assets/templates/agency-case-04.png",
+    image: "/assets/covers/gravity-playground.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -118,7 +118,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "多窗口拖拽",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.24)",
-    image: "/assets/templates/agency-case-02.png",
+    image: "/assets/covers/web-os-studio.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -131,7 +131,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "滚动视差",
     accent: "#F97316",
     accentSoft: "rgba(249, 115, 22, 0.24)",
-    image: "/assets/templates/cinema-02.png",
+    image: "/assets/covers/scroll-explode.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -144,7 +144,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "磁力漩涡",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.22)",
-    image: "/assets/templates/cinema-01.png",
+    image: "/assets/covers/particle-morph.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -157,7 +157,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "PBR 材质切换",
     accent: "#F59E0B",
     accentSoft: "rgba(245, 158, 11, 0.22)",
-    image: "/assets/templates/agency-case-03.png",
+    image: "/assets/covers/morph-studio-3d.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -170,7 +170,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "个人作品集",
     accent: "#A78BFA",
     accentSoft: "rgba(167, 139, 250, 0.22)",
-    image: "/assets/templates/fashion-02.png",
+    image: "/assets/covers/creator-persona.jpg",
     objectPosition: "object-top",
     visualTreatment: "editorial",
   },
@@ -184,8 +184,8 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "景深聚焦",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.22)",
-    image: "/assets/templates/arch-01.png",
-    visualTreatment: "fluted",
+    image: "/assets/covers/prism-optics.jpg",
+    visualTreatment: "editorial",
   },
   {
     slug: "depth-tunnel",
@@ -197,8 +197,8 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "三维展陈",
     accent: "#E2C7B5",
     accentSoft: "rgba(226, 199, 181, 0.22)",
-    image: "/assets/templates/gallery-02.png",
-    visualTreatment: "depth",
+    image: "/assets/covers/depth-tunnel.jpg",
+    visualTreatment: "editorial",
   },
   {
     slug: "cinema-stage",
@@ -210,7 +210,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "液态折射",
     accent: "#C9A86A",
     accentSoft: "rgba(201, 168, 106, 0.22)",
-    image: "/assets/templates/arch-02.png",
+    image: "/assets/covers/cinema-stage.jpg",
     visualTreatment: "editorial",
   },
 ];
@@ -898,6 +898,42 @@ export default function HomePage() {
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
+      </section>
+
+      {/* 3.5 Compact Creator Community Showcase Teaser Banner */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16">
+        <Link
+          href="/community"
+          data-testid="home-community-teaser"
+          className="group relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-3xl border border-white/[0.1] bg-[#0B0E17]/95 px-6 py-6 shadow-[0_18px_50px_rgba(0,0,0,0.38)] transition-all duration-300 hover:border-cyan-400/40 hover:bg-[#0E1320] sm:flex-row sm:items-center sm:px-8"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-75 transition-opacity duration-500 group-hover:opacity-100"
+            style={{
+              background:
+                "radial-gradient(420px circle at 12% 50%, rgba(56,189,248,0.14), transparent 65%), radial-gradient(380px circle at 88% 50%, rgba(167,139,250,0.12), transparent 65%)",
+            }}
+          />
+          <div className="relative z-10 flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-400/12 text-cyan-300">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">
+                Creator Community Showcase
+              </div>
+              <div className="mt-0.5 text-sm font-semibold text-white sm:text-base">
+                创作者共创广场 · 预览社区精选或投稿展示你的作品 →
+              </div>
+            </div>
+          </div>
+
+          <span className="relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition group-hover:border-cyan-300/45 group-hover:bg-cyan-400/15">
+            <span>前往共创广场</span>
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </span>
+        </Link>
       </section>
 
       {/* 4. Minimalist Footer with Commercial & Open-Source Compliance Modal Trigger */}

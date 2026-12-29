@@ -2,7 +2,10 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   ArrowUpFromLine,
+  Copy,
   Eye,
   EyeOff,
   ImagePlus,
@@ -23,6 +26,10 @@ import {
   type UniversalElementOverride,
 } from "@/lib/whiteboard";
 import { cn } from "@/lib/utils";
+import {
+  WB_CONTEXT_MENU_EVENT,
+  type WhiteboardContextMenuEventDetail,
+} from "./FreeformLayer";
 
 export interface UniversalCanvasOverlayProps {
   canvasRef: React.RefObject<HTMLDivElement | null>;
@@ -33,6 +40,15 @@ interface BoxRect {
   left: number;
   width: number;
   height: number;
+}
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  targetType: "dom" | "freeform";
+  id: string;
+  kind: UniversalElementKind;
+  label: string;
 }
 
 const ONBOARDING_HINT_STORAGE_KEY = "ms-v7-wb-hint-seen";
@@ -459,11 +475,15 @@ export function UniversalCanvasOverlay({
     templateId,
     mode,
     universalOverrides,
+    freeNodes,
     selectedElementId,
     selectedElementKind,
     selectElement,
     updateElementOverride,
     resetElementOverride,
+    updateFreeNode,
+    duplicateFreeNode,
+    reorderFreeNode,
     deleteFreeNode,
     setScannedLayers,
     replayCounter,
@@ -474,6 +494,7 @@ export function UniversalCanvasOverlay({
   const [hoverRect, setHoverRect] = useState<BoxRect | null>(null);
   const [hoverLabel, setHoverLabel] = useState<string>("");
   const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [snapGuides, setSnapGuides] = useState<{
     x: number | null;
     y: number | null;
@@ -487,6 +508,10 @@ export function UniversalCanvasOverlay({
   const lastReplayRef = useRef<number>(replayCounter);
   const overridesRef = useRef(universalOverrides);
   overridesRef.current = universalOverrides;
+  const freeNodesRef = useRef(freeNodes);
+  freeNodesRef.current = freeNodes;
+  const contextMenuRef = useRef(contextMenu);
+  contextMenuRef.current = contextMenu;
 
   const selectedIdRef = useRef(selectedElementId);
   selectedIdRef.current = selectedElementId;
@@ -539,10 +564,62 @@ export function UniversalCanvasOverlay({
     setHoverRect(null);
     setHoverLabel("");
     setInlineEditingId(null);
+    setContextMenu(null);
     setSnapGuides({ x: null, y: null });
   }, [templateId, selectElement, updateSelectedRectIfChanged]);
 
-  // Keyboard shortcuts in edit mode: Escape to deselect, Delete/Backspace to delete selected element
+  // Subscribe to FreeformLayer right-click context menu events & auto-dismiss on outside click/scroll
+  useEffect(() => {
+    if (mode !== "edit") {
+      setContextMenu(null);
+      return;
+    }
+
+    const handleCustomContextMenu = (ev: Event) => {
+      const customEv = ev as CustomEvent<WhiteboardContextMenuEventDetail>;
+      const detail = customEv.detail;
+      if (!detail || !detail.id) return;
+      if (detail.targetType === "freeform") {
+        const node = freeNodesRef.current.find((n) => n.id === detail.id);
+        if (!node) return;
+        setContextMenu({
+          x: detail.x,
+          y: detail.y,
+          targetType: "freeform",
+          id: node.id,
+          kind: node.kind,
+          label: node.label,
+        });
+      }
+    };
+
+    const handleDismissOnPointerDown = (e: PointerEvent) => {
+      if (!contextMenuRef.current) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('[data-testid="canvas-context-menu"]')) return;
+      setContextMenu(null);
+    };
+
+    const handleDismissOnScroll = () => {
+      if (contextMenuRef.current) {
+        setContextMenu(null);
+      }
+    };
+
+    window.addEventListener(WB_CONTEXT_MENU_EVENT, handleCustomContextMenu);
+    window.addEventListener("pointerdown", handleDismissOnPointerDown, true);
+    window.addEventListener("scroll", handleDismissOnScroll, true);
+
+    return () => {
+      window.removeEventListener(WB_CONTEXT_MENU_EVENT, handleCustomContextMenu);
+      window.removeEventListener("pointerdown", handleDismissOnPointerDown, true);
+      window.removeEventListener("scroll", handleDismissOnScroll, true);
+    };
+  }, [mode]);
+
+  // Keyboard shortcuts in edit mode:
+  // Escape to close menu / deselect, Delete/Backspace to delete,
+  // Arrow keys for 1px (Shift=10px) nudge, Cmd/Ctrl+D to duplicate freeform node
   useEffect(() => {
     if (mode !== "edit") return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -559,6 +636,10 @@ export function UniversalCanvasOverlay({
       }
 
       if (e.key === "Escape") {
+        if (contextMenuRef.current) {
+          setContextMenu(null);
+          return;
+        }
         if (selectedIdRef.current) {
           selectElement(null, null, "");
           updateSelectedRectIfChanged(null);
@@ -568,11 +649,63 @@ export function UniversalCanvasOverlay({
         return;
       }
 
+      const activeId = selectedIdRef.current;
+      const activeKind = selectedKindRef.current;
+
+      // Cmd/Ctrl + D: Duplicate selected freeform node
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d") {
+        if (activeId && activeKind?.startsWith("free-")) {
+          e.preventDefault();
+          duplicateFreeNode(activeId);
+          showToast("已复制自由图层副本");
+        }
+        return;
+      }
+
+      // Arrow keys: 1px precision nudge (Shift+Arrow = 10px)
+      if (
+        e.key === "ArrowUp" ||
+        e.key === "ArrowDown" ||
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowRight"
+      ) {
+        if (!activeId || activeId === "page-background") return;
+        const step = e.shiftKey ? 10 : 1;
+        const deltaX =
+          e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const deltaY =
+          e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+
+        if (activeKind?.startsWith("free-")) {
+          const node = freeNodesRef.current.find((n) => n.id === activeId);
+          if (
+            !node ||
+            (node.kind === "free-effect" &&
+              node.effectPlacement === "ambient-backdrop")
+          ) {
+            return;
+          }
+          e.preventDefault();
+          updateFreeNode(activeId, {
+            x: Math.round(node.x + deltaX),
+            y: Math.round(node.y + deltaY),
+          });
+        } else {
+          e.preventDefault();
+          const base =
+            overridesRef.current[activeId] ?? DEFAULT_UNIVERSAL_OVERRIDE;
+          updateElementOverride(activeId, {
+            dx: Math.round((base.dx || 0) + deltaX),
+            dy: Math.round((base.dy || 0) + deltaY),
+          });
+        }
+        return;
+      }
+
       if (e.key === "Delete" || e.key === "Backspace") {
-        const activeId = selectedIdRef.current;
-        const activeKind = selectedKindRef.current;
         if (!activeId || activeId === "page-background") return;
         e.preventDefault();
+        setContextMenu(null);
         if (activeKind?.startsWith("free-")) {
           deleteFreeNode(activeId);
         } else {
@@ -594,6 +727,8 @@ export function UniversalCanvasOverlay({
     selectElement,
     updateSelectedRectIfChanged,
     updateElementOverride,
+    updateFreeNode,
+    duplicateFreeNode,
     deleteFreeNode,
     showToast,
   ]);
@@ -1021,11 +1156,46 @@ export function UniversalCanvasOverlay({
       }
     };
 
+    // Right-click context menu on editable DOM elements
+    const handleContextMenu = (e: MouseEvent) => {
+      const rawTarget = e.target;
+      if (!(rawTarget instanceof HTMLElement)) return;
+      if (isIgnoredNode(rawTarget)) return;
+      if (inlineEditingRef.current) return;
+
+      const target = findEditableTarget(rawTarget);
+      if (!target) {
+        setContextMenu(null);
+        return;
+      }
+
+      const id = target.dataset.msId;
+      if (!id) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const kind = (target.dataset.msKind as UniversalElementKind) || "text";
+      const label = target.dataset.msLabel || id;
+      selectElement(id, kind, label);
+      updateSelectedRectIfChanged(getBoxRect(target, overlayContainerRef.current));
+      setHoverRect(null);
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        targetType: "dom",
+        id,
+        kind,
+        label,
+      });
+    };
+
     root.addEventListener("pointermove", handlePointerMove, true);
     root.addEventListener("pointerleave", handlePointerLeave);
     root.addEventListener("pointerdown", handlePointerDown, true);
     root.addEventListener("dblclick", handleDblClick, true);
     root.addEventListener("click", handleClickCapture, true);
+    root.addEventListener("contextmenu", handleContextMenu, true);
 
     return () => {
       root.removeEventListener("pointermove", handlePointerMove, true);
@@ -1033,6 +1203,7 @@ export function UniversalCanvasOverlay({
       root.removeEventListener("pointerdown", handlePointerDown, true);
       root.removeEventListener("dblclick", handleDblClick, true);
       root.removeEventListener("click", handleClickCapture, true);
+      root.removeEventListener("contextmenu", handleContextMenu, true);
     };
   }, [
     canvasRef,
@@ -1204,12 +1375,51 @@ export function UniversalCanvasOverlay({
       )
     : 152;
 
+  const ctxFreeNode =
+    contextMenu?.targetType === "freeform"
+      ? freeNodes.find((n) => n.id === contextMenu.id) ?? null
+      : null;
+  const ctxDomOverride =
+    contextMenu?.targetType === "dom"
+      ? universalOverrides[contextMenu.id]
+      : undefined;
+  const ctxIsHidden =
+    contextMenu?.targetType === "freeform"
+      ? Boolean(ctxFreeNode?.hidden)
+      : Boolean(ctxDomOverride?.hidden);
+
+  const menuWidth = 204;
+  const menuHeight = contextMenu?.targetType === "freeform" ? 232 : 296;
+  const clampedMenuX = contextMenu
+    ? Math.max(
+        12,
+        Math.min(
+          (typeof window !== "undefined" ? window.innerWidth : 1280) -
+            menuWidth -
+            12,
+          contextMenu.x
+        )
+      )
+    : 0;
+  const clampedMenuY = contextMenu
+    ? Math.max(
+        56,
+        Math.min(
+          (typeof window !== "undefined" ? window.innerHeight : 800) -
+            menuHeight -
+            12,
+          contextMenu.y
+        )
+      )
+    : 0;
+
   return (
-    <div
-      ref={overlayContainerRef}
-      data-wb-chrome="true"
-      className="pointer-events-none fixed top-12 right-0 bottom-0 left-0 z-[48] overflow-hidden md:right-[264px] md:left-[228px]"
-    >
+    <>
+      <div
+        ref={overlayContainerRef}
+        data-wb-chrome="true"
+        className="pointer-events-none fixed top-12 right-0 bottom-0 left-0 z-[48] overflow-hidden md:right-[264px] md:left-[228px]"
+      >
       <input
         ref={fileInputRef}
         type="file"
@@ -1383,6 +1593,213 @@ export function UniversalCanvasOverlay({
           </button>
         </div>
       )}
-    </div>
+      </div>
+
+      {/* Sleek Dark Canvas Right-Click Context Menu */}
+      {contextMenu && (
+        <div
+          data-wb-chrome="true"
+          data-testid="canvas-context-menu"
+          role="menu"
+          style={{
+            left: clampedMenuX,
+            top: clampedMenuY,
+            width: menuWidth,
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+          className="fixed z-[95] overflow-hidden rounded-2xl border border-white/15 bg-[#0C101A]/96 p-1.5 text-xs text-white shadow-[0_20px_56px_rgba(0,0,0,0.68)] backdrop-blur-xl"
+        >
+          <div className="mb-1 flex items-center justify-between border-b border-white/10 px-2.5 py-1.5">
+            <span className="truncate text-[10px] font-semibold text-white/60">
+              {contextMenu.label}
+            </span>
+            <span className="rounded bg-white/8 px-1.5 py-0.5 text-[9px] text-[#38BDF8]">
+              {contextMenu.targetType === "freeform" ? "自由层" : "页面元素"}
+            </span>
+          </div>
+
+          <div className="space-y-0.5">
+            {/* Primary edit action for DOM elements */}
+            {contextMenu.targetType === "dom" &&
+              contextMenu.kind === "image" && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setContextMenu(null);
+                    fileInputRef.current?.click();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/90 transition hover:bg-[#38BDF8]/18 hover:text-white"
+                >
+                  <ImagePlus className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  <span>换此图</span>
+                </button>
+              )}
+
+            {contextMenu.targetType === "dom" &&
+              contextMenu.kind !== "image" &&
+              contextMenu.kind !== "container" && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setContextMenu(null);
+                    handleQuickEditText();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/90 transition hover:bg-[#38BDF8]/18 hover:text-white"
+                >
+                  <Type className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  <span>双击改字</span>
+                </button>
+              )}
+
+            {contextMenu.targetType === "dom" && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setContextMenu(null);
+                  handleSelectParentContainer();
+                }}
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/85 transition hover:bg-white/10 hover:text-white"
+              >
+                <ArrowUpFromLine className="h-3.5 w-3.5 text-[#38BDF8]" />
+                <span>⇧ 选整块</span>
+              </button>
+            )}
+
+            {/* Duplicate (Ctrl+D) for freeform nodes */}
+            {contextMenu.targetType === "freeform" && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  duplicateFreeNode(contextMenu.id);
+                  setContextMenu(null);
+                  showToast("已复制自由图层副本");
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/90 transition hover:bg-[#38BDF8]/18 hover:text-white"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Copy className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  <span>复制副本</span>
+                </span>
+                <span className="font-mono text-[10px] text-white/40">
+                  Ctrl+D
+                </span>
+              </button>
+            )}
+
+            {/* Layer Up / Down */}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                if (contextMenu.targetType === "freeform") {
+                  reorderFreeNode(contextMenu.id, "up");
+                } else {
+                  const curZ = ctxDomOverride?.zIndex ?? 0;
+                  updateElementOverride(contextMenu.id, { zIndex: curZ + 1 });
+                }
+                setContextMenu(null);
+                showToast("已上移一层");
+              }}
+              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/85 transition hover:bg-white/10 hover:text-white"
+            >
+              <ArrowUp className="h-3.5 w-3.5 text-white/65" />
+              <span>上移一层</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                if (contextMenu.targetType === "freeform") {
+                  reorderFreeNode(contextMenu.id, "down");
+                } else {
+                  const curZ = ctxDomOverride?.zIndex ?? 0;
+                  updateElementOverride(contextMenu.id, { zIndex: curZ - 1 });
+                }
+                setContextMenu(null);
+                showToast("已下移一层");
+              }}
+              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/85 transition hover:bg-white/10 hover:text-white"
+            >
+              <ArrowDown className="h-3.5 w-3.5 text-white/65" />
+              <span>下移一层</span>
+            </button>
+
+            {/* Hide / Show */}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                if (contextMenu.targetType === "freeform") {
+                  updateFreeNode(contextMenu.id, { hidden: !ctxIsHidden });
+                } else {
+                  updateElementOverride(contextMenu.id, {
+                    hidden: !ctxIsHidden,
+                  });
+                }
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/85 transition hover:bg-white/10 hover:text-white"
+            >
+              {ctxIsHidden ? (
+                <Eye className="h-3.5 w-3.5 text-amber-300" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5 text-white/65" />
+              )}
+              <span>{ctxIsHidden ? "显示" : "隐藏"}</span>
+            </button>
+
+            {/* Reset style (DOM element) */}
+            {contextMenu.targetType === "dom" && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  resetElementOverride(contextMenu.id);
+                  setContextMenu(null);
+                  showToast("已复位元素样式");
+                }}
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-white/85 transition hover:bg-white/10 hover:text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-white/65" />
+                <span>复位样式</span>
+              </button>
+            )}
+
+            <div className="my-1 border-t border-white/10" />
+
+            {/* Delete */}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const targetId = contextMenu.id;
+                const isFree = contextMenu.targetType === "freeform";
+                setContextMenu(null);
+                if (isFree) {
+                  deleteFreeNode(targetId);
+                  showToast("已删除自由图层");
+                } else {
+                  updateElementOverride(targetId, { deleted: true });
+                  selectElement(null, null, "");
+                  updateSelectedRectIfChanged(null);
+                  setHoverRect(null);
+                  setHoverLabel("");
+                  showToast("已删除，按 Ctrl+Z 可撤销");
+                }
+              }}
+              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left font-medium text-rose-300 transition hover:bg-rose-500/20 hover:text-rose-200"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>删除</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

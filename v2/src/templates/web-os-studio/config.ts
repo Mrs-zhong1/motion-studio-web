@@ -24,8 +24,8 @@ export interface WebOsAppDefinition {
   subtitle: string;
   accent: string;
   defaultOpen: boolean;
-  /** Default desktop position in percentage of stage width/height */
-  defaultPos: { xPct: number; yPx: number };
+  /** Default desktop position in pixels within the single-viewport stage */
+  defaultPos: { x: number; y: number };
   /** Default desktop window width in px */
   defaultWidth: number;
 }
@@ -56,13 +56,25 @@ export interface WebOsSoundPad {
   cue: "click" | "chime" | "whoosh" | "hover";
 }
 
+export interface WebOsHighlightItem {
+  value: string;
+  title: string;
+  detail: string;
+}
+
 export interface WebOsStudioProfile {
+  purposeBadge: string;
+  displayName: string;
+  roleTag: string;
+  availability: string;
   studioCode: string;
   location: string;
   email: string;
+  wechat: string;
   version: string;
   manifestoLead: string;
   manifestoBody: string;
+  highlights: WebOsHighlightItem[];
   stats: Array<{ value: string; label: string }>;
   disciplines: string[];
   briefScopes: string[];
@@ -73,7 +85,7 @@ export const WEB_OS_SECTIONS: TemplateSectionSpec[] = [
   {
     id: "desktop",
     label: "云端交互桌面",
-    description: "全视口可拖拽毛玻璃窗口、沉浸壁纸切换与底部磁吸程序坞",
+    description: "单屏精准双窗布局、流体壁纸切换与常驻标签程序坞",
     defaultEnabled: true,
   },
   {
@@ -86,9 +98,9 @@ export const WEB_OS_SECTIONS: TemplateSectionSpec[] = [
 
 export const DEFAULT_WEB_OS_CONFIG: TemplateCustomConfig = {
   brandName: "云端桌面 · AETHER OS",
-  heroTitle: "像操作电脑一样，探索我们的作品",
+  heroTitle: "用可交互的云端桌面，呈现个人简介与精选作品",
   heroSubtitle:
-    "将数字工作室浓缩为一套可拖拽、可聆听、可交互的云端桌面系统。自由排列窗口，切换流体壁纸，在浏览器中体验近乎原生的空间秩序。",
+    "专为独立创作者与数字工作室设计的桌面式官网：左侧介绍定位与合作方式，右侧直接切换精选作品，底部 Dock 一键唤起更多应用。",
   accentColor: "#38BDF8",
   motionSpeed: 1,
   enableWebGL: true,
@@ -96,7 +108,7 @@ export const DEFAULT_WEB_OS_CONFIG: TemplateCustomConfig = {
     desktop: true,
     cta: true,
   },
-  ctaText: "开启项目委托",
+  ctaText: "一键预约合作",
   plugins: {
     stagePlugin: "default",
     headlinePlugin: "default",
@@ -117,7 +129,7 @@ export const WEB_OS_WALLPAPER_THEMES: WebOsWallpaperTheme[] = [
     fallbackGradient:
       "radial-gradient(circle at 18% 22%, rgba(56,189,248,0.28), transparent 46%), radial-gradient(circle at 82% 76%, rgba(99,102,241,0.26), transparent 52%), linear-gradient(145deg, #060913 0%, #0B1426 52%, #070C17 100%)",
     swatchGradient: "linear-gradient(135deg, #0F2942 0%, #38BDF8 100%)",
-    surfaceTint: "rgba(10, 16, 28, 0.76)",
+    surfaceTint: "rgba(10, 16, 28, 0.80)",
   },
   {
     id: "warm-atelier",
@@ -127,7 +139,7 @@ export const WEB_OS_WALLPAPER_THEMES: WebOsWallpaperTheme[] = [
     fallbackGradient:
       "radial-gradient(circle at 22% 24%, rgba(214,211,209,0.20), transparent 46%), radial-gradient(circle at 78% 72%, rgba(120,113,108,0.24), transparent 50%), linear-gradient(145deg, #11100F 0%, #1F1D1B 52%, #131211 100%)",
     swatchGradient: "linear-gradient(135deg, #2B2825 0%, #A8A29E 100%)",
-    surfaceTint: "rgba(22, 20, 18, 0.78)",
+    surfaceTint: "rgba(22, 20, 18, 0.82)",
   },
   {
     id: "amber-dusk",
@@ -137,54 +149,54 @@ export const WEB_OS_WALLPAPER_THEMES: WebOsWallpaperTheme[] = [
     fallbackGradient:
       "radial-gradient(circle at 20% 28%, rgba(245,158,11,0.26), transparent 48%), radial-gradient(circle at 80% 74%, rgba(234,88,12,0.24), transparent 52%), linear-gradient(145deg, #0F0908 0%, #24120C 52%, #120B08 100%)",
     swatchGradient: "linear-gradient(135deg, #5C2414 0%, #F59E0B 100%)",
-    surfaceTint: "rgba(22, 13, 10, 0.78)",
+    surfaceTint: "rgba(22, 13, 10, 0.82)",
   },
 ];
 
 export const WEB_OS_APPS: WebOsAppDefinition[] = [
   {
     id: "about",
-    title: "关于工作室.md",
-    shortLabel: "关于工作室",
-    fileTag: "README.MD",
-    subtitle: "工作室宣言、方法论与核心指标",
+    title: "关于我.md",
+    shortLabel: "关于我",
+    fileTag: "ABOUT.MD",
+    subtitle: "个人 / 工作室简介、核心亮点与快速预约",
     accent: "#38BDF8",
     defaultOpen: true,
-    defaultPos: { xPct: 3.5, yPx: 148 },
-    defaultWidth: 420,
+    defaultPos: { x: 48, y: 56 },
+    defaultWidth: 440,
   },
   {
     id: "reel",
     title: "作品放映厅.app",
-    shortLabel: "作品放映厅",
+    shortLabel: "作品集",
     fileTag: "REEL.APP",
-    subtitle: "4 组精选视觉案例与高帧率交互档案",
+    subtitle: "精选封面作品展示与 4 组可切换案例",
     accent: "#818CF8",
     defaultOpen: true,
-    defaultPos: { xPct: 38, yPx: 132 },
-    defaultWidth: 560,
+    defaultPos: { x: 520, y: 56 },
+    defaultWidth: 640,
   },
   {
     id: "sound",
     title: "氛围声效台.app",
-    shortLabel: "氛围声效台",
+    shortLabel: "声效台",
     fileTag: "SYNTH.APP",
     subtitle: "Web Audio 实时环境音合成与频谱律动",
     accent: "#34D399",
     defaultOpen: false,
-    defaultPos: { xPct: 12, yPx: 210 },
+    defaultPos: { x: 160, y: 76 },
     defaultWidth: 440,
   },
   {
     id: "contact",
     title: "合作联络.app",
-    shortLabel: "合作联络",
+    shortLabel: "联系我",
     fileTag: "BRIEF.APP",
-    subtitle: "一键复制邮箱与项目需求卡片",
+    subtitle: "一键复制微信/邮箱与项目预约表单",
     accent: "#F59E0B",
     defaultOpen: false,
-    defaultPos: { xPct: 48, yPx: 186 },
-    defaultWidth: 440,
+    defaultPos: { x: 420, y: 72 },
+    defaultWidth: 460,
   },
 ];
 
@@ -194,13 +206,13 @@ export const WEB_OS_REEL_CASES: WebOsReelCase[] = [
     index: "01",
     title: "暗房银幕 · 光影叙事展厅",
     enTitle: "NOCTURNE CINEMA STAGE",
-    category: "影像交互官网",
+    category: "影像官网",
     year: "2026",
     duration: "01:48",
     resolution: "4K · 60FPS",
-    image: assetPath("/assets/templates/cinema-01.png"),
+    image: assetPath("/assets/templates/webos-reel-01.jpg"),
     summary:
-      "为独立电影与视觉艺术节打造的宽银幕滚动展厅，融合胶片颗粒着色器与物理阻尼分镜转场。",
+      "为独立影像与视觉艺术节打造的宽银幕滚动展厅，融合胶片颗粒着色器与物理阻尼分镜转场。",
     tags: ["WebGL 着色器", "宽银幕叙事", "实时调色"],
   },
   {
@@ -208,13 +220,13 @@ export const WEB_OS_REEL_CASES: WebOsReelCase[] = [
     index: "02",
     title: "静谧体块 · 空间建筑档案",
     enTitle: "MONOLITH ARCHIVE",
-    category: "建筑数字空间",
+    category: "空间建筑",
     year: "2026",
     duration: "02:15",
     resolution: "4K · 60FPS",
-    image: assetPath("/assets/templates/arch-01.png"),
+    image: assetPath("/assets/templates/webos-reel-02.jpg"),
     summary:
-      "以精准的网格比例与昼夜光影演算呈现现代主义建筑作品，让图纸与实景照片自然呼吸。",
+      "以精准的网格比例与昼夜光影演算呈现现代主义建筑作品，让图纸与实景影像自然呼吸。",
     tags: ["空间网格", "光影演算", "极简排版"],
   },
   {
@@ -222,11 +234,11 @@ export const WEB_OS_REEL_CASES: WebOsReelCase[] = [
     index: "03",
     title: "新锐刊物 · 动态编辑系统",
     enTitle: "KINETIC EDITORIAL",
-    category: "文化出版平台",
+    category: "数字出版",
     year: "2025",
     duration: "01:32",
     resolution: "4K · 60FPS",
-    image: assetPath("/assets/templates/editorial-01.png"),
+    image: assetPath("/assets/templates/persona-work-01.jpg"),
     summary:
       "打破传统图文阅读边界，结合中文逐字拆解动效与丝滑翻页节奏，重构线上长文阅读仪式感。",
     tags: ["字体排印", "阅读节奏", "视觉编辑"],
@@ -234,16 +246,16 @@ export const WEB_OS_REEL_CASES: WebOsReelCase[] = [
   {
     id: "case-agency",
     index: "04",
-    title: "无界实验 · 品牌体验旗舰",
-    enTitle: "AETHER BRAND FLAGSHIP",
-    category: "品牌创意旗舰",
+    title: "折射晶体 · 光学视觉旗舰",
+    enTitle: "PRISM OPTICS FLAGSHIP",
+    category: "品牌旗舰",
     year: "2025",
     duration: "02:04",
     resolution: "4K · 60FPS",
-    image: assetPath("/assets/templates/agency-case-01.png"),
+    image: assetPath("/assets/templates/prism-glass-02.jpg"),
     summary:
-      "为前沿科技与设计品牌定制的交互旗舰站，将微交互声效与流体视觉融为统一的数字语言。",
-    tags: ["品牌识别", "触感声效", "全栈前端"],
+      "为前沿科技与设计品牌定制的交互旗舰站，将微交互声效与光学折射视觉融为统一的数字语言。",
+    tags: ["品牌识别", "光学视觉", "全栈前端"],
   },
 ];
 
@@ -295,19 +307,41 @@ export const WEB_OS_SOUND_PADS: WebOsSoundPad[] = [
 ];
 
 export const WEB_OS_STUDIO_PROFILE: WebOsStudioProfile = {
+  purposeBadge: "交互式个人 / 工作室桌面官网",
+  displayName: "林深 · AETHER STUDIO",
+  roleTag: "独立数字设计师 & 创意工程工作室",
+  availability: "开放预约",
   studioCode: "AETHER.OS // BUILD 2026.08",
-  location: "上海 · 创意数字实验室",
+  location: "上海 · 远程支持全球项目",
   email: "hello@aether-os.studio",
-  version: "v4.2",
-  manifestoLead: "我们不制作千篇一律的模板页面，而是为品牌构建可探索的数字桌面与空间体验。",
+  wechat: "AetherStudio_SH",
+  version: "v4.5",
+  manifestoLead: "用可交互的云端桌面，呈现个人简介与精选作品。",
   manifestoBody:
-    "AETHER OS 是一支由交互设计师、图形着色器工程师与声音设计师组成的独立创意工作室。我们相信优秀的数字作品应当像一件精良的桌面工具：每一次拖拽、聚焦与切换，都拥有克制而确切的物理回响。",
+    "将品牌介绍、代表作画廊、环境声效与合作预约浓缩进一套直观的多窗口桌面。访客打开即可自由拖拽窗口、切换作品与一键联络。",
+  highlights: [
+    {
+      value: "42+",
+      title: "上线数字官网",
+      detail: "覆盖品牌发布与个人主页",
+    },
+    {
+      value: "60fps",
+      title: "原生级顺滑交互",
+      detail: "可拖拽窗口与流体光影",
+    },
+    {
+      value: "14天",
+      title: "快速定制交付",
+      detail: "支持源码导出与私有部署",
+    },
+  ],
   stats: [
     { value: "42+", label: "上线数字作品" },
     { value: "60fps", label: "流畅交互帧率" },
-    { value: "100%", label: "原研视觉工程" },
+    { value: "14天", label: "快速定制交付" },
   ],
-  disciplines: ["交互桌面系统", "WebGL 光影叙事", "设计工程交付", "触感声效设计"],
-  briefScopes: ["品牌互动官网", "产品发布展厅", "创意桌面作品集", "设计系统升级"],
-  briefTimelines: ["2–4 周冲刺", "1–2 个月定制", "长期设计顾问"],
+  disciplines: ["交互桌面官网", "品牌视觉动效", "作品集定制", "前端工程交付"],
+  briefScopes: ["个人桌面主页", "工作室互动官网", "产品发布展厅", "视觉动效升级"],
+  briefTimelines: ["2 周快速上线", "1 个月深度定制", "长期设计顾问"],
 };

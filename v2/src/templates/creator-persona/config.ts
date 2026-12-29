@@ -126,7 +126,7 @@ export const CREATOR_PERSONA_PROFILE: CreatorProfile = {
   location: "上海 · 静安",
   timezone: "UTC+8",
   email: "hello@linstudio.design",
-  avatar: assetPath("/assets/templates/fashion-01.png"),
+  avatar: assetPath("/assets/templates/persona-avatar.jpg"),
   bio: "在设计与代码的交界处工作 7 年，相信微小的物理阻尼、精准的字体节奏与克制的光影层次，能让网站在 3 秒内被记住。",
   roleTags: ["交互设计", "创意前端", "着色器动效", "设计系统"],
   stats: [
@@ -147,7 +147,7 @@ export const CREATOR_PERSONA_WORKS: CreatorWorkItem[] = [
     role: "主创设计 & 前端架构",
     metrics: "停留时长 +142%",
     span: "wide",
-    image: assetPath("/assets/templates/editorial-01.png"),
+    image: assetPath("/assets/templates/persona-work-01.jpg"),
     summary:
       "为独立设计年鉴打造的沉浸式数字阅读体验，融合印刷级网格节奏与丝滑章节切换，让长文与影像自然呼吸。",
     highlights: [
@@ -167,7 +167,7 @@ export const CREATOR_PERSONA_WORKS: CreatorWorkItem[] = [
     role: "创意指导 & 交互实现",
     metrics: "线索转化 +68%",
     span: "compact",
-    image: assetPath("/assets/templates/agency-case-02.png"),
+    image: assetPath("/assets/templates/prism-glass-02.jpg"),
     summary:
       "以玻璃折射光感与低饱和暗色空间承载品牌故事，将作品集展示转化为具有触感的交互漫游。",
     highlights: [
@@ -187,7 +187,7 @@ export const CREATOR_PERSONA_WORKS: CreatorWorkItem[] = [
     role: "视觉编程 & 动效设计",
     metrics: "单周访问 12W+",
     span: "compact",
-    image: assetPath("/assets/templates/cinema-02.png"),
+    image: assetPath("/assets/templates/webos-reel-01.jpg"),
     summary:
       "受电影宽银幕取景启发，通过克制的明暗层次与流体轨迹着色器，为独立影像创作者构建个人展映厅。",
     highlights: [
@@ -207,7 +207,7 @@ export const CREATOR_PERSONA_WORKS: CreatorWorkItem[] = [
     role: "全链路设计开发",
     metrics: "精选推荐 ×4",
     span: "wide",
-    image: assetPath("/assets/templates/gallery-02.png"),
+    image: assetPath("/assets/templates/webos-reel-02.jpg"),
     summary:
       "以美术馆留白比例与卡片微距悬浮为核心，让每一件独立器物与摄影作品在暗色展陈中呈现雕塑质感。",
     highlights: [

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useWhiteboard, type ScannedLayerItem } from "@/lib/whiteboard";
 import { cn } from "@/lib/utils";
+import { EffectsPickerModal } from "./EffectsPickerModal";
 
 export interface StudioLeftPanelProps {
   className?: string;
@@ -52,6 +53,7 @@ export function StudioLeftPanel({ className }: StudioLeftPanelProps) {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [deletedSectionOpen, setDeletedSectionOpen] = useState(true);
+  const [effectsModalOpen, setEffectsModalOpen] = useState(false);
 
   const groupedLayers = useMemo(() => {
     const images: ScannedLayerItem[] = [];
@@ -87,12 +89,7 @@ export function StudioLeftPanel({ className }: StudioLeftPanelProps) {
     return null;
   }
 
-  const handleInsert = (kind: "free-text" | "free-image" | "free-button" | "free-effect") => {
-    const activeEffectCount =
-      kind === "free-effect"
-        ? freeNodes.filter((n) => n.kind === "free-effect" && !n.hidden).length
-        : 0;
-
+  const handleInsert = (kind: "free-text" | "free-image" | "free-button") => {
     const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
     const offset = (freeNodes.length % 5) * 28;
     addFreeNode(kind, {
@@ -100,16 +97,34 @@ export function StudioLeftPanel({ className }: StudioLeftPanelProps) {
       y: Math.max(96, Math.round(scrollY + 110 + offset)),
     });
 
-    if (kind === "free-effect" && activeEffectCount >= 2) {
+    const labels: Record<typeof kind, string> = {
+      "free-text": "已插入自由文本，可拖拽或双击改字",
+      "free-image": "已插入自由图片卡，可在右侧替换图片",
+      "free-button": "已插入磁吸交互按钮",
+    };
+    showToast(labels[kind]);
+    setMobileOpen(false);
+  };
+
+  const handleSelectEffectFromModal = (componentId: string, label: string) => {
+    const activeEffectCount = freeNodes.filter(
+      (n) => n.kind === "free-effect" && !n.hidden
+    ).length;
+
+    const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
+    const offset = (freeNodes.length % 5) * 28;
+    addFreeNode("free-effect", {
+      effectPluginId: componentId,
+      effectId: componentId,
+      label,
+      x: 100 + offset,
+      y: Math.max(96, Math.round(scrollY + 110 + offset)),
+    });
+
+    if (activeEffectCount >= 2) {
       showToast("已叠加多个实时特效层，建议控制在 2 层以内以保持流畅");
     } else {
-      const labels: Record<typeof kind, string> = {
-        "free-text": "已插入自由文本，可拖拽或双击改字",
-        "free-image": "已插入自由图片卡，可在右侧替换图片",
-        "free-button": "已插入磁吸交互按钮",
-        "free-effect": "已插入实时光影特效层",
-      };
-      showToast(labels[kind]);
+      showToast(`已插入特效层「${label}」`);
     }
     setMobileOpen(false);
   };
@@ -190,7 +205,8 @@ export function StudioLeftPanel({ className }: StudioLeftPanelProps) {
 
             <button
               type="button"
-              onClick={() => handleInsert("free-effect")}
+              data-testid="add-free-effect-btn"
+              onClick={() => setEffectsModalOpen(true)}
               className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs font-medium text-white/90 transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/12"
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-fuchsia-400" />
@@ -488,6 +504,13 @@ export function StudioLeftPanel({ className }: StudioLeftPanelProps) {
           </div>
         </div>
       </aside>
+
+      <EffectsPickerModal
+        open={effectsModalOpen}
+        mode="insert"
+        onClose={() => setEffectsModalOpen(false)}
+        onSelectEffect={handleSelectEffectFromModal}
+      />
     </>
   );
 }

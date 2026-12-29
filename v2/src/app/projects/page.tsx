@@ -13,6 +13,7 @@ import {
   Layers,
   Pencil,
   Plus,
+  Send,
   Sparkles,
   Trash2,
   Upload,
@@ -466,6 +467,15 @@ export default function ProjectsPage() {
 
                     {/* Secondary Utility Actions */}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/10 pt-3">
+                      <Link
+                        href={`/community?submit=${encodeURIComponent(project.id)}`}
+                        data-testid="project-submit-community-btn"
+                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition hover:border-cyan-300/50 hover:bg-cyan-400/20 hover:text-white"
+                      >
+                        <Send className="h-3 w-3" />
+                        <span>投稿广场</span>
+                      </Link>
+
                       <button
                         type="button"
                         onClick={() => handleExportHtml(project)}

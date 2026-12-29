@@ -136,7 +136,7 @@ export const PRISM_OPTICS_WORKS: PrismOpticsWork[] = [
     opticsSpec: "50mm · f/1.4 · 竖纹柱面折射",
     refractiveIndex: "n = 1.52",
     aspect: "wide",
-    image: assetPath("/assets/templates/arch-02.png"),
+    image: assetPath("/assets/templates/prism-glass-01.jpg"),
     caption:
       "以高透竖纹长虹玻璃切分自然天光，在混凝土与金属立面之间形成随视角流动的微色散光带。",
   },
@@ -150,7 +150,7 @@ export const PRISM_OPTICS_WORKS: PrismOpticsWork[] = [
     opticsSpec: "85mm · f/2.0 · Bayer 4×4 矩阵",
     refractiveIndex: "n = 1.49",
     aspect: "tall",
-    image: assetPath("/assets/templates/editorial-02.png"),
+    image: assetPath("/assets/templates/prism-glass-02.jpg"),
     caption:
       "将传统印刷网点与实时像素半调着色器转译为可交互的线上画册，在虚实切换间重现纸面肌理。",
   },
@@ -164,7 +164,7 @@ export const PRISM_OPTICS_WORKS: PrismOpticsWork[] = [
     opticsSpec: "35mm · f/1.8 · 四色高斯流体",
     refractiveIndex: "n = 1.61",
     aspect: "cinema",
-    image: assetPath("/assets/templates/agency-case-03.png"),
+    image: assetPath("/assets/templates/persona-work-01.jpg"),
     caption:
       "为先锋工业与消费电子品牌打造四色流体光谱系统，让每一次指针掠过都触发细腻的色温回应。",
   },

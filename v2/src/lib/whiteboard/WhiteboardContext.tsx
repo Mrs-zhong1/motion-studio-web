@@ -22,6 +22,7 @@ import {
   normalizePluginBindings,
   normalizeTemplateConfig,
   type CustomMediaConfig,
+  type FreeNodeReorderDirection,
   type NodeTransform,
   type NormalizedTemplateConfig,
   type PendingLabPluginPayload,
@@ -39,6 +40,7 @@ import {
   type SavedProjectRecord,
 } from "./projects-store";
 import {
+  GLOBAL_MOOD_PRESETS,
   createFreeformNode,
   normalizeFreeformNode,
   normalizeFreeformNodes,
@@ -101,10 +103,13 @@ export interface WhiteboardContextValue {
   resetElementOverride: (id: string) => void;
   addFreeNode: (
     kind: FreeformNode["kind"],
-    initial?: Partial<FreeformNode>
+    initialPatch?: Partial<FreeformNode>
   ) => string;
   updateFreeNode: (id: string, patch: Partial<FreeformNode>) => void;
   deleteFreeNode: (id: string) => void;
+  duplicateFreeNode: (id: string) => void;
+  reorderFreeNode: (id: string, direction: FreeNodeReorderDirection) => void;
+  applyGlobalMood: (moodId: string) => void;
   scannedLayers: ScannedLayerItem[];
   setScannedLayers: (layers: ScannedLayerItem[]) => void;
   replayCounter: number;
@@ -828,8 +833,11 @@ export function WhiteboardProvider({
   );
 
   const addFreeNode = useCallback(
-    (kind: FreeformNode["kind"], initial?: Partial<FreeformNode>): string => {
-      const node = createFreeformNode(kind, initial);
+    (
+      kind: FreeformNode["kind"],
+      initialPatch?: Partial<FreeformNode>
+    ): string => {
+      const node = createFreeformNode(kind, initialPatch);
       commitSnapshot((current) => ({
         ...current,
         freeNodes: [...current.freeNodes, node],
@@ -902,6 +910,157 @@ export function WhiteboardProvider({
       tactileSound.playClick();
     },
     [commitSnapshot]
+  );
+
+  const duplicateFreeNode = useCallback(
+    (id: string) => {
+      if (!id) return;
+      const nodes = historyPresentRef.current.freeNodes;
+      const source = nodes.find((n) => n.id === id);
+      if (!source) return;
+
+      const maxZ = nodes.reduce((acc, item, idx) => {
+        const z =
+          typeof item.zIndex === "number" && Number.isFinite(item.zIndex)
+            ? item.zIndex
+            : idx + 1;
+        return Math.max(acc, z);
+      }, 0);
+
+      const { id: _discardId, ...restSource } = source;
+      void _discardId;
+      const cloneLabel = source.label.endsWith(" 副本")
+        ? source.label
+        : `${source.label} 副本`;
+
+      const clone = createFreeformNode(source.kind, {
+        ...restSource,
+        label: cloneLabel,
+        x: source.x + 28,
+        y: source.y + 28,
+        zIndex: Math.min(9999, maxZ + 1),
+      });
+
+      commitSnapshot((current) => ({
+        ...current,
+        freeNodes: [...current.freeNodes, clone],
+      }));
+      setSelectedElementId(clone.id);
+      setSelectedElementKind(clone.kind);
+      setSelectedElementLabel(clone.label);
+      tactileSound.playClick();
+    },
+    [commitSnapshot]
+  );
+
+  const reorderFreeNode = useCallback(
+    (id: string, direction: FreeNodeReorderDirection) => {
+      if (!id) return;
+      const existingNodes = historyPresentRef.current.freeNodes;
+      const existingIdx = existingNodes.findIndex((n) => n.id === id);
+      if (existingIdx === -1) return;
+
+      const preSorted = existingNodes
+        .map((node, idx) => ({
+          node,
+          idx,
+          z:
+            typeof node.zIndex === "number" && Number.isFinite(node.zIndex)
+              ? node.zIndex
+              : idx + 1,
+        }))
+        .sort((a, b) => (a.z !== b.z ? a.z - b.z : a.idx - b.idx));
+      const prePos = preSorted.findIndex((item) => item.node.id === id);
+      if (prePos === -1) return;
+      const preTargetPos = direction === "up" ? prePos + 1 : prePos - 1;
+      if (preTargetPos < 0 || preTargetPos >= preSorted.length) {
+        const curZ = preSorted[prePos].z;
+        const nextZ =
+          direction === "up"
+            ? Math.min(9999, curZ + 1)
+            : Math.max(0, curZ - 1);
+        if (nextZ === preSorted[prePos].node.zIndex) return;
+      }
+
+      commitSnapshot((current) => {
+        const sorted = current.freeNodes
+          .map((node, idx) => ({
+            node,
+            idx,
+            z:
+              typeof node.zIndex === "number" && Number.isFinite(node.zIndex)
+                ? node.zIndex
+                : idx + 1,
+          }))
+          .sort((a, b) => (a.z !== b.z ? a.z - b.z : a.idx - b.idx));
+
+        const pos = sorted.findIndex((item) => item.node.id === id);
+        if (pos === -1) return current;
+
+        const targetPos = direction === "up" ? pos + 1 : pos - 1;
+        if (targetPos >= 0 && targetPos < sorted.length) {
+          const temp = sorted[pos];
+          sorted[pos] = sorted[targetPos];
+          sorted[targetPos] = temp;
+
+          return {
+            ...current,
+            freeNodes: sorted.map((item, orderIdx) => ({
+              ...item.node,
+              zIndex: orderIdx + 1,
+            })),
+          };
+        }
+
+        const currentZ = sorted[pos].z;
+        const nextZ =
+          direction === "up"
+            ? Math.min(9999, currentZ + 1)
+            : Math.max(0, currentZ - 1);
+        if (nextZ === sorted[pos].node.zIndex) return current;
+
+        return {
+          ...current,
+          freeNodes: current.freeNodes.map((n) =>
+            n.id === id ? { ...n, zIndex: nextZ } : n
+          ),
+        };
+      });
+      tactileSound.playClick();
+    },
+    [commitSnapshot]
+  );
+
+  const applyGlobalMood = useCallback(
+    (moodId: string) => {
+      const mood = GLOBAL_MOOD_PRESETS.find((item) => item.id === moodId);
+      if (!mood) return;
+
+      commitSnapshot((current) => ({
+        ...current,
+        config: {
+          ...current.config,
+          accentColor: mood.accentColor,
+        },
+        freeNodes: current.freeNodes.map((node) => {
+          if (node.kind !== "free-effect" || node.syncTemplateAccent === false) {
+            return node;
+          }
+          return (
+            normalizeFreeformNode({
+              ...node,
+              effectColorA: mood.accentColor,
+              effectColorB: mood.secondaryColor,
+              effectColorC: mood.tertiaryColor,
+            }) ?? node
+          );
+        }),
+      }));
+
+      showToast(`已切换全站氛围「${mood.name}」`);
+      tactileSound.playChime();
+    },
+    [commitSnapshot, showToast]
   );
 
   const triggerMotionReplay = useCallback(() => {
@@ -1101,6 +1260,9 @@ export function WhiteboardProvider({
       addFreeNode,
       updateFreeNode,
       deleteFreeNode,
+      duplicateFreeNode,
+      reorderFreeNode,
+      applyGlobalMood,
       scannedLayers,
       setScannedLayers,
       replayCounter,
@@ -1154,6 +1316,9 @@ export function WhiteboardProvider({
       addFreeNode,
       updateFreeNode,
       deleteFreeNode,
+      duplicateFreeNode,
+      reorderFreeNode,
+      applyGlobalMood,
       scannedLayers,
       replayCounter,
       triggerMotionReplay,

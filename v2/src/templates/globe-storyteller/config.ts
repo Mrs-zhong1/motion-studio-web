@@ -96,7 +96,7 @@ export const GLOBE_CITIES: GlobeCitySpec[] = [
     summary:
       "坐落于黄浦江畔的全局中枢，统筹跨洲数字平台架构、旗舰展陈空间策略与全球多节点低延迟实时同步网络。",
     address: "上海市徐汇滨江云锦路 701 号西岸智塔",
-    photo: assetPath("/assets/templates/arch-01.png"),
+    photo: assetPath("/assets/templates/globe-shanghai.jpg"),
     photoAlt: "上海旗舰总部建筑空间实景",
     accentHex: "#38BDF8",
     capabilities: ["全球总控架构", "旗舰空间策展", "跨洲实时同步"],
@@ -121,7 +121,7 @@ export const GLOBE_CITIES: GlobeCitySpec[] = [
     summary:
       "专注于建筑级沉浸声学、交互式影院级光影编排与微触觉反馈系统，为奢华旅宿与数字展厅雕琢感官细节。",
     address: "东京都港区南青山 5-7-21 声学实验馆",
-    photo: assetPath("/assets/templates/cinema-01.png"),
+    photo: assetPath("/assets/templates/globe-tokyo.jpg"),
     photoAlt: "东京声学实验室光影空间实景",
     accentHex: "#60A5FA",
     capabilities: ["三维声场建模", "影院光影叙事", "微触觉交互"],
@@ -146,7 +146,7 @@ export const GLOBE_CITIES: GlobeCitySpec[] = [
     summary:
       "植根于玛黑区的造型与艺术指导工坊，将法式建筑比例、高定材质语言与当代数字交互语法融为一体。",
     address: "巴黎第三区图雷纳街 84 号艺术工坊",
-    photo: assetPath("/assets/templates/fashion-01.png"),
+    photo: assetPath("/assets/templates/globe-paris.jpg"),
     photoAlt: "巴黎造型工坊高定美学空间实景",
     accentHex: "#818CF8",
     capabilities: ["品牌视觉定调", "高定材质工艺", "欧洲巡展策划"],
@@ -171,7 +171,7 @@ export const GLOBE_CITIES: GlobeCitySpec[] = [
     summary:
       "秉承瑞士精密工程传统，主导实时渲染管线、高并发分布式云端算力编排与零误差排版系统的底层研发。",
     address: "苏黎世利马特河畔工业设计园 19 号",
-    photo: assetPath("/assets/templates/editorial-01.png"),
+    photo: assetPath("/assets/templates/globe-zurich.jpg"),
     photoAlt: "苏黎世精密研发中心空间实景",
     accentHex: "#22D3EE",
     capabilities: ["实时渲染内核", "分布式云算力", "精密设计系统"],
@@ -196,7 +196,7 @@ export const GLOBE_CITIES: GlobeCitySpec[] = [
     summary:
       "连接东南亚、大洋洲与中东市场的核心枢纽，提供跨国企业级 SaaS 落地方案、跨境合规架构与全时区运营支持。",
     address: "新加坡滨海湾金融中心二座 32 层",
-    photo: assetPath("/assets/templates/agency-case-01.png"),
+    photo: assetPath("/assets/templates/reel-cinema-01.jpg"),
     photoAlt: "新加坡亚太枢纽数字中枢空间实景",
     accentHex: "#34D399",
     capabilities: ["亚太企业交付", "跨境合规云网", "全时区运维"],
