@@ -45,6 +45,13 @@ interface TemplateMenuItem {
   dotColor: string;
 }
 
+const BLANK_CANVAS_ITEM: TemplateMenuItem = {
+  id: "blank-canvas",
+  shortName: "空白自由画布",
+  subtitle: "从零自由编排文字、图片、按钮与 WebGL 动效层",
+  dotColor: "#38BDF8",
+};
+
 const IMMERSIVE_TEMPLATES: TemplateMenuItem[] = [
   {
     id: "liquid-ink-reveal",
@@ -118,24 +125,6 @@ const IMMERSIVE_TEMPLATES: TemplateMenuItem[] = [
     subtitle: "纵深时空隧道沉浸漫游",
     dotColor: "#FB923C",
   },
-  {
-    id: "spatial-3d",
-    shortName: "穹境空间",
-    subtitle: "3D 空间摄影机漫游",
-    dotColor: "#38BDF8",
-  },
-  {
-    id: "infinite-portfolio",
-    shortName: "林屿展墙",
-    subtitle: "2.5D 无限画布作品集",
-    dotColor: "#A78BFA",
-  },
-  {
-    id: "interactive-pitch",
-    shortName: "星图企划",
-    subtitle: "交互式数据叙事简报",
-    dotColor: "#34D399",
-  },
 ];
 
 const CLASSIC_TEMPLATES: TemplateMenuItem[] = [
@@ -190,6 +179,7 @@ const CLASSIC_TEMPLATES: TemplateMenuItem[] = [
 ];
 
 const ALL_TEMPLATES: TemplateMenuItem[] = [
+  BLANK_CANVAS_ITEM,
   ...IMMERSIVE_TEMPLATES,
   ...CLASSIC_TEMPLATES,
 ];
@@ -493,6 +483,51 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
 
               {switcherOpen && (
                 <div className="absolute top-[calc(100%+8px)] left-0 z-[85] max-h-[70vh] w-[min(288px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-white/15 bg-[#0B0F19]/98 p-2 text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+                  <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-emerald-300">
+                    自由创作画布
+                  </div>
+                  <Link
+                    href="/templates/blank-canvas/?edit=1"
+                    onClick={(e) => {
+                      tactileSound.playClick();
+                      setSwitcherOpen(false);
+                      if (templateId === "blank-canvas") {
+                        e.preventDefault();
+                        return;
+                      }
+                      if (isDirty) {
+                        e.preventDefault();
+                        setPendingNavHref("/templates/blank-canvas/?edit=1");
+                      }
+                    }}
+                    className={cn(
+                      "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition",
+                      templateId === "blank-canvas"
+                        ? "bg-[#38BDF8]/15 text-white"
+                        : "text-white/85 hover:bg-white/10 hover:text-white"
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: BLANK_CANVAS_ITEM.dotColor }}
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">
+                          {BLANK_CANVAS_ITEM.shortName}
+                        </div>
+                        <div className="truncate text-[11px] text-white/50">
+                          {BLANK_CANVAS_ITEM.subtitle}
+                        </div>
+                      </div>
+                    </div>
+                    {templateId === "blank-canvas" && (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+                    )}
+                  </Link>
+
+                  <div className="my-2 h-px bg-white/10" />
+
                   <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-[#38BDF8]">
                     沉浸交互 {IMMERSIVE_TEMPLATES.length} 套
                   </div>

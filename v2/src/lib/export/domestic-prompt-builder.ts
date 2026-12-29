@@ -626,6 +626,20 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
         "星图坐标式高对比度收尾横幅 + 物理弹簧磁吸主按钮 + 全球据点落款页脚",
     },
   ],
+  "blank-canvas": [
+    {
+      id: "stage",
+      label: "自由画布舞台与氛围光场 (Freeform Stage)",
+      summary:
+        "全屏极简自由创作工作台，支持深邃暗夜（#07090F）与温润纸白（#F5F3EE）画布底色一键切换，并可挂载全屏 WebGL 氛围着色器与自由叠加图层",
+    },
+    {
+      id: "starter",
+      label: "居中起始排版卡片与主行动按钮 (Starter Block)",
+      summary:
+        "克制高对比度的居中起始标题、说明文案与主行动按钮卡片，便于在此基础上自由扩展排版、图片画幅与交互模块",
+    },
+  ],
 };
 
 const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
@@ -652,6 +666,7 @@ const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
   "liquid-ink-reveal": "水墨流光 流体交互站（Liquid Ink Reveal / 实时墨韵扩散与东方流光）",
   "scrollytelling-reel": "卷轴叙事 电影分镜站（Scrollytelling Reel / 滚动驱动多幕宽银幕卷轴）",
   "globe-storyteller": "星球坐标 3D 全球漫游站（Globe Storyteller / 3D 经纬星球与跨洲叙事）",
+  "blank-canvas": "空白自由画布（Blank Canvas / 自由搭建与动效创作工作台）",
 };
 
 const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
@@ -678,6 +693,7 @@ const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
   "liquid-ink-reveal": "Liquid Ink Reveal Fluid Interactive Showcase (LiquidInkRevealTemplate)",
   "scrollytelling-reel": "Scrollytelling Reel Cinematic Storyboard Showcase (ScrollytellingReelTemplate)",
   "globe-storyteller": "Globe Storyteller 3D Interactive Atlas Showcase (GlobeStorytellerTemplate)",
+  "blank-canvas": "Blank Freeform Studio Canvas (BlankCanvasTemplate)",
 };
 
 const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
@@ -726,6 +742,8 @@ const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
     "多幕分镜卷轴必须实现左侧固定 2.39:1 电影视口与右侧四幕叙事轨道滚动及点击双轨联动，顶部实时刷新时间码与章节进度；导演手记支持切换三种胶片调色风格并实时更新镜头参数对照。",
   "globe-storyteller":
     "3D 经纬星球画布必须支持真实指针拖拽旋转与惯性自转，点击 5 座全球坐标站点自动平滑旋转聚焦并刷新经纬度、时区与人文叙事卡；跨洲数据看板支持切换航线视图实时更新统计读数。",
+  "blank-canvas":
+    "全屏自由画布必须支持深色（#07090F）与浅色（#F5F3EE）底色实时切换、背景氛围光场 WebGL 渲染、居中起始排版卡片清晰可读，以及磁吸风格主行动按钮反馈与移动端自适应无横向溢出。",
 };
 
 function isSectionEnabled(
@@ -1003,6 +1021,16 @@ function getAestheticGuidelines(
           "` 用于大圆脉冲航线、当前选中城市信标与经纬度 HUD。",
         "- **严禁事项**：严禁使用静态世界地图截图或刺眼炫彩地球；3D 经纬球体必须由实时代码绘制并支持真实拖拽旋转、惯性自转与点击城市平滑对焦。",
         "- **交互灵魂**：可拖拽 3D 交互星球 + 5 座全球城市坐标一键聚焦与叙事卡联动 + 跨洲航线多视图遥测数据看板。",
+      ].join("\n");
+
+    case "blank-canvas":
+      return [
+        "- **模板定位**：空白自由画布（极简、克制的自由搭建起点，适合从零组合文字、图像、按钮与全屏背景着色器）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：支持**深邃暗夜底（`#07090F`）+ 冰白字（`#F5F7FB`）**与**温润纸白底（`#F5F3EE`）+ 浓墨字（`#111216`）**双底色无损切换；品牌强调色 `" +
+          accentColor +
+          "` 克制点缀标识光点、极淡氛围光晕与主行动按钮。",
+        "- **严禁事项**：严禁塞入多余装饰卡片、刺眼荧光霓虹边框或干扰创作视线的冗余区块，保持纯净建筑级留白与清晰层次。",
+        "- **交互灵魂**：全屏氛围画布 + 一键明暗底色切换 + 居中可编辑起始卡片与流畅进场动效。",
       ].join("\n");
   }
 }

@@ -207,6 +207,12 @@ const ACCENT_PRESETS: Record<TemplateId, { label: string; hex: string }[]> = {
     { label: "量子靛蓝", hex: "#818CF8" },
     { label: "航线珊瑚", hex: "#FB7185" },
   ],
+  "blank-canvas": [
+    { label: "天穹青", hex: "#38BDF8" },
+    { label: "柔光金", hex: "#E5C17B" },
+    { label: "电光紫", hex: "#A855F7" },
+    { label: "珊瑚粉", hex: "#F472B6" },
+  ],
 };
 
 export function LightCustomizerDrawer({

@@ -239,7 +239,7 @@ export function EditorialTemplate({
       <header
         className={cn(
           "z-30 w-full border-b border-black/10 bg-[#FAF8F4]/92 backdrop-blur-md",
-          embedded ? "relative" : "sticky top-0"
+          embedded ? "relative" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12">

@@ -395,7 +395,7 @@ export function GalleryTemplate({
       <div
         className={cn(
           "left-0 right-0 z-40 h-[2px] bg-[#111111]/8 pointer-events-none",
-          embedded ? "sticky top-0" : "fixed top-0"
+          embedded ? "sticky top-0" : "sticky top-12"
         )}
       >
         <div
@@ -409,7 +409,7 @@ export function GalleryTemplate({
       <header
         className={cn(
           "z-30 w-full border-b border-[#111111]/10 bg-[#F7F7F5]/92 backdrop-blur-md",
-          embedded ? "sticky top-[2px]" : "sticky top-[2px]"
+          embedded ? "sticky top-[2px]" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-4 py-3.5 sm:px-8 lg:px-12">

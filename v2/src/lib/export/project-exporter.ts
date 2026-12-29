@@ -264,6 +264,12 @@ const INDEX_CSS_THEME: Record<
     fontFamily:
       '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
   },
+  "blank-canvas": {
+    bg: "#07090F",
+    fg: "#F5F7FB",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
 };
 
 function buildIndexCss(templateId: TemplateId, config: TemplateConfig): string {
@@ -305,6 +311,153 @@ createRoot(document.getElementById("root")!).render(
 
 function buildAppTsx(templateId: TemplateId, config: TemplateConfig): string {
   const serializedConfig = JSON.stringify(config, null, 2);
+
+  if (templateId === "blank-canvas") {
+    return `import { useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(useGSAP);
+
+const CONFIG = ${serializedConfig} as const;
+
+export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [tone, setTone] = useState<"dark" | "light">("dark");
+  const [started, setStarted] = useState(false);
+
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const speed = Math.max(0.25, Math.min(3, CONFIG.motionSpeed || 1));
+  const isDark = tone === "dark";
+
+  useGSAP(
+    () => {
+      gsap.from(".starter-card", {
+        y: 24,
+        opacity: 0,
+        duration: 0.75 / speed,
+        ease: "power3.out",
+      });
+    },
+    { scope: rootRef }
+  );
+
+  return (
+    <div
+      ref={rootRef}
+      className={\`relative flex min-h-screen w-full flex-col overflow-x-clip transition-colors duration-300 \${
+        isDark ? "bg-[#07090F] text-[#F5F7FB]" : "bg-[#F5F3EE] text-[#111216]"
+      }\`}
+    >
+      {enabled("stage") && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0"
+          style={{
+            backgroundImage: isDark
+              ? \`radial-gradient(64% 48% at 50% 24%, \${CONFIG.accentColor}24 0%, rgba(7,9,15,0) 72%)\`
+              : \`radial-gradient(64% 48% at 50% 24%, \${CONFIG.accentColor}1c 0%, rgba(245,243,238,0) 72%)\`,
+          }}
+        />
+      )}
+
+      <header className="relative z-10 mx-auto flex w-full max-w-[1360px] items-center justify-between gap-4 px-6 py-5">
+        <div className="flex items-center gap-2.5 font-mono text-xs tracking-[0.2em] uppercase opacity-85">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{
+              backgroundColor: CONFIG.accentColor,
+              boxShadow: \`0 0 12px \${CONFIG.accentColor}\`,
+            }}
+          />
+          <span>{CONFIG.brandName}</span>
+        </div>
+
+        <div
+          className={\`inline-flex items-center gap-1 rounded-full border p-1 \${
+            isDark
+              ? "border-white/12 bg-white/5"
+              : "border-black/10 bg-black/5"
+          }\`}
+        >
+          <button
+            type="button"
+            onClick={() => setTone("dark")}
+            className={\`rounded-full px-3 py-1 text-xs font-medium transition-colors \${
+              isDark
+                ? "bg-white/15 text-white"
+                : "text-[#111216]/60 hover:text-[#111216]"
+            }\`}
+          >
+            深色底
+          </button>
+          <button
+            type="button"
+            onClick={() => setTone("light")}
+            className={\`rounded-full px-3 py-1 text-xs font-medium transition-colors \${
+              !isDark
+                ? "bg-[#111216] text-[#F5F3EE]"
+                : "text-white/60 hover:text-white"
+            }\`}
+          >
+            浅色底
+          </button>
+        </div>
+      </header>
+
+      <main className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 items-center justify-center px-6 py-16">
+        {enabled("starter") && (
+          <article
+            className={\`starter-card w-full max-w-2xl rounded-3xl border px-8 py-12 text-center backdrop-blur-xl sm:px-12 sm:py-14 \${
+              isDark
+                ? "border-white/10 bg-[#0B0F1A]/75 shadow-[0_24px_80px_rgba(0,0,0,0.45)]"
+                : "border-black/10 bg-white/80 shadow-[0_24px_80px_rgba(17,18,22,0.08)]"
+            }\`}
+          >
+            <div
+              className={\`mx-auto mb-6 inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-[11px] font-medium tracking-[0.16em] uppercase \${
+                isDark
+                  ? "border-white/12 bg-white/5 text-white/75"
+                  : "border-black/10 bg-black/5 text-[#111216]/75"
+              }\`}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: CONFIG.accentColor }}
+              />
+              <span>FREEFORM CANVAS</span>
+            </div>
+
+            <h1 className="text-3xl font-semibold leading-[1.18] tracking-tight sm:text-5xl">
+              {CONFIG.heroTitle}
+            </h1>
+            <p
+              className={\`mx-auto mt-5 max-w-xl text-sm leading-relaxed sm:text-base \${
+                isDark ? "text-slate-300/80" : "text-[#111216]/70"
+              }\`}
+            >
+              {CONFIG.heroSubtitle}
+            </p>
+
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setStarted(true)}
+                className="rounded-full px-7 py-3 text-sm font-medium text-[#07090F] transition-transform hover:-translate-y-0.5"
+                style={{ backgroundColor: CONFIG.accentColor }}
+              >
+                {started ? "画布已就绪 ✓" : \`\${CONFIG.ctaText} ↗\`}
+              </button>
+            </div>
+          </article>
+        )}
+      </main>
+    </div>
+  );
+}
+`;
+  }
 
   if (templateId === "cinema-stage") {
     return `import { useEffect, useRef, useState } from "react";
@@ -4247,7 +4400,7 @@ export default function App() {
             </button>
             <footer className="mt-14 flex justify-between border-t border-slate-800 pt-6 font-mono text-xs text-slate-500">
               <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
-              <span>Exported from Motion Studio V3</span>
+              <span>Exported from Motion Studio</span>
             </footer>
           </div>
         </section>
@@ -4282,6 +4435,7 @@ const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
   "liquid-ink-reveal": "水墨流光 流体交互站 (Liquid Ink Reveal)",
   "scrollytelling-reel": "卷轴叙事 电影分镜站 (Scrollytelling Reel)",
   "globe-storyteller": "星球坐标 3D 全球漫游站 (Globe Storyteller)",
+  "blank-canvas": "空白自由画布 (Blank Canvas)",
 };
 
 function buildReadme(templateId: TemplateId, config: TemplateConfig): string {

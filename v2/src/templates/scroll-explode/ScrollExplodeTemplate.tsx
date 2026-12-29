@@ -346,7 +346,7 @@ export function ScrollExplodeTemplate({
       <header
         className={cn(
           "z-40 w-full border-b border-white/[0.08] bg-[#07080B]/80 backdrop-blur-xl",
-          embedded ? "sticky top-0" : "fixed left-0 top-0"
+          embedded ? "sticky top-0" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex h-14 w-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-8">

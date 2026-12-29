@@ -112,7 +112,7 @@ export const DEFAULT_CREATOR_PERSONA_CONFIG: TemplateCustomConfig = {
     headlinePlugin: "default",
     buttonPlugin: "default",
     galleryPlugin: "default",
-    enablePreloader: true,
+    enablePreloader: false,
     soundEnabled: false,
     pluginParams: {},
   },

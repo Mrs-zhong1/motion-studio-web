@@ -355,7 +355,7 @@ export function FashionTemplate({
         aria-hidden="true"
         className={cn(
           "left-0 right-0 z-40 h-[2px] bg-[#0A0A0A]/5 pointer-events-none",
-          embedded ? "sticky top-0" : "fixed top-0"
+          embedded ? "sticky top-0" : "sticky top-12"
         )}
       >
         <div
@@ -369,7 +369,7 @@ export function FashionTemplate({
       <header
         className={cn(
           "z-30 w-full border-b border-[#0A0A0A]/12 bg-[#FFFFFF]/92 backdrop-blur-md",
-          embedded ? "sticky top-[2px]" : "sticky top-0"
+          embedded ? "sticky top-[2px]" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-5 sm:h-16 sm:px-8 lg:px-12">

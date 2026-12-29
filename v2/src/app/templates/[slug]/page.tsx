@@ -5,6 +5,7 @@ import type { TemplateId } from "@/lib/motion";
 import { TemplatePreviewClient } from "@/components/studio/TemplatePreviewClient";
 
 const VALID_SLUGS: TemplateId[] = [
+  "blank-canvas",
   "liquid-ink-reveal",
   "scrollytelling-reel",
   "globe-storyteller",
@@ -31,6 +32,10 @@ const VALID_SLUGS: TemplateId[] = [
 ];
 
 const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
+  "blank-canvas": {
+    title: "空白自由画布 — Motion Studio",
+    description: "从零自由编排文字、图片、按钮与 WebGL 动效层。",
+  },
   "liquid-ink-reveal": {
     title: "墨境香氛 · MÒ JÌNG — Motion Studio",
     description:

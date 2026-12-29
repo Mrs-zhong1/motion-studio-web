@@ -585,6 +585,26 @@ function buildInlineWebGLScript(
         col += uAccent * (orbit * 0.26 + glow * 0.15);
         gl_FragColor = vec4(col, 1.0);
       }`,
+    "blank-canvas": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.24;
+        vec2 m = (uMouse - 0.5) * 0.36;
+        float halo = exp(-1.55 * length(p - vec2(m.x * 0.65, 0.22 + m.y * 0.45)));
+        float drift = 0.5 + 0.5 * sin(p.x * 1.4 + t) * cos(p.y * 1.2 - t * 0.7);
+        vec3 base = vec3(0.027, 0.035, 0.059);
+        vec3 tint = vec3(0.062, 0.082, 0.135);
+        vec3 col = mix(base, tint, clamp(halo * 0.7 + drift * 0.18, 0.0, 1.0));
+        col += uAccent * (halo * 0.16);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
   };
   const fragShader = shaderMap[mode];
 
@@ -12894,6 +12914,293 @@ function buildGlobeStorytellerStandaloneHtml(config: TemplateConfig): string {
 </html>`;
 }
 
+function buildBlankCanvasStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "空白画布 · STUDIO");
+  const title = escapeHtml(config.heroTitle || "从一张空白画布开始创作");
+  const subtitle = escapeHtml(
+    config.heroSubtitle ||
+      "自由搭建文字、图像、按钮与实时背景特效层，并支持画布明暗底色切换。"
+  );
+  const cta = escapeHtml(config.ctaText || "开始自由搭建");
+  const accent = sanitizeColor(config.accentColor, "#38BDF8");
+  const speed = clampSpeed(config.motionSpeed);
+  const showStage = isEnabled(config.enabledSections, "stage");
+  const showStarter = isEnabled(config.enabledSections, "starter");
+
+  const webglCanvas =
+    showStage && config.enableWebGL
+      ? `<canvas id="ambient-webgl" aria-hidden="true"></canvas>`
+      : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-tone="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${brand}</title>
+  <style>
+    :root {
+      --accent: ${accent};
+      --bg: #07090F;
+      --fg: #F5F7FB;
+      --muted: rgba(245, 247, 251, 0.72);
+      --card-bg: rgba(11, 15, 26, 0.72);
+      --card-border: rgba(255, 255, 255, 0.11);
+      --pill-bg: rgba(255, 255, 255, 0.05);
+      --pill-border: rgba(255, 255, 255, 0.12);
+    }
+    html[data-tone="light"] {
+      --bg: #F5F3EE;
+      --fg: #111216;
+      --muted: rgba(17, 18, 22, 0.68);
+      --card-bg: rgba(255, 255, 255, 0.8);
+      --card-border: rgba(17, 18, 22, 0.09);
+      --pill-bg: rgba(17, 18, 22, 0.04);
+      --pill-border: rgba(17, 18, 22, 0.1);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+    .canvas-shell {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #ambient-webgl {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.92;
+      transition: opacity 0.35s ease;
+    }
+    html[data-tone="light"] #ambient-webgl {
+      opacity: 0.14;
+    }
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(64% 48% at 50% 24%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%);
+    }
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .tone-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      backdrop-filter: blur(12px);
+    }
+    .tone-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tone-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+    }
+    .workspace {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px 72px;
+    }
+    .starter-card {
+      width: 100%;
+      max-width: 680px;
+      padding: 48px 40px;
+      border-radius: 28px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      text-align: center;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .kicker-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    .headline {
+      margin: 0;
+      font-size: clamp(2rem, 4.8vw, 3.25rem);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 18px auto 0;
+      max-width: 540px;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+    .cta-wrap {
+      margin-top: 32px;
+      display: flex;
+      justify-content: center;
+    }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 28px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #07090F;
+      background: var(--accent);
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+    .cta-btn:hover { transform: translateY(-2px); }
+    @media (max-width: 640px) {
+      .starter-card { padding: 34px 22px; }
+      .top-bar { padding: 16px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-shell">
+    ${webglCanvas}
+    <div class="ambient-glow" aria-hidden="true"></div>
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>${brand}</span>
+      </div>
+      <div class="tone-toggle" role="group" aria-label="切换画布明暗底色">
+        <button type="button" class="tone-btn active" data-set-tone="dark">深色底</button>
+        <button type="button" class="tone-btn" data-set-tone="light">浅色底</button>
+      </div>
+    </header>
+    <main class="workspace">
+      ${
+        showStarter
+          ? `<article class="starter-card" data-ms-card="true">
+        <div class="kicker"><span class="kicker-dot" aria-hidden="true"></span><span>FREEFORM CANVAS</span></div>
+        <h1 class="headline js-cjk-reveal">${title}</h1>
+        <p class="subtitle">${subtitle}</p>
+        <div class="cta-wrap">
+          <button type="button" class="cta-btn" id="bc-cta-btn">${cta} ↗</button>
+        </div>
+      </article>`
+          : ""
+      }
+    </main>
+  </div>
+  <script>
+    ${showStage && config.enableWebGL ? buildInlineWebGLScript("blank-canvas", accent, speed) : ""}
+    (function () {
+      var buttons = document.querySelectorAll("[data-set-tone]");
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var tone = btn.getAttribute("data-set-tone") || "dark";
+          document.documentElement.setAttribute("data-tone", tone);
+          buttons.forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+        });
+      });
+
+      var ctaBtn = document.getElementById("bc-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "画布已就绪 ✓";
+          window.setTimeout(function () {
+            ctaBtn.textContent = ${JSON.stringify(cta + " ↗")};
+          }, 2200);
+        });
+      }
+
+      window.__initMotionRuntime = function () {
+        if (window.gsap) {
+          window.gsap.from(".starter-card", {
+            y: 22,
+            opacity: 0,
+            duration: ${(0.75 / speed).toFixed(2)},
+            ease: "power3.out"
+          });
+        }
+      };
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
  * for any of the flagship templates, reflecting every TemplateConfig customization
@@ -12975,6 +13282,9 @@ export function generateStandaloneTemplateHtml(
       break;
     case "globe-storyteller":
       html = buildGlobeStorytellerStandaloneHtml(config);
+      break;
+    case "blank-canvas":
+      html = buildBlankCanvasStandaloneHtml(config);
       break;
   }
   const withTitle = applyCustomPageTitle(html, config);

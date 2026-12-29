@@ -1830,6 +1830,687 @@ export function MotionKeywordsRibbon() {
     domesticPromptHint:
       "在单文件 HTML 中构建上下两条无缝循环的胶囊徽章轨道，在 requestAnimationFrame 中分别向左/右平移并取模回绕；悬停轨道时使用指数阻尼将播放倍率平滑降至 0.2x，滚轮触发瞬时速度冲量后自然衰减，外层可选施加 -2deg 倾斜与两侧渐隐遮罩。",
   },
+  {
+    id: "liquid-metal-sphere-shader",
+    name: "LiquidMetalSphereShader",
+    nameZh: "液态金属熔球着色器",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "基于 OGL WebGL1 光线步进（Raymarching）的液态铬银熔球势场着色器，支持多项式平滑融合、光标牵引液滴、棚拍镜面反射与菲涅尔薄膜虹彩边缘。",
+    tags: ["OGL", "GLSL", "液态金属", "熔球", "镜面反射", "虹彩"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "colorBase",
+        label: "暗影棚拍底色",
+        type: "color",
+        defaultValue: "#07090F",
+        description: "控制暗室展厅背景底色与阴影深邃度",
+      },
+      {
+        key: "colorChrome",
+        label: "液态铬银主色",
+        type: "color",
+        defaultValue: "#D8E3F2",
+        description: "控制金属镜面漫射与顶部柔光箱高光色泽",
+      },
+      {
+        key: "accentColor",
+        label: "虹彩边缘强调色",
+        type: "color",
+        defaultValue: "#38BDF8",
+        description: "控制轮廓菲涅尔薄膜虹彩与次级补光色调",
+      },
+      {
+        key: "viscosity",
+        label: "熔球融合黏度",
+        type: "number",
+        defaultValue: 0.55,
+        min: 0.2,
+        max: 0.95,
+        step: 0.05,
+      },
+      {
+        key: "iridescence",
+        label: "薄膜虹彩强度",
+        type: "number",
+        defaultValue: 0.65,
+        min: 0,
+        max: 1.2,
+        step: 0.05,
+      },
+      {
+        key: "speed",
+        label: "液滴巡航速率",
+        type: "number",
+        defaultValue: 0.85,
+        min: 0.2,
+        max: 2.2,
+        step: 0.05,
+        unit: "x",
+      },
+    ],
+    defaultProps: {
+      colorBase: "#07090F",
+      colorChrome: "#D8E3F2",
+      accentColor: "#38BDF8",
+      viscosity: 0.55,
+      iridescence: 0.65,
+      speed: 0.85,
+    },
+    sourceCode: `import { LiquidMetalSphereShader } from "@/components/registry";
+
+export function LiquidChromeHero() {
+  return (
+    <div className="relative h-[520px] w-full overflow-hidden rounded-3xl">
+      <LiquidMetalSphereShader
+        colorBase="#07090F"
+        colorChrome="#D8E3F2"
+        accentColor="#38BDF8"
+        viscosity={0.55}
+        iridescence={0.65}
+        speed={0.85}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用原生 WebGL1 全屏三角形片元着色器，通过 46 步定长光线步进与多项式 smin 融合 5 颗轨道液滴与 1 颗光标牵引液滴，采用四面体有限差分求解法线（无需 fwidth），结合程序化棚拍环境反射与菲涅尔余弦虹彩；降级方案为暗底高光径向渐变球体。",
+  },
+  {
+    id: "hologram-grid-shader",
+    name: "HologramGridShader",
+    nameZh: "全息透视地形网",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "建筑感三维起伏全息线框地形与地平线景深雾化着色器，采用距离比例解析抗锯齿（无 fwidth 依赖），支持光标隆起交互与脉冲扫描光波。",
+    tags: ["OGL", "GLSL", "全息地形", "透视网格", "景深雾化"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "colorBg",
+        label: "深空底影色",
+        type: "color",
+        defaultValue: "#050814",
+      },
+      {
+        key: "gridColor",
+        label: "全息线框主色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "accentColor",
+        label: "地平线辉光色",
+        type: "color",
+        defaultValue: "#818CF8",
+      },
+      {
+        key: "gridDensity",
+        label: "网格密度",
+        type: "number",
+        defaultValue: 1.2,
+        min: 0.5,
+        max: 2.5,
+        step: 0.1,
+      },
+      {
+        key: "elevation",
+        label: "地形起伏高度",
+        type: "number",
+        defaultValue: 0.75,
+        min: 0.15,
+        max: 1.6,
+        step: 0.05,
+      },
+      {
+        key: "speed",
+        label: "前进巡航速率",
+        type: "number",
+        defaultValue: 0.7,
+        min: 0.1,
+        max: 2.2,
+        step: 0.1,
+        unit: "x",
+      },
+    ],
+    defaultProps: {
+      colorBg: "#050814",
+      gridColor: "#38BDF8",
+      accentColor: "#818CF8",
+      gridDensity: 1.2,
+      elevation: 0.75,
+      speed: 0.7,
+    },
+    sourceCode: `import { HologramGridShader } from "@/components/registry";
+
+export function ArchitecturalHorizonStage() {
+  return (
+    <div className="relative h-[520px] w-full overflow-hidden rounded-3xl">
+      <HologramGridShader
+        colorBg="#050814"
+        gridColor="#38BDF8"
+        accentColor="#818CF8"
+        gridDensity={1.2}
+        elevation={0.75}
+        speed={0.7}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 WebGL1 片元着色器沿 Z 轴光线步进多层正弦谐波起伏地形，利用射线距离比例计算解析抗锯齿线宽（禁用 fwidth）绘制主次经纬线、等高线与扫描脉冲波，并叠加指数景深雾与地平线辉光；降级方案使用 CSS 透视网格与地平线渐变。",
+  },
+  {
+    id: "caustic-water-shader",
+    name: "CausticWaterShader",
+    nameZh: "水波焦散折射光影",
+    category: "webgl",
+    categoryLabel: "WebGL 着色器",
+    slotTarget: "stage",
+    description:
+      "双层景深视差光学水波焦散着色器，在深邃水体背景中实时演进清澈的折射光丝与微幅 RGB 色散，指针划过可激荡同心水纹与辉光。",
+    tags: ["OGL", "GLSL", "水波焦散", "折射光影", "水面涟漪"],
+    usesWebGL: true,
+    params: [
+      {
+        key: "colorDeep",
+        label: "深水基底色",
+        type: "color",
+        defaultValue: "#04101E",
+      },
+      {
+        key: "colorShallow",
+        label: "浅水漫射色",
+        type: "color",
+        defaultValue: "#0B3B5C",
+      },
+      {
+        key: "causticColor",
+        label: "焦散光网色",
+        type: "color",
+        defaultValue: "#67E8F9",
+      },
+      {
+        key: "scale",
+        label: "焦散网格尺度",
+        type: "number",
+        defaultValue: 3.2,
+        min: 1.5,
+        max: 6.0,
+        step: 0.1,
+      },
+      {
+        key: "intensity",
+        label: "光丝折射亮度",
+        type: "number",
+        defaultValue: 0.85,
+        min: 0.3,
+        max: 1.4,
+        step: 0.05,
+      },
+      {
+        key: "speed",
+        label: "水波流动速率",
+        type: "number",
+        defaultValue: 0.75,
+        min: 0.1,
+        max: 2.0,
+        step: 0.05,
+        unit: "x",
+      },
+    ],
+    defaultProps: {
+      colorDeep: "#04101E",
+      colorShallow: "#0B3B5C",
+      causticColor: "#67E8F9",
+      scale: 3.2,
+      intensity: 0.85,
+      speed: 0.75,
+    },
+    sourceCode: `import { CausticWaterShader } from "@/components/registry";
+
+export function UnderwaterCausticsStage() {
+  return (
+    <div className="relative h-[520px] w-full overflow-hidden rounded-3xl">
+      <CausticWaterShader
+        colorDeep="#04101E"
+        colorShallow="#0B3B5C"
+        causticColor="#67E8F9"
+        scale={3.2}
+        intensity={0.85}
+        speed={0.75}
+      />
+    </div>
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 WebGL1 片元着色器执行 5 轮定长三角波干涉迭代生成锐利焦散光网，分别对表层（含微幅 RGB 色散）与深层视差焦散叠加混合，并在光标附近施加径向水波位移与高光；降级方案使用深海径向多层柔光渐变。",
+  },
+  {
+    id: "elastic-wave-text",
+    name: "ElasticWaveText",
+    nameZh: "物理弹性波浪字",
+    category: "typography",
+    categoryLabel: "中文排版与滚动",
+    slotTarget: "headline",
+    description:
+      "基于实时弹簧阻尼物理积分器的逐字弹性波浪标题，指针靠近时按余弦高斯场平滑托举、缩放并微倾中英文字符，点击可释放横贯全句的物理弹性脉冲。",
+    tags: ["中文排版", "弹簧物理", "波浪字效", "光标交互"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "text",
+        label: "标题文案",
+        type: "string",
+        defaultValue: "物理弹性波浪 · ELASTIC WAVE",
+      },
+      {
+        key: "accentColor",
+        label: "波峰微光色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "amplitude",
+        label: "波峰弹跳振幅",
+        type: "number",
+        defaultValue: 28,
+        min: 10,
+        max: 52,
+        step: 2,
+        unit: "px",
+      },
+      {
+        key: "radius",
+        label: "指针感应半径",
+        type: "number",
+        defaultValue: 140,
+        min: 60,
+        max: 260,
+        step: 10,
+        unit: "px",
+      },
+    ],
+    defaultProps: {
+      text: "物理弹性波浪 · ELASTIC WAVE",
+      accentColor: "#38BDF8",
+      amplitude: 28,
+      radius: 140,
+    },
+    sourceCode: `import { ElasticWaveText } from "@/components/registry";
+
+export function InteractiveWaveHeading() {
+  return (
+    <ElasticWaveText
+      text="物理弹性波浪 · ELASTIC WAVE"
+      accentColor="#38BDF8"
+      amplitude={28}
+      radius={140}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中使用 Intl.Segmenter('zh-CN', { granularity: 'grapheme' }) 切分中英文字符，在 requestAnimationFrame 中为每个字符维护弹簧阻尼状态（y/vy、scale、rotate），按光标距离余弦场计算目标托举高度并直接写入 transform 与荧光色。",
+  },
+  {
+    id: "glitch-split-headline",
+    name: "GlitchSplitHeadline",
+    nameZh: "光学色差撕裂标题",
+    category: "typography",
+    categoryLabel: "中文排版与滚动",
+    slotTarget: "headline",
+    description:
+      "展厅级克制 RGB 棱镜色差撕裂与水平扫光切片标题，在入场、悬停或点击时触发阻尼收敛的光学错位重聚，悬停移动还可实时微调棱镜色散。",
+    tags: ["光学色差", "RGB 棱镜", "切片揭示", "标题动效"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "text",
+        label: "标题文案",
+        type: "string",
+        defaultValue: "光学色差 · PRISM SPLIT",
+      },
+      {
+        key: "accentColor",
+        label: "主色散通道色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "intensity",
+        label: "色差撕裂强度",
+        type: "number",
+        defaultValue: 0.75,
+        min: 0.2,
+        max: 1.5,
+        step: 0.05,
+        unit: "x",
+      },
+      {
+        key: "triggerOnHover",
+        label: "悬停触发重播",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      text: "光学色差 · PRISM SPLIT",
+      accentColor: "#38BDF8",
+      intensity: 0.75,
+      triggerOnHover: true,
+    },
+    sourceCode: `import { GlitchSplitHeadline } from "@/components/registry";
+
+export function PrismHeroTitle() {
+  return (
+    <GlitchSplitHeadline
+      text="光学色差 · PRISM SPLIT"
+      accentColor="#38BDF8"
+      intensity={0.75}
+      triggerOnHover={true}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中叠加主文字层、青色/绯红 mix-blend-mode:screen 色散副层与带 clip-path:inset(...) 的水平扫光切片层；触发时在 560ms 内按指数衰减振荡位错并同步自上而下扫过 1px 棱镜光线。",
+  },
+  {
+    id: "number-counter-odometer",
+    name: "NumberCounterOdometer",
+    nameZh: "机械翻牌数字滚轮",
+    category: "typography",
+    categoryLabel: "中文排版与滚动",
+    slotTarget: "headline",
+    description:
+      "精密机械表盘质感的纵向数字滚轮计数器，每位数字在独立深色玻璃槽内错峰多圈滚动落位，支持千分位、自定义前后缀、一键重播与实时里程碑累加。",
+    tags: ["数字滚轮", "KPI 指标", "机械计数", "里程碑"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "value",
+        label: "目标数值",
+        type: "number",
+        defaultValue: 12840,
+        min: 0,
+        max: 999999,
+        step: 10,
+      },
+      {
+        key: "prefix",
+        label: "前缀符号",
+        type: "string",
+        defaultValue: "¥",
+      },
+      {
+        key: "suffix",
+        label: "后缀单位",
+        type: "string",
+        defaultValue: "+",
+      },
+      {
+        key: "accentColor",
+        label: "高光强调色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "duration",
+        label: "落位时长",
+        type: "number",
+        defaultValue: 1.35,
+        min: 0.5,
+        max: 2.8,
+        step: 0.05,
+        unit: "s",
+      },
+    ],
+    defaultProps: {
+      value: 12840,
+      prefix: "¥",
+      suffix: "+",
+      accentColor: "#38BDF8",
+      duration: 1.35,
+    },
+    sourceCode: `import { NumberCounterOdometer } from "@/components/registry";
+
+export function MilestoneCounter() {
+  return (
+    <NumberCounterOdometer
+      value={12840}
+      prefix="¥"
+      suffix="+"
+      accentColor="#38BDF8"
+      duration={1.35}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中将目标数字格式化为带千分位字符数组，为每个数字位创建 overflow:hidden 的深色机械槽并内置重复 0-9 的纵向数字带，使用 cubic-bezier(0.16, 1, 0.3, 1) 与逐位递进延迟驱动 translateY 滚轮落位。",
+  },
+  {
+    id: "before-after-lens-reveal",
+    name: "BeforeAfterLensReveal",
+    nameZh: "光学拉帘对比画框",
+    category: "interaction",
+    categoryLabel: "物理交互与容器",
+    slotTarget: "gallery",
+    description:
+      "带弹簧惯性阻尼与发光棱镜分割光束的影像前后对比画框，支持指针拖拽、键盘方向键微调及可选悬停跟随模式，直观呈现原始灰片与精调成片差异。",
+    tags: ["Motion", "前后对比", "光学拉帘", "影像调色", "画框"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "initialPosition",
+        label: "初始分割位置",
+        type: "number",
+        defaultValue: 50,
+        min: 10,
+        max: 90,
+        step: 1,
+        unit: "%",
+      },
+      {
+        key: "beforeLabel",
+        label: "左侧对比标签",
+        type: "string",
+        defaultValue: "RAW · 原始影像",
+      },
+      {
+        key: "afterLabel",
+        label: "右侧对比标签",
+        type: "string",
+        defaultValue: "OPTICAL · 精调成片",
+      },
+      {
+        key: "accentColor",
+        label: "棱镜分割光束色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "followHover",
+        label: "悬停自动跟随",
+        type: "boolean",
+        defaultValue: false,
+      },
+    ],
+    defaultProps: {
+      initialPosition: 50,
+      beforeLabel: "RAW · 原始影像",
+      afterLabel: "OPTICAL · 精调成片",
+      accentColor: "#38BDF8",
+      followHover: false,
+    },
+    sourceCode: `import { BeforeAfterLensReveal } from "@/components/registry";
+
+export function GradingComparisonFrame() {
+  return (
+    <BeforeAfterLensReveal
+      initialPosition={50}
+      beforeLabel="RAW · 原始影像"
+      afterLabel="OPTICAL · 精调成片"
+      accentColor="#38BDF8"
+      followHover={false}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中叠放前后两层等宽 16:10 影像容器，通过 clip-path: inset(0 calc(100% - var(--pos)) 0 0) 与指针拖拽/惯性阻尼实时裁剪前层，并在分割位置渲染 2px 发光棱镜竖线与悬浮光学旋钮。",
+  },
+  {
+    id: "magnetic-orbit-menu",
+    name: "MagneticOrbitMenu",
+    nameZh: "星轨磁吸悬浮菜单",
+    category: "interaction",
+    categoryLabel: "物理交互与容器",
+    slotTarget: "button",
+    description:
+      "径向展开的星轨交互菜单环，每个轨道节点内置独立弹簧磁吸力场与指向性发光射线，点击切换激活胶囊遥测并支持中心核心一键展收。",
+    tags: ["Motion", "星轨菜单", "磁吸物理", "径向导航", "微交互"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "orbitRadius",
+        label: "星轨展开半径",
+        type: "number",
+        defaultValue: 118,
+        min: 84,
+        max: 156,
+        step: 4,
+        unit: "px",
+      },
+      {
+        key: "magnetStrength",
+        label: "节点磁吸系数",
+        type: "number",
+        defaultValue: 0.38,
+        min: 0.1,
+        max: 0.75,
+        step: 0.02,
+      },
+      {
+        key: "accentColor",
+        label: "星轨激活光色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "defaultOpen",
+        label: "默认展开星轨",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      orbitRadius: 118,
+      magnetStrength: 0.38,
+      accentColor: "#38BDF8",
+      defaultOpen: true,
+    },
+    sourceCode: `import { MagneticOrbitMenu } from "@/components/registry";
+
+export function RadialActionMenu() {
+  return (
+    <MagneticOrbitMenu
+      orbitRadius={118}
+      magnetStrength={0.38}
+      accentColor="#38BDF8"
+      defaultOpen={true}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中以中心圆形玻璃按钮为原点，按三角函数等距排列 6 个径向轨道节点并配合缓慢旋转的虚线罗盘外环；每个节点监听 pointermove 施加弹簧磁吸偏移，选中时同步旋转中心指向射线与激活光环。",
+  },
+  {
+    id: "ripple-surface-card",
+    name: "RippleSurfaceCard",
+    nameZh: "液态涟漪触感卡片",
+    category: "interaction",
+    categoryLabel: "物理交互与容器",
+    slotTarget: "gallery",
+    description:
+      "融合 3D 镜面倾斜回弹与高分屏 Canvas 实时多层同心水波的暗色玻璃卡片，点击或划过面板即可从触点向外激荡光学焦散涟漪与聚光流边。",
+    tags: ["Motion", "Canvas 2D", "同心涟漪", "3D 倾斜", "暗色玻璃"],
+    usesWebGL: false,
+    params: [
+      {
+        key: "title",
+        label: "卡片标题",
+        type: "string",
+        defaultValue: "液态涟漪触感表面",
+      },
+      {
+        key: "subtitle",
+        label: "卡片描述",
+        type: "string",
+        defaultValue:
+          "点击或划过暗色玻璃面板，实时激荡多层同心光学水波与 3D 镜面倾角反馈。",
+      },
+      {
+        key: "accentColor",
+        label: "涟漪辉光色",
+        type: "color",
+        defaultValue: "#38BDF8",
+      },
+      {
+        key: "rippleSpeed",
+        label: "水波扩散速率",
+        type: "number",
+        defaultValue: 1.0,
+        min: 0.4,
+        max: 2.2,
+        step: 0.1,
+        unit: "x",
+      },
+      {
+        key: "tiltMax",
+        label: "3D 最大倾角",
+        type: "number",
+        defaultValue: 10,
+        min: 0,
+        max: 20,
+        step: 1,
+        unit: "°",
+      },
+      {
+        key: "hoverRipples",
+        label: "悬停微涟漪",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    defaultProps: {
+      title: "液态涟漪触感表面",
+      subtitle:
+        "点击或划过暗色玻璃面板，实时激荡多层同心光学水波与 3D 镜面倾角反馈。",
+      accentColor: "#38BDF8",
+      rippleSpeed: 1.0,
+      tiltMax: 10,
+      hoverRipples: true,
+    },
+    sourceCode: `import { RippleSurfaceCard } from "@/components/registry";
+
+export function TactileRippleShowcase() {
+  return (
+    <RippleSurfaceCard
+      title="液态涟漪触感表面"
+      subtitle="点击或划过暗色玻璃面板，实时激荡多层同心光学水波与 3D 镜面倾角反馈。"
+      accentColor="#38BDF8"
+      rippleSpeed={1.0}
+      tiltMax={10}
+      hoverRipples={true}
+    />
+  );
+}`,
+    domesticPromptHint:
+      "在单文件 HTML 中于深色玻璃卡片内嵌全尺寸 Canvas 2D（DPR<=1.5），在点击或节流悬停时生成包含 2-3 层同心谐波环的涟漪对象并在 requestAnimationFrame 中径向扩散衰减，同时结合 perspective(1100px) 3D 倾角与光标聚光边框。",
+  },
 ];
 
 export function getMotionComponentById(

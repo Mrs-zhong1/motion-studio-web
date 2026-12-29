@@ -5,9 +5,12 @@ import { Copy, ImagePlus, Trash2 } from "lucide-react";
 import {
   AsciiDitherShader,
   AuroraFluidShader,
+  CausticWaterShader,
   ChromaticBlobShader,
   FlutedGlassShader,
+  HologramGridShader,
   LiquidGlassGrid,
+  LiquidMetalSphereShader,
   MeshAuroraGradient,
   MouseTrailFluidShader,
   SilkWaveShader,
@@ -233,6 +236,45 @@ function renderEffectShader({
           color={colorA}
           speed={safeSpeed}
           distortion={Number(clamp(0.45 * safeIntensity, 0.1, 1.2).toFixed(2))}
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "liquid-metal-sphere-shader":
+      return (
+        <LiquidMetalSphereShader
+          colorBase="#06080F"
+          colorChrome={colorB}
+          accentColor={colorA}
+          viscosity={Number(clamp(0.55 * safeIntensity, 0.2, 0.95).toFixed(2))}
+          iridescence={Number(clamp(0.75 * safeIntensity, 0.1, 1.2).toFixed(2))}
+          speed={safeSpeed}
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "hologram-grid-shader":
+      return (
+        <HologramGridShader
+          colorBg="#050811"
+          gridColor={colorA}
+          accentColor={colorB}
+          gridDensity={Number(clamp(1.2 * safeIntensity, 0.5, 2.8).toFixed(2))}
+          elevation={Number(clamp(1.0 * safeIntensity, 0.3, 2.2).toFixed(2))}
+          speed={safeSpeed}
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "caustic-water-shader":
+      return (
+        <CausticWaterShader
+          colorDeep="#04101E"
+          colorShallow={colorB}
+          causticColor={colorA}
+          scale={Number(clamp(4.2 * safeIntensity, 2.0, 8.0).toFixed(2))}
+          intensity={Number(clamp(1.0 * safeIntensity, 0.3, 1.6).toFixed(2))}
+          speed={safeSpeed}
           enabled
           className="h-full w-full"
         />

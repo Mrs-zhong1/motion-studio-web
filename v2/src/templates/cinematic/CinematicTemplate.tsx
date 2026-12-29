@@ -375,7 +375,7 @@ export function CinematicTemplate({
       <header
         className={cn(
           "z-30 w-full border-b border-white/[0.08] bg-[#050507]/85 backdrop-blur-md",
-          embedded ? "sticky top-0" : "fixed inset-x-0 top-0"
+          embedded ? "sticky top-0" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-4 px-4 sm:h-16 sm:px-8">

@@ -66,7 +66,7 @@ export const DEFAULT_CINEMA_STAGE_CONFIG: TemplateConfig = {
     headlinePlugin: "default",
     buttonPlugin: "default",
     galleryPlugin: "default",
-    enablePreloader: true,
+    enablePreloader: false,
     soundEnabled: false,
     pluginParams: {},
   },

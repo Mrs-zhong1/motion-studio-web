@@ -101,7 +101,8 @@ export type TemplateId =
   | "scroll-explode"
   | "liquid-ink-reveal"
   | "scrollytelling-reel"
-  | "globe-storyteller";
+  | "globe-storyteller"
+  | "blank-canvas";
 
 export interface TemplateSectionSpec {
   /** Stable section key matching TemplateConfig.enabledSections */

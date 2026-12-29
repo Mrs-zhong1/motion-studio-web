@@ -134,7 +134,7 @@ export function SaasTemplate({ config, embedded = false }: SaasTemplateProps) {
       <header
         className={cn(
           "z-30 w-full border-b border-white/[0.08] bg-[#090A0F]/80 backdrop-blur-md",
-          embedded ? "relative" : "sticky top-0"
+          embedded ? "relative" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">

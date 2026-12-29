@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
-  Code2,
   Download,
   ExternalLink,
   Eye,
@@ -31,12 +30,14 @@ import {
   Trash2,
   Upload,
   User,
+  Wand2,
   X,
 } from "lucide-react";
 import { SiteNavbar } from "@/components/studio/SiteNavbar";
 import {
   auditHtmlSecurity,
   buildCommunitySubmissionJson,
+  COMMUNITY_LICENSE_META,
   deleteCommunityWork,
   listCommunityWorks,
   submitCommunityWork,
@@ -55,76 +56,67 @@ import {
   downloadTextFile,
   generateStandaloneTemplateHtml,
 } from "@/lib/export";
-import { cn } from "@/lib/utils";
+import { assetPath, cn } from "@/lib/utils";
 
 type CategoryFilterId =
   | "all"
-  | "个人名片"
-  | "品牌视觉"
-  | "实验交互"
-  | "桌面系统";
+  | "品牌官网"
+  | "3D 交互"
+  | "创意海报"
+  | "数字艺术";
 
 type LicenseFilterId = "all" | CommunityLicense;
 
 const CATEGORY_FILTERS: { id: CategoryFilterId; label: string }[] = [
   { id: "all", label: "全部作品" },
-  { id: "个人名片", label: "个人名片" },
-  { id: "品牌视觉", label: "品牌视觉" },
-  { id: "实验交互", label: "实验交互" },
-  { id: "桌面系统", label: "桌面系统" },
+  { id: "品牌官网", label: "品牌官网" },
+  { id: "3D 交互", label: "3D 交互" },
+  { id: "创意海报", label: "创意海报" },
+  { id: "数字艺术", label: "数字艺术" },
 ];
 
 const SUBMISSION_CATEGORIES = [
-  "个人名片",
-  "品牌视觉",
-  "实验交互",
-  "桌面系统",
+  "品牌官网",
+  "3D 交互",
+  "创意海报",
+  "数字艺术",
 ] as const;
 
 const LICENSE_FILTERS: { id: LicenseFilterId; label: string }[] = [
-  { id: "all", label: "全部许可" },
-  { id: "remix-attribution", label: "允许白板二创" },
-  { id: "commercial-open", label: "允许二创与商用" },
-  { id: "preview-only", label: "仅预览展示" },
+  { id: "all", label: "全部方式" },
+  { id: "remix-attribution", label: COMMUNITY_LICENSE_META["remix-attribution"].label },
+  { id: "commercial-open", label: COMMUNITY_LICENSE_META["commercial-open"].label },
+  { id: "preview-only", label: COMMUNITY_LICENSE_META["preview-only"].label },
 ];
 
-const LICENSE_META: Record<
-  CommunityLicense,
-  {
-    label: string;
-    radioTitle: string;
-    radioDesc: string;
-    badgeClass: string;
-  }
-> = {
-  "preview-only": {
-    label: "仅预览展示",
-    radioTitle: "仅限预览展示",
-    radioDesc:
-      "访客可在安全沙箱中全屏体验作品并查看署名，不开放白板二创或商业使用。",
-    badgeClass:
-      "border-amber-400/30 bg-amber-400/12 text-amber-200",
-  },
-  "remix-attribution": {
-    label: "允许白板二创",
-    radioTitle: "署名允许白板二创",
-    radioDesc:
-      "允许社区创作者保留原作者署名，并在 Motion Studio 白板中二次创作与学习。",
-    badgeClass:
-      "border-cyan-400/30 bg-cyan-400/12 text-cyan-200",
-  },
-  "commercial-open": {
-    label: "允许二创与商用",
-    radioTitle: "开放二创与商用",
-    radioDesc:
-      "允许社区创作者保留署名进行白板二创，并可用于个人或商业项目发布。",
-    badgeClass:
-      "border-emerald-400/30 bg-emerald-400/12 text-emerald-200",
-  },
-};
+const LICENSE_OPTIONS: readonly CommunityLicense[] = [
+  "remix-attribution",
+  "commercial-open",
+  "preview-only",
+];
 
 const GITHUB_REPO_NEW_ISSUE_BASE =
   "https://github.com/Mrs-zhong1/motion-studio-web/issues/new";
+
+function resolveCoverSrc(src?: string): string | undefined {
+  if (!src) return undefined;
+  const trimmed = src.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("/assets/")) {
+    return assetPath(trimmed);
+  }
+  return trimmed;
+}
+
+function isWorkRemixable(work: CommunityWorkRecord): boolean {
+  return Boolean(
+    work.allowRemix &&
+      work.license !== "preview-only" &&
+      work.submissionType === "whiteboard-project" &&
+      work.templateId &&
+      work.projectSnapshot
+  );
+}
 
 function matchesCategoryFilter(
   workCategory: string,
@@ -132,17 +124,21 @@ function matchesCategoryFilter(
 ): boolean {
   if (filter === "all") return true;
   if (workCategory === filter) return true;
-  if (filter === "个人名片") {
-    return workCategory === "作品集" || workCategory === "个人作品集";
+  if (filter === "品牌官网") {
+    return (
+      workCategory === "品牌视觉" ||
+      workCategory === "东方美学" ||
+      workCategory === "产品发布"
+    );
   }
-  if (filter === "品牌视觉") {
-    return workCategory === "东方美学" || workCategory === "产品发布";
+  if (filter === "3D 交互") {
+    return workCategory === "3D交互" || workCategory === "桌面系统";
   }
-  if (filter === "实验交互") {
-    return workCategory === "创意展示" || workCategory === "3D交互";
+  if (filter === "创意海报") {
+    return workCategory === "个人名片" || workCategory === "作品集";
   }
-  if (filter === "桌面系统") {
-    return workCategory === "Web OS";
+  if (filter === "数字艺术") {
+    return workCategory === "实验交互" || workCategory === "创意展示";
   }
   return false;
 }
@@ -211,28 +207,28 @@ function resolveWorkPreviewHtml(work: CommunityWorkRecord): string {
 }
 
 function buildGithubSubmissionUrl(record: CommunityWorkRecord): string {
-  const licenseInfo = LICENSE_META[record.license];
-  const issueTitle = `[作品投稿] ${record.title} — ${record.authorName}`;
+  const licenseInfo = COMMUNITY_LICENSE_META[record.license];
+  const issueTitle = `[灵感广场分享] ${record.title} — ${record.authorName}`;
   const bodyLines = [
-    "### Motion Studio 创作者共创广场投稿审核单",
+    "### Motion Studio 灵感广场精选收录申请",
     "",
     `- **作品名称**：${record.title}`,
-    `- **作者署名**：${record.authorName}`,
-    record.authorUrl ? `- **作者主页**：${record.authorUrl}` : null,
+    `- **创作者署名**：${record.authorName}`,
+    record.authorUrl ? `- **个人主页**：${record.authorUrl}` : null,
     `- **作品分类**：${record.category}`,
-    `- **投稿类型**：${record.submissionType === "whiteboard-project" ? "白板工程" : "独立 HTML"}`,
-    record.templateId ? `- **底层模板**：\`${record.templateId}\`` : null,
-    `- **授权协议**：${licenseInfo.radioTitle} (\`${record.license}\`)`,
-    `- **安全沙箱校验**：${record.audit.passed ? "通过" : "待复核"}（${record.audit.score}/100 分，${record.audit.sizeKb} KB）`,
+    `- **作品来源**：${record.submissionType === "whiteboard-project" ? "我的创作项目" : "上传网页文件"}`,
+    record.templateId ? `- **模板基底**：\`${record.templateId}\`` : null,
+    `- **开放方式**：${licenseInfo.label}`,
+    `- **安全检测**：${record.audit.passed ? "已通过" : "待复核"}（${record.audit.score}/100 分，${record.audit.sizeKb} KB）`,
     "",
     "### 作品简介",
     record.summary || "（暂无简介）",
     "",
-    "### 审核附件说明",
-    "请将刚才下载的 `.community-submission.json` 标准化投稿审核包拖拽上传至此 Issue 评论区，审核通过后将同步上线至广场向所有访客展示。",
+    "### 附件说明",
+    "请将刚下载的 `.community-submission.json` 作品分享包拖拽上传至此评论区，通过精选收录后将向所有访客公开展示。",
     "",
-    "### 版权声明确认",
-    "- [x] 本人确认该作品为原创或已获合法授权，不含侵权字体/图片/商标，并许可 Motion Studio 按上述协议公开展示。",
+    "### 原创与展示确认",
+    "- [x] 本人确认该作品为原创或已获合法授权，不含侵权字体、图片或商标，并同意在 Motion Studio 灵感广场公开展示。",
   ]
     .filter((line): line is string => line !== null)
     .join("\n");
@@ -262,7 +258,7 @@ function CommunityPageContent() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Fullscreen Sandbox Preview Modal
+  // Fullscreen Live Preview Modal
   const [previewWork, setPreviewWork] = useState<CommunityWorkRecord | null>(
     null
   );
@@ -270,7 +266,7 @@ function CommunityPageContent() {
     "desktop"
   );
 
-  // Submission Modal
+  // Share Modal
   const [submitOpen, setSubmitOpen] = useState(false);
   const [submitMode, setSubmitMode] =
     useState<CommunitySubmissionType>("whiteboard-project");
@@ -284,7 +280,7 @@ function CommunityPageContent() {
   const [formAuthor, setFormAuthor] = useState("");
   const [formAuthorUrl, setFormAuthorUrl] = useState("");
   const [formCategory, setFormCategory] =
-    useState<(typeof SUBMISSION_CATEGORIES)[number]>("实验交互");
+    useState<(typeof SUBMISSION_CATEGORIES)[number]>("品牌官网");
   const [formSummary, setFormSummary] = useState("");
   const [formLicense, setFormLicense] =
     useState<CommunityLicense>("remix-attribution");
@@ -424,7 +420,7 @@ function CommunityPageContent() {
         setFormTitle(extracted || fallbackName);
       }
     } catch {
-      notify("读取 HTML 文件失败，请检查文件编码后重试");
+      notify("读取网页文件失败，请检查文件编码后重试");
     }
   };
 
@@ -452,7 +448,7 @@ function CommunityPageContent() {
 
     const cleanUrl = formAuthorUrl.trim();
     if (cleanUrl && !sanitizeHttpUrl(cleanUrl)) {
-      notify("作者主页链接需以 https:// 或 http:// 开头");
+      notify("个人主页链接需以 https:// 或 http:// 开头");
       return;
     }
 
@@ -481,13 +477,15 @@ function CommunityPageContent() {
         summary:
           formSummary.trim() ||
           (submitMode === "whiteboard-project"
-            ? "由 Motion Studio 交互白板创作并投稿展示的作品。"
-            : "创作者独立制作的交互网页单页作品。"),
+            ? "由 Motion Studio 创作并分享到灵感广场的交互动效作品。"
+            : "创作者精心打磨的交互动效网页作品。"),
         authorName: formAuthor.trim(),
         authorUrl: cleanUrl ? sanitizeHttpUrl(cleanUrl) ?? undefined : undefined,
         category: formCategory,
         license: formLicense,
         submissionType: submitMode,
+        allowRemix:
+          submitMode === "whiteboard-project" && formLicense !== "preview-only",
         templateId:
           submitMode === "whiteboard-project"
             ? selectedProject?.templateId
@@ -509,21 +507,16 @@ function CommunityPageContent() {
 
       await refreshData();
       setSubmittedRecord(saved);
-      notify(`作品「${saved.title}」已上线至本地广场，可导出审核包提交全站收录`);
+      notify(`作品「${saved.title}」已发布到灵感广场`);
     } catch {
-      notify("投稿保存失败，请稍后重试");
+      notify("分享保存失败，请稍后重试");
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleRemixWork = async (work: CommunityWorkRecord) => {
-    if (
-      work.license === "preview-only" ||
-      work.submissionType !== "whiteboard-project" ||
-      !work.templateId ||
-      !work.projectSnapshot
-    ) {
+    if (!isWorkRemixable(work) || !work.templateId || !work.projectSnapshot) {
       return;
     }
 
@@ -533,21 +526,21 @@ function CommunityPageContent() {
       const newId = createProjectId();
       await saveProjectRecord({
         id: newId,
-        title: `${work.title}（二创）`,
+        title: `${work.title}（同款）`,
         templateId: work.templateId,
         createdAt: now,
         updatedAt: now,
-        previewImage: work.coverImage,
+        previewImage: resolveCoverSrc(work.coverImage),
         editCount: 0,
         snapshot: work.projectSnapshot,
       });
-      notify(`已保存二创副本，正在打开「${work.title}」白板…`);
+      notify(`已为你创建同款副本，正在进入编辑…`);
       router.push(
-        `/templates/${work.templateId}?project=${encodeURIComponent(newId)}&edit=1`
+        `/templates/${work.templateId}/?project=${encodeURIComponent(newId)}&edit=1`
       );
     } catch {
       setRemixingId(null);
-      notify("创建二创副本失败，请重试");
+      notify("创建同款副本失败，请重试");
     }
   };
 
@@ -559,7 +552,7 @@ function CommunityPageContent() {
       json,
       "application/json;charset=utf-8"
     );
-    notify(`已导出审核包 ${slug}.community-submission.json`);
+    notify(`已导出作品分享包 ${slug}.community-submission.json`);
   };
 
   const handleDeleteLocalWork = async (work: CommunityWorkRecord) => {
@@ -567,7 +560,7 @@ function CommunityPageContent() {
     if (ok) {
       await refreshData();
       if (previewWork?.id === work.id) setPreviewWork(null);
-      notify(`已删除本地投稿「${work.title}」`);
+      notify(`已移除本地分享「${work.title}」`);
     }
   };
 
@@ -616,13 +609,13 @@ function CommunityPageContent() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-[11px] font-medium text-cyan-200">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Creator Community Showcase · 安全沙箱隔离展示</span>
+              <span>精选交互灵感 · 一键体验与二创</span>
             </div>
             <h1 className="mt-3.5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              创作者共创广场
+              灵感广场
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
-              浏览经作者许可公开的优秀交互网页作品，支持安全沙箱实时预览、署名白板二创或投稿展示你的作品
+              发现创作者分享的高级动效网页，支持一键实时体验或直接做同款二创。
             </p>
           </div>
 
@@ -632,7 +625,7 @@ function CommunityPageContent() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/14 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:border-white/28 hover:bg-white/[0.09] hover:text-white"
             >
               <FolderKanban className="h-3.5 w-3.5 text-sky-300" />
-              <span>从我的作品投稿</span>
+              <span>我的作品</span>
             </Link>
             <button
               type="button"
@@ -641,12 +634,12 @@ function CommunityPageContent() {
               className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-[#06080F] shadow-[0_12px_32px_rgba(255,255,255,0.16)] transition hover:scale-[1.01] hover:bg-slate-100"
             >
               <Plus className="h-4 w-4" />
-              <span>投稿我的作品</span>
+              <span>分享我的作品</span>
             </button>
           </div>
         </section>
 
-        {/* Filter & License Bar */}
+        {/* Filter Bar */}
         <section
           aria-label="作品筛选栏"
           className="mt-7 flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#0B0E17]/85 p-4 backdrop-blur-md lg:flex-row lg:items-center lg:justify-between"
@@ -679,10 +672,10 @@ function CommunityPageContent() {
             })}
           </div>
 
-          {/* License Filter */}
+          {/* Sharing Mode Filter */}
           <div
             role="tablist"
-            aria-label="授权许可筛选"
+            aria-label="开放方式筛选"
             className="flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.07] pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4"
           >
             {LICENSE_FILTERS.map((lic) => {
@@ -708,13 +701,13 @@ function CommunityPageContent() {
           </div>
         </section>
 
-        {/* Community Works Grid */}
+        {/* Community Works Gallery Grid */}
         {loading ? (
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2].map((idx) => (
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-96 animate-pulse rounded-3xl border border-white/10 bg-white/[0.03]"
+                className="h-[430px] animate-pulse rounded-3xl border border-white/10 bg-white/[0.03]"
               />
             ))}
           </div>
@@ -724,10 +717,10 @@ function CommunityPageContent() {
               <Layers className="h-5 w-5" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-white">
-              当前筛选条件下暂无匹配作品
+              当前筛选下暂无作品
             </h2>
             <p className="mt-1.5 max-w-md text-xs text-slate-400">
-              你可以切换分类或授权协议筛选，或者率先投稿属于你的交互网页作品。
+              你可以切换其他分类或开放方式，或者率先分享你的创意动效作品。
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <button
@@ -738,29 +731,27 @@ function CommunityPageContent() {
                 }}
                 className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-white transition hover:bg-white/10"
               >
-                重置筛选
+                查看全部作品
               </button>
               <button
                 type="button"
                 onClick={() => openSubmitModal()}
                 className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#06080F] transition hover:bg-slate-100"
               >
-                + 投稿我的作品
+                + 分享我的作品
               </button>
             </div>
           </div>
         ) : (
           <div
             data-testid="community-works-grid"
-            className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+            className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2"
           >
             {filteredWorks.map((work) => {
-              const licenseMeta = LICENSE_META[work.license];
+              const licenseMeta = COMMUNITY_LICENSE_META[work.license];
               const safeAuthorUrl = sanitizeHttpUrl(work.authorUrl);
-              const canRemix =
-                work.license !== "preview-only" &&
-                work.submissionType === "whiteboard-project" &&
-                Boolean(work.templateId && work.projectSnapshot);
+              const canRemix = isWorkRemixable(work);
+              const coverSrc = resolveCoverSrc(work.coverImage);
 
               return (
                 <article
@@ -768,7 +759,7 @@ function CommunityPageContent() {
                   data-testid="community-work-card"
                   className="group flex flex-col overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0B0E17]/95 shadow-[0_20px_60px_rgba(0,0,0,0.42)] transition-all duration-300 hover:-translate-y-1 hover:border-white/22"
                 >
-                  {/* Cover Preview */}
+                  {/* Editorial Cover Showcase */}
                   <div
                     onClick={() => {
                       setPreviewViewport("desktop");
@@ -783,102 +774,82 @@ function CommunityPageContent() {
                         setPreviewWork(work);
                       }
                     }}
-                    className="relative h-48 w-full cursor-pointer overflow-hidden border-b border-white/[0.08] bg-[#070911]"
+                    className="relative aspect-[16/10] w-full cursor-pointer overflow-hidden border-b border-white/[0.08] bg-[#070911]"
                   >
-                    {work.coverImage ? (
+                    {coverSrc ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
-                        src={work.coverImage}
+                        src={coverSrc}
                         alt={work.title}
                         className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                     ) : (
                       <div
-                        className="flex h-full w-full flex-col justify-end p-5"
+                        className="flex h-full w-full flex-col justify-end p-6"
                         style={{
                           background:
                             "radial-gradient(circle at 78% 22%, rgba(56,189,248,0.28), transparent 55%), radial-gradient(circle at 22% 80%, rgba(167,139,250,0.22), transparent 58%), linear-gradient(135deg, #090C16 0%, #111827 100%)",
                         }}
                       >
-                        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-sky-300/80">
-                          {work.submissionType === "whiteboard-project"
-                            ? "WHITEBOARD PROJECT"
-                            : "STANDALONE HTML"}
-                        </span>
-                        <div className="mt-1.5 line-clamp-2 text-lg font-semibold tracking-tight text-white">
+                        <div className="line-clamp-2 text-lg font-semibold tracking-tight text-white">
                           {work.title}
                         </div>
                       </div>
                     )}
 
-                    {/* Gradient Scrim */}
+                    {/* Subtle Gradient Scrim */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0E17] via-transparent to-black/30"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0E17]/90 via-transparent to-black/35"
                     />
 
-                    {/* Top Left Category & Type Pill */}
-                    <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full border border-white/15 bg-black/65 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-md">
-                        {work.category}
-                      </span>
-                      <span className="rounded-full border border-white/12 bg-black/60 px-2 py-0.5 font-mono text-[10px] text-slate-300 backdrop-blur-md">
-                        {work.submissionType === "whiteboard-project"
-                          ? "白板工程"
-                          : "独立 HTML"}
-                      </span>
-                    </div>
-
-                    {/* Top Right Local Draft Pill */}
-                    {work.isLocalDraft && (
-                      <div className="absolute top-3 right-3 rounded-full border border-sky-400/35 bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-sky-200 backdrop-blur-md">
-                        我的本地投稿
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card Body */}
-                  <div className="flex flex-1 flex-col p-5">
-                    {/* Badges Row: License + Security Audit */}
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    {/* Top Left Clean Status Pill + Category Tag */}
+                    <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                          "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-md",
                           licenseMeta.badgeClass
                         )}
                       >
                         {licenseMeta.label}
                       </span>
+                      <span className="rounded-full border border-white/15 bg-black/55 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-md">
+                        {work.category}
+                      </span>
+                    </div>
 
-                      {work.audit.passed ? (
+                    {/* Top Right Local Draft Tag */}
+                    {work.isLocalDraft && (
+                      <div className="absolute top-3.5 right-3.5 rounded-full border border-sky-400/35 bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-sky-100 backdrop-blur-md">
+                        我的分享
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="flex flex-1 flex-col p-5 sm:p-6">
+                    {/* Title + Discreet Security Tooltip Icon */}
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="text-base font-semibold tracking-tight text-white line-clamp-1 sm:text-lg">
+                        {work.title}
+                      </h2>
+                      {work.audit.passed && (
                         <span
-                          title={`安全审计 ${work.audit.score}/100 分 · 体积 ${work.audit.sizeKb} KB`}
-                          className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300"
+                          title="已通过安全隔离检测"
+                          aria-label="已通过安全隔离检测"
+                          className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full border border-emerald-400/25 bg-emerald-500/10 p-1 text-emerald-300/90"
                         >
-                          <ShieldCheck className="h-3 w-3" />
-                          <span>✓ 安全沙箱已校验</span>
-                        </span>
-                      ) : (
-                        <span
-                          title={work.audit.warnings.join("；")}
-                          className="inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-rose-500/12 px-2.5 py-0.5 text-[11px] font-medium text-rose-200"
-                        >
-                          <AlertTriangle className="h-3 w-3" />
-                          <span>安全提示 ({work.audit.score}分)</span>
+                          <ShieldCheck className="h-3.5 w-3.5" />
                         </span>
                       )}
                     </div>
 
-                    {/* Title & Summary */}
-                    <h2 className="mt-3 text-base font-semibold tracking-tight text-white line-clamp-1">
-                      {work.title}
-                    </h2>
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-400">
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-400 sm:text-[13px]">
                       {work.summary}
                     </p>
 
-                    {/* Author Attribution Badge */}
-                    <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-xs">
+                    {/* Creator Row */}
+                    <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2 text-xs">
                       <div className="flex min-w-0 items-center gap-1.5 text-slate-300">
                         <User className="h-3.5 w-3.5 shrink-0 text-sky-400" />
                         {safeAuthorUrl ? (
@@ -888,14 +859,12 @@ function CommunityPageContent() {
                             rel="noopener noreferrer"
                             className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-slate-100 underline decoration-white/25 underline-offset-4 transition hover:text-sky-300 hover:decoration-sky-300"
                           >
-                            <span className="truncate">
-                              作者：{work.authorName}
-                            </span>
+                            <span className="truncate">{work.authorName}</span>
                             <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
                           </a>
                         ) : (
                           <span className="truncate font-medium text-slate-200">
-                            作者：{work.authorName}
+                            {work.authorName}
                           </span>
                         )}
                       </div>
@@ -904,8 +873,13 @@ function CommunityPageContent() {
                       </span>
                     </div>
 
-                    {/* Primary Action Buttons */}
-                    <div className="mt-4 grid grid-cols-2 gap-2">
+                    {/* Primary Action Buttons: 2 buttons for remixable works, 1 full-width button for view-only */}
+                    <div
+                      className={cn(
+                        "mt-4 grid gap-2.5",
+                        canRemix ? "grid-cols-2" : "grid-cols-1"
+                      )}
+                    >
                       <button
                         type="button"
                         data-testid="community-preview-btn"
@@ -913,36 +887,31 @@ function CommunityPageContent() {
                           setPreviewViewport("desktop");
                           setPreviewWork(work);
                         }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-semibold text-[#06080F] transition hover:bg-slate-100"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>全屏沙箱预览</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="community-remix-btn"
-                        disabled={!canRemix || remixingId === work.id}
-                        title={
-                          canRemix
-                            ? "复制为我的作品并在交互白板中二创"
-                            : work.license === "preview-only"
-                            ? "作者设置了「仅预览展示」协议，暂不开放二创"
-                            : "外部独立 HTML 作品仅支持沙箱预览"
-                        }
-                        onClick={() => void handleRemixWork(work)}
                         className={cn(
-                          "inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition",
+                          "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition",
                           canRemix
-                            ? "border-cyan-400/35 bg-cyan-400/14 text-cyan-100 hover:border-cyan-300/60 hover:bg-cyan-400/22"
-                            : "cursor-not-allowed border-white/[0.07] bg-white/[0.02] text-slate-500"
+                            ? "border border-white/15 bg-white/[0.06] text-white hover:border-white/30 hover:bg-white/[0.12]"
+                            : "bg-white text-[#06080F] hover:bg-slate-100"
                         )}
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>
-                          {remixingId === work.id ? "创建副本中…" : "✨ 白板二创"}
-                        </span>
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>在线预览</span>
                       </button>
+
+                      {canRemix && (
+                        <button
+                          type="button"
+                          data-testid="community-remix-btn"
+                          disabled={remixingId === work.id}
+                          onClick={() => void handleRemixWork(work)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#06080F] shadow-[0_8px_24px_rgba(255,255,255,0.14)] transition hover:bg-slate-100 disabled:opacity-60"
+                        >
+                          <Wand2 className="h-3.5 w-3.5" />
+                          <span>
+                            {remixingId === work.id ? "准备中…" : "做同款"}
+                          </span>
+                        </button>
+                      )}
                     </div>
 
                     {/* Local Submission Actions */}
@@ -954,7 +923,7 @@ function CommunityPageContent() {
                           className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-sky-300 transition hover:bg-sky-400/10 hover:text-sky-200"
                         >
                           <Download className="h-3.5 w-3.5" />
-                          <span>导出投稿审核包</span>
+                          <span>导出分享包</span>
                         </button>
                         <button
                           type="button"
@@ -974,7 +943,7 @@ function CommunityPageContent() {
         )}
       </main>
 
-      {/* Fullscreen Sandboxed Preview Modal */}
+      {/* Fullscreen Live Interactive Preview Modal */}
       <AnimatePresence>
         {previewWork && (
           <motion.div
@@ -996,20 +965,21 @@ function CommunityPageContent() {
                     <span
                       className={cn(
                         "rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                        LICENSE_META[previewWork.license].badgeClass
+                        COMMUNITY_LICENSE_META[previewWork.license].badgeClass
                       )}
                     >
-                      {LICENSE_META[previewWork.license].label}
+                      {COMMUNITY_LICENSE_META[previewWork.license].label}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                    <span
+                      title="已通过安全隔离检测"
+                      aria-label="已通过安全隔离检测"
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/12 text-emerald-300"
+                    >
                       <ShieldCheck className="h-3 w-3" />
-                      <span>
-                        沙箱隔离运行 · {previewWork.audit.score}分
-                      </span>
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-400">
-                    作者：{previewWork.authorName} · 严苛沙箱模式（禁止读取 Cookie 与本地存储）
+                    创作者：{previewWork.authorName} · {previewWork.category}
                   </div>
                 </div>
               </div>
@@ -1049,24 +1019,26 @@ function CommunityPageContent() {
                   </button>
                 </div>
 
-                {previewWork.license !== "preview-only" &&
-                  previewWork.submissionType === "whiteboard-project" &&
-                  previewWork.templateId &&
-                  previewWork.projectSnapshot && (
-                    <button
-                      type="button"
-                      onClick={() => void handleRemixWork(previewWork)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-400/15 px-3.5 py-2 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>✨ 白板二创</span>
-                    </button>
-                  )}
+                {isWorkRemixable(previewWork) && (
+                  <button
+                    type="button"
+                    disabled={remixingId === previewWork.id}
+                    onClick={() => void handleRemixWork(previewWork)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-[#06080F] transition hover:bg-slate-100 disabled:opacity-60"
+                  >
+                    <Wand2 className="h-3.5 w-3.5" />
+                    <span>
+                      {remixingId === previewWork.id
+                        ? "准备中…"
+                        : "做同款（进入白板编辑）"}
+                    </span>
+                  </button>
+                )}
 
                 <button
                   type="button"
                   onClick={() => setPreviewWork(null)}
-                  aria-label="关闭沙箱预览"
+                  aria-label="关闭预览"
                   className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/14 bg-white/[0.06] text-slate-200 transition hover:bg-white/15 hover:text-white"
                 >
                   <X className="h-4 w-4" />
@@ -1074,7 +1046,7 @@ function CommunityPageContent() {
               </div>
             </div>
 
-            {/* Strictly Sandboxed iframe Canvas */}
+            {/* Strictly Isolated Interactive Preview Canvas */}
             <div className="flex flex-1 items-center justify-center overflow-auto p-3 sm:p-5">
               <div
                 className={cn(
@@ -1086,8 +1058,9 @@ function CommunityPageContent() {
               >
                 <iframe
                   key={`${previewWork.id}-${previewViewport}`}
-                  title={`安全沙箱预览：${previewWork.title}`}
+                  title={`作品预览：${previewWork.title}`}
                   sandbox="allow-scripts"
+                  referrerPolicy="no-referrer"
                   srcDoc={previewSrcDoc}
                   className="h-full w-full border-0 bg-[#070911]"
                 />
@@ -1097,7 +1070,7 @@ function CommunityPageContent() {
         )}
       </AnimatePresence>
 
-      {/* Submission Modal */}
+      {/* Friendly Share Modal */}
       <AnimatePresence>
         {submitOpen && (
           <motion.div
@@ -1111,7 +1084,7 @@ function CommunityPageContent() {
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="投稿作品至创作者共创广场"
+              aria-label="分享我的作品到灵感广场"
               data-testid="community-submit-modal"
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1125,16 +1098,18 @@ function CommunityPageContent() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>Motion Studio 创作者投稿通道</span>
+                    <span>灵感广场 · 分享作品</span>
                   </div>
                   <h2 className="mt-1 text-lg font-semibold text-white">
-                    {submittedRecord ? "投稿已生效 · 可提交全站策展审核" : "投稿我的交互作品"}
+                    {submittedRecord
+                      ? "作品已发布到灵感广场"
+                      : "分享我的作品到灵感广场"}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSubmitOpen(false)}
-                  aria-label="关闭投稿窗口"
+                  aria-label="关闭分享窗口"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/12 bg-white/[0.05] text-slate-400 transition hover:bg-white/12 hover:text-white"
                 >
                   <X className="h-4 w-4" />
@@ -1142,17 +1117,18 @@ function CommunityPageContent() {
               </div>
 
               {submittedRecord ? (
-                /* Post-Submit Success & Curator Submission View */
+                /* Post-Share Success View */
                 <div className="mt-5 space-y-5">
                   <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4">
                     <div className="flex items-start gap-3">
                       <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
                       <div>
                         <div className="text-sm font-semibold text-white">
-                          「{submittedRecord.title}」已发布至当前广场！
+                          「{submittedRecord.title}」已发布到灵感广场！
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                          作品已通过安全沙箱审计（{submittedRecord.audit.score}/100 分，{submittedRecord.audit.sizeKb} KB）并实时展示在你的广场列表中。如需面向所有访客全站公开展示，请下载标准化投稿审核包并提交 GitHub 策展审核单。
+                          作品已通过安全检测（{submittedRecord.audit.score}/100 分，
+                          {submittedRecord.audit.sizeKb} KB）并立即出现在广场中。如需提交全站精选展示，可下载作品分享包并提交收录申请。
                         </p>
                       </div>
                     </div>
@@ -1168,7 +1144,7 @@ function CommunityPageContent() {
                       className="inline-flex items-center justify-center gap-2 rounded-2xl border border-sky-400/35 bg-sky-400/15 px-4 py-3 text-xs font-semibold text-sky-100 transition hover:bg-sky-400/25"
                     >
                       <Download className="h-4 w-4" />
-                      <span>1. 下载标准化投稿审核包 (.json)</span>
+                      <span>1. 下载作品分享包 (.json)</span>
                     </button>
 
                     <a
@@ -1179,7 +1155,7 @@ function CommunityPageContent() {
                       className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-xs font-semibold text-[#06080F] transition hover:bg-slate-100"
                     >
                       <GitPullRequest className="h-4 w-4" />
-                      <span>2. 前往 GitHub 提交策展审核</span>
+                      <span>2. 提交全站精选收录</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
                   </div>
@@ -1195,7 +1171,7 @@ function CommunityPageContent() {
                       className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-white transition hover:bg-white/10"
                     >
                       <Eye className="h-3.5 w-3.5 text-cyan-300" />
-                      <span>立即全屏沙箱预览</span>
+                      <span>立即在线预览</span>
                     </button>
 
                     <button
@@ -1203,12 +1179,12 @@ function CommunityPageContent() {
                       onClick={() => setSubmitOpen(false)}
                       className="rounded-xl bg-white/12 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
                     >
-                      返回创作者广场
+                      返回灵感广场
                     </button>
                   </div>
                 </div>
               ) : (
-                /* Submission Form */
+                /* Share Form */
                 <form onSubmit={handleSubmitWork} className="mt-5 space-y-5">
                   {/* 2 Modes Switcher */}
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1227,10 +1203,10 @@ function CommunityPageContent() {
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-semibold">
-                          从「我的作品」选择白板工程
+                          从我的作品选择
                         </div>
                         <div className="mt-0.5 text-[11px] opacity-75">
-                          支持署名白板二创与预览
+                          可开放给大家在线体验与做同款
                         </div>
                       </div>
                     </button>
@@ -1250,10 +1226,10 @@ function CommunityPageContent() {
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-semibold">
-                          上传外部独立 HTML 文件 (.html)
+                          上传网页文件 (.html)
                         </div>
                         <div className="mt-0.5 text-[11px] opacity-75">
-                          实时安全沙箱扫描与体积校验
+                          自动检测页面安全性与手机适配
                         </div>
                       </div>
                     </button>
@@ -1266,7 +1242,7 @@ function CommunityPageContent() {
                         htmlFor="community-project-select"
                         className="block text-xs font-medium text-slate-200"
                       >
-                        选择已保存的白板工程
+                        选择已保存的作品
                       </label>
                       {savedProjects.length > 0 ? (
                         <>
@@ -1281,27 +1257,27 @@ function CommunityPageContent() {
                           >
                             {savedProjects.map((proj) => (
                               <option key={proj.id} value={proj.id}>
-                                {proj.title}（{proj.templateId} · {proj.editCount} 处修改）
+                                {proj.title}（{proj.editCount} 处自定义修改）
                               </option>
                             ))}
                           </select>
                           <div className="mt-2.5 flex items-center gap-2 text-[11px] text-emerald-300">
                             <ShieldCheck className="h-3.5 w-3.5" />
                             <span>
-                              白板工程将自动生成独立沙箱预览，并按你选择的协议开放白板二创
+                              发布后将自动生成可交互预览，并按你选择的开放方式向大家展示
                             </span>
                           </div>
                         </>
                       ) : (
                         <div className="mt-2 flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-white/15 bg-black/25 p-3.5 sm:flex-row sm:items-center">
                           <span className="text-xs text-slate-400">
-                            本地暂未保存白板作品。你可以先去创作保存，或切换到「上传外部独立 HTML 文件」。
+                            本地还没有保存的作品。你可以先挑选模板创作，或切换到「上传网页文件 (.html)」。
                           </span>
                           <Link
-                            href="/templates/particle-morph?edit=1"
+                            href="/templates/liquid-ink-reveal/?edit=1"
                             className="shrink-0 rounded-lg bg-sky-400 px-3 py-1.5 text-[11px] font-semibold text-[#050811]"
                           >
-                            去白板创作
+                            去挑选模板
                           </Link>
                         </div>
                       )}
@@ -1319,10 +1295,10 @@ function CommunityPageContent() {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <div className="text-xs font-medium text-slate-200">
-                            上传独立单页 HTML 文件（≤ 2048 KB）
+                            上传单页网页文件（≤ 2048 KB）
                           </div>
                           <div className="mt-0.5 text-[11px] text-slate-400">
-                            系统将实时检测外部脚本白名单、防跳出沙箱、Cookie 访问与移动端视口标签
+                            系统会自动检测页面脚本安全性、体积与手机端适配
                           </div>
                         </div>
                         <button
@@ -1337,7 +1313,7 @@ function CommunityPageContent() {
                         </button>
                       </div>
 
-                      {/* Real-time Security Audit Card */}
+                      {/* Real-time Safety Check Card */}
                       {liveAudit && (
                         <div
                           data-testid="community-live-audit-panel"
@@ -1354,14 +1330,14 @@ function CommunityPageContent() {
                                 <>
                                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
                                   <span className="text-emerald-200">
-                                    ✓ 安全沙箱实时校验通过：{uploadedFileName}
+                                    已通过安全检测：{uploadedFileName}
                                   </span>
                                 </>
                               ) : (
                                 <>
                                   <AlertTriangle className="h-4 w-4 text-rose-400" />
                                   <span className="text-rose-200">
-                                    未通过安全校验（不可提交）：{uploadedFileName}
+                                    暂未通过安全检测：{uploadedFileName}
                                   </span>
                                 </>
                               )}
@@ -1385,9 +1361,9 @@ function CommunityPageContent() {
                               </span>
                             </div>
                             <div className="rounded-lg bg-black/30 px-2.5 py-1.5">
-                              <span className="text-slate-400">视口标签：</span>
+                              <span className="text-slate-400">手机适配：</span>
                               <span className="text-white">
-                                {liveAudit.hasViewportMeta ? "已配置" : "缺失"}
+                                {liveAudit.hasViewportMeta ? "已适配" : "未配置"}
                               </span>
                             </div>
                           </div>
@@ -1433,14 +1409,14 @@ function CommunityPageContent() {
                         htmlFor="community-author"
                         className="block text-xs font-medium text-slate-200"
                       >
-                        作者署名 <span className="text-rose-400">*</span>
+                        创作者署名 <span className="text-rose-400">*</span>
                       </label>
                       <input
                         id="community-author"
                         type="text"
                         required
                         maxLength={40}
-                        placeholder="例如：林屿设计研究室"
+                        placeholder="例如：林屿 · 视觉设计"
                         value={formAuthor}
                         onChange={(e) => setFormAuthor(e.target.value)}
                         className="mt-1.5 w-full rounded-xl border border-white/14 bg-[#070911] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
@@ -1452,12 +1428,12 @@ function CommunityPageContent() {
                         htmlFor="community-author-url"
                         className="block text-xs font-medium text-slate-200"
                       >
-                        作者主页链接（选填）
+                        个人主页链接（选填）
                       </label>
                       <input
                         id="community-author-url"
                         type="url"
-                        placeholder="https://github.com/your-handle"
+                        placeholder="https://your-portfolio.com"
                         value={formAuthorUrl}
                         onChange={(e) => setFormAuthorUrl(e.target.value)}
                         className="mt-1.5 w-full rounded-xl border border-white/14 bg-[#070911] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
@@ -1469,7 +1445,7 @@ function CommunityPageContent() {
                         htmlFor="community-category"
                         className="block text-xs font-medium text-slate-200"
                       >
-                        分类
+                        作品分类
                       </label>
                       <select
                         id="community-category"
@@ -1509,20 +1485,14 @@ function CommunityPageContent() {
                     />
                   </div>
 
-                  {/* 3-Tier Author License Radio Cards */}
+                  {/* Sharing Mode Radio Cards */}
                   <div>
                     <div className="text-xs font-medium text-slate-200">
-                      作者授权许可协议 <span className="text-rose-400">*</span>
+                      开放方式 <span className="text-rose-400">*</span>
                     </div>
                     <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      {(
-                        [
-                          "preview-only",
-                          "remix-attribution",
-                          "commercial-open",
-                        ] as CommunityLicense[]
-                      ).map((licKey) => {
-                        const meta = LICENSE_META[licKey];
+                      {LICENSE_OPTIONS.map((licKey) => {
+                        const meta = COMMUNITY_LICENSE_META[licKey];
                         const selected = formLicense === licKey;
                         return (
                           <label
@@ -1536,7 +1506,7 @@ function CommunityPageContent() {
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-semibold text-white">
-                                {meta.radioTitle}
+                                {meta.label}
                               </span>
                               <input
                                 type="radio"
@@ -1548,7 +1518,7 @@ function CommunityPageContent() {
                               />
                             </div>
                             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                              {meta.radioDesc}
+                              {meta.description}
                             </p>
                           </label>
                         );
@@ -1556,7 +1526,7 @@ function CommunityPageContent() {
                     </div>
                   </div>
 
-                  {/* Mandatory Copyright Compliance Consent Checkbox */}
+                  {/* Mandatory Originality Consent Checkbox */}
                   <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] p-3.5 text-xs leading-relaxed text-slate-200">
                     <input
                       type="checkbox"
@@ -1566,7 +1536,7 @@ function CommunityPageContent() {
                       className="mt-0.5 h-4 w-4 shrink-0 rounded accent-emerald-400"
                     />
                     <span>
-                      本人确认该作品为原创或已获合法授权，不含侵权字体/图片/商标，并许可 Motion Studio 按上述协议公开展示
+                      本人确认该作品为原创或已获合法授权，不含侵权字体、图片或商标，并同意在灵感广场公开展示
                     </span>
                   </label>
 
@@ -1590,8 +1560,8 @@ function CommunityPageContent() {
                           : "cursor-not-allowed bg-white/15 text-slate-500"
                       )}
                     >
-                      <Code2 className="h-3.5 w-3.5" />
-                      <span>{submitting ? "正在校验并投稿…" : "确认投稿并上线预览"}</span>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{submitting ? "正在发布…" : "发布到灵感广场"}</span>
                     </button>
                   </div>
                 </form>
@@ -1612,11 +1582,11 @@ export default function CommunityPage() {
           <SiteNavbar />
           <div className="mx-auto max-w-6xl px-4 pt-32 sm:px-6">
             <div className="h-10 w-56 animate-pulse rounded-xl bg-white/[0.06]" />
-            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2].map((i) => (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {[0, 1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-96 animate-pulse rounded-3xl border border-white/10 bg-white/[0.03]"
+                  className="h-[430px] animate-pulse rounded-3xl border border-white/10 bg-white/[0.03]"
                 />
               ))}
             </div>

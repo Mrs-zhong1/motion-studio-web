@@ -2,16 +2,29 @@
 
 import React from "react";
 import {
+  AsciiDitherShader,
   AuroraFluidShader,
+  BeforeAfterLensReveal,
   CardStackDeck,
+  CausticWaterShader,
   ChromaticBlobShader,
   CurtainRevealImage,
+  ElasticWaveText,
+  FlutedGlassShader,
+  GlitchSplitHeadline,
+  HologramGridShader,
   InfiniteDragCanvas,
   InteractiveGlobe3D,
   KineticSplitHeadline,
   LiquidGlassGrid,
+  LiquidMetalSphereShader,
   MagneticButton,
+  MagneticOrbitMenu,
+  MeshAuroraGradient,
+  MouseTrailFluidShader,
+  NumberCounterOdometer,
   ParticleField3D,
+  RippleSurfaceCard,
   ScrambleDecodeText,
   ScrollExplodeViewer,
   ScrollHighlightStory,
@@ -172,6 +185,98 @@ export function StagePluginRenderer({
         />
       );
 
+    case "fluted-glass-shader":
+      return (
+        <FlutedGlassShader
+          colorA={strParam(params, "colorA") ?? "#050811"}
+          colorB={strParam(params, "colorB") ?? accentColor}
+          accentColor={strParam(params, "accentColor") ?? "#818CF8"}
+          distortion={numParam(params, "distortion") ?? 0.45}
+          speed={effectiveSpeed}
+          enabled={enabled}
+          className={stageClass}
+        />
+      );
+
+    case "ascii-dither-shader":
+      return (
+        <AsciiDitherShader
+          colorA={strParam(params, "colorA") ?? "#050811"}
+          colorB={strParam(params, "colorB") ?? accentColor}
+          cellSize={numParam(params, "cellSize") ?? 10}
+          speed={effectiveSpeed}
+          enabled={enabled}
+          className={stageClass}
+        />
+      );
+
+    case "mouse-trail-fluid-shader":
+      return (
+        <MouseTrailFluidShader
+          colorA={strParam(params, "colorA") ?? accentColor}
+          colorB={strParam(params, "colorB") ?? "#818CF8"}
+          colorC={strParam(params, "colorC") ?? "#F472B6"}
+          glowIntensity={numParam(params, "glowIntensity") ?? 1.0}
+          enabled={enabled}
+          className={stageClass}
+        />
+      );
+
+    case "mesh-aurora-gradient":
+      return (
+        <MeshAuroraGradient
+          color1={strParam(params, "color1") ?? "#070B14"}
+          color2={strParam(params, "color2") ?? accentColor}
+          color3={strParam(params, "color3") ?? "#818CF8"}
+          color4={strParam(params, "color4") ?? "#F472B6"}
+          speed={effectiveSpeed}
+          enabled={enabled}
+          className={stageClass}
+        />
+      );
+
+    case "liquid-metal-sphere-shader":
+      return (
+        <LiquidMetalSphereShader
+          colorBase={strParam(params, "colorBase") ?? "#06080F"}
+          colorChrome={strParam(params, "colorChrome") ?? "#E2E8F0"}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          viscosity={numParam(params, "viscosity") ?? 0.55}
+          iridescence={numParam(params, "iridescence") ?? 0.72}
+          speed={effectiveSpeed}
+          enabled={enabled}
+          className={stageClass}
+        />
+      );
+
+    case "hologram-grid-shader":
+      return (
+        <HologramGridShader
+          colorBg={strParam(params, "colorBg") ?? "#050811"}
+          gridColor={strParam(params, "gridColor") ?? accentColor}
+          accentColor={strParam(params, "accentColor") ?? "#818CF8"}
+          gridDensity={numParam(params, "gridDensity") ?? 1.2}
+          elevation={numParam(params, "elevation") ?? 1.0}
+          speed={effectiveSpeed}
+          enabled={enabled}
+          className={stageClass}
+        />
+      );
+
+    case "caustic-water-shader":
+      return (
+        <CausticWaterShader
+          colorDeep={strParam(params, "colorDeep") ?? "#04101E"}
+          colorShallow={strParam(params, "colorShallow") ?? "#0E4B68"}
+          causticColor={strParam(params, "causticColor") ?? accentColor}
+          scale={numParam(params, "scale") ?? 4.2}
+          intensity={numParam(params, "intensity") ?? 1.0}
+          speed={effectiveSpeed}
+          enabled={enabled}
+          className={stageClass}
+        />
+      );
+
     default:
       return <>{fallback}</>;
   }
@@ -244,6 +349,44 @@ export function HeadlinePluginRenderer({
           text={text}
           accentColor={strParam(params, "accentColor") ?? accentColor}
           progress={numParam(params, "progress") ?? 0.85}
+          className={className}
+        />
+      );
+
+    case "elastic-wave-text":
+      return (
+        <ElasticWaveText
+          text={text}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          amplitude={numParam(params, "amplitude") ?? 28}
+          radius={numParam(params, "radius") ?? 140}
+          className={className}
+        />
+      );
+
+    case "glitch-split-headline":
+      return (
+        <GlitchSplitHeadline
+          text={text}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          intensity={numParam(params, "intensity") ?? 0.75}
+          triggerOnHover={boolParam(params, "triggerOnHover") ?? true}
+          className={className}
+        />
+      );
+
+    case "number-counter-odometer":
+      return (
+        <NumberCounterOdometer
+          value={
+            numParam(params, "value") ??
+            strParam(params, "value") ??
+            text
+          }
+          prefix={strParam(params, "prefix")}
+          suffix={strParam(params, "suffix")}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          duration={numParam(params, "duration") ?? 1.6}
           className={className}
         />
       );
@@ -333,6 +476,32 @@ export function GalleryPluginRenderer({
         />
       );
 
+    case "before-after-lens-reveal":
+      return (
+        <BeforeAfterLensReveal
+          initialPosition={numParam(params, "initialPosition") ?? 50}
+          beforeLabel={strParam(params, "beforeLabel")}
+          afterLabel={strParam(params, "afterLabel")}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          followHover={boolParam(params, "followHover") ?? false}
+          imageSrc={strParam(params, "imageSrc")}
+          className={cn("min-h-[420px] w-full", className)}
+        />
+      );
+
+    case "ripple-surface-card":
+      return (
+        <RippleSurfaceCard
+          title={strParam(params, "title")}
+          subtitle={strParam(params, "subtitle")}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          rippleSpeed={numParam(params, "rippleSpeed") ?? 1.0}
+          tiltMax={numParam(params, "tiltMax") ?? 10}
+          hoverRipples={boolParam(params, "hoverRipples") ?? true}
+          className={cn("min-h-[360px] w-full", className)}
+        />
+      );
+
     default:
       return <>{fallback}</>;
   }
@@ -368,17 +537,30 @@ export function ButtonPluginRenderer({
     return <>{fallback}</>;
   }
 
-  if (pluginId === "magnetic-button") {
-    return (
-      <MagneticButton
-        label={label}
-        strength={numParam(params, "strength") ?? 0.38}
-        accentColor={strParam(params, "accentColor") ?? accentColor}
-        onClick={onClick}
-        className={className}
-      />
-    );
-  }
+  switch (pluginId) {
+    case "magnetic-button":
+      return (
+        <MagneticButton
+          label={label}
+          strength={numParam(params, "strength") ?? 0.38}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          onClick={onClick}
+          className={className}
+        />
+      );
 
-  return <>{fallback}</>;
+    case "magnetic-orbit-menu":
+      return (
+        <MagneticOrbitMenu
+          orbitRadius={numParam(params, "orbitRadius") ?? 112}
+          magnetStrength={numParam(params, "magnetStrength") ?? 0.42}
+          accentColor={strParam(params, "accentColor") ?? accentColor}
+          defaultOpen={boolParam(params, "defaultOpen") ?? true}
+          className={className}
+        />
+      );
+
+    default:
+      return <>{fallback}</>;
+  }
 }

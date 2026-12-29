@@ -41,6 +41,7 @@ const TEMPLATE_META: Record<
   TemplateId,
   { name: string; color: string }
 > = {
+  "blank-canvas": { name: "空白画布", color: "#38BDF8" },
   "liquid-ink-reveal": { name: "水墨流光 · 流体交互", color: "#D4AF37" },
   "scrollytelling-reel": { name: "卷轴叙事 · 电影分镜", color: "#E11D48" },
   "globe-storyteller": { name: "星球坐标 · 3D 星球", color: "#38BDF8" },
@@ -276,11 +277,20 @@ export default function ProjectsPage() {
             </button>
 
             <Link
-              href="/templates/particle-morph"
+              href="/templates/blank-canvas/?edit=1"
+              data-testid="projects-new-blank-canvas-btn"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-semibold text-[#050811] transition hover:bg-[#7DD3FC]"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>新建作品</span>
+              <span>新建空白画布</span>
+            </Link>
+
+            <Link
+              href="/templates/particle-morph"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-medium text-white/90 transition hover:border-white/30 hover:bg-white/10"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#38BDF8]" />
+              <span>从模板新建</span>
             </Link>
           </div>
         </div>
@@ -308,21 +318,21 @@ export default function ProjectsPage() {
               还没有保存的作品
             </h2>
             <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-400">
-              打开任意交互模板进入「编辑白板」，修改文案、图片或光影背景后点击「保存作品」（或按 Ctrl/Cmd + S），作品就会自动出现在这里。
+              打开任意交互模板或空白画布进入「编辑白板」，修改文案、图片或光影背景后点击「保存作品」（或按 Ctrl/Cmd + S），作品就会自动出现在这里。
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
-                href="/templates/particle-morph"
+                href="/templates/blank-canvas/?edit=1"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-5 py-2.5 text-xs font-semibold text-[#050811] transition hover:bg-[#7DD3FC]"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>体验「星尘形变 · 粒子宇宙」</span>
+                <Plus className="h-3.5 w-3.5" />
+                <span>新建空白画布</span>
               </Link>
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-2.5 text-xs font-medium text-white/90 transition hover:bg-white/10"
               >
-                <span>浏览全部 17 套模板</span>
+                <span>浏览全部 20 套模板</span>
               </Link>
             </div>
           </div>

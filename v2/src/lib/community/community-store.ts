@@ -22,6 +22,39 @@ export type CommunitySubmissionType =
   | "whiteboard-project"
   | "standalone-html";
 
+export type CommunitySourceType = CommunitySubmissionType;
+
+export interface CommunityLicenseMeta {
+  label: string;
+  shortTag: string;
+  description: string;
+  badgeClass: string;
+}
+
+export const COMMUNITY_LICENSE_META: Record<
+  CommunityLicense,
+  CommunityLicenseMeta
+> = {
+  "remix-attribution": {
+    label: "可免费套用",
+    shortTag: "可做同款",
+    description: "免费套用并自由修改文案、图片与动效",
+    badgeClass: "border-cyan-400/35 bg-cyan-500/20 text-cyan-100",
+  },
+  "commercial-open": {
+    label: "可商用同款",
+    shortTag: "商用同款",
+    description: "支持商业项目落地与二次创作",
+    badgeClass: "border-emerald-400/35 bg-emerald-500/20 text-emerald-100",
+  },
+  "preview-only": {
+    label: "仅供欣赏",
+    shortTag: "仅预览",
+    description: "创作者仅开放实时交互体验，暂不开放修改",
+    badgeClass: "border-amber-400/35 bg-amber-500/20 text-amber-100",
+  },
+};
+
 export interface CommunitySecurityAudit {
   passed: boolean;
   score: number;
@@ -40,6 +73,7 @@ export interface CommunityWorkRecord {
   category: string;
   license: CommunityLicense;
   submissionType: CommunitySubmissionType;
+  allowRemix: boolean;
   templateId?: TemplateId;
   projectSnapshot?: SavedProjectSnapshot;
   htmlContent?: string;
@@ -48,6 +82,8 @@ export interface CommunityWorkRecord {
   isLocalDraft?: boolean;
   audit: CommunitySecurityAudit;
 }
+
+export type CommunityWork = CommunityWorkRecord;
 
 export interface SubmitCommunityWorkInput {
   id?: string;
@@ -58,6 +94,7 @@ export interface SubmitCommunityWorkInput {
   category: string;
   license: CommunityLicense;
   submissionType: CommunitySubmissionType;
+  allowRemix?: boolean;
   templateId?: TemplateId;
   projectSnapshot?: SavedProjectSnapshot;
   htmlContent?: string;
@@ -75,9 +112,17 @@ export interface CommunitySubmissionEnvelope {
 export const COMMUNITY_DB_NAME = "motion-studio-community-db";
 export const COMMUNITY_STORE_NAME = "submissions";
 export const COMMUNITY_FALLBACK_STORAGE_KEY = "ms-v2-community-fallback";
+export const COMMUNITY_SEED_VERSION_KEY = "ms-v2-community-seed-version";
+export const COMMUNITY_SEED_VERSION = "v10" as const;
 export const COMMUNITY_SUBMISSION_SCHEMA = "ms-community-submission-v1" as const;
 
 const DB_VERSION = 1;
+
+const LEGACY_V9_SEED_IDS: ReadonlySet<string> = new Set([
+  "seed-aurora-folio",
+  "seed-ink-atelier",
+  "seed-cyber-deck",
+]);
 
 const VALID_LICENSES: ReadonlySet<CommunityLicense> = new Set([
   "preview-only",
@@ -132,8 +177,19 @@ function isSafeAnimationScriptUrl(rawUrl: string): boolean {
   }
 }
 
+function normalizeLicense(raw: unknown): CommunityLicense {
+  if (typeof raw !== "string") return "remix-attribution";
+  if (VALID_LICENSES.has(raw as CommunityLicense)) {
+    return raw as CommunityLicense;
+  }
+  if (raw === "cc-by-remix") return "remix-attribution";
+  if (raw === "commercial-remix") return "commercial-open";
+  if (raw === "view-only") return "preview-only";
+  return "remix-attribution";
+}
+
 /**
- * Audits standalone HTML content for sandbox safety, payload budget,
+ * Audits standalone HTML content for isolation safety, payload budget,
  * external script hygiene, and mobile viewport readiness.
  */
 export function auditHtmlSecurity(html: string): CommunitySecurityAudit {
@@ -167,16 +223,16 @@ export function auditHtmlSecurity(html: string): CommunitySecurityAudit {
     hasCriticalRisk = true;
     score -= Math.min(45, riskyScriptUrls.length * 30);
     warnings.push(
-      `检测到 ${riskyScriptUrls.length} 个未在白名单内的外部脚本（仅允许常见动效 CDN，如 gsap / lenis / three）`
+      `检测到 ${riskyScriptUrls.length} 个未在白名单内的外部脚本（仅允许常见动效资源库，如 gsap / lenis / three）`
     );
   } else if (externalScriptCount > 5) {
     score -= 5;
     warnings.push(
-      `引用了 ${externalScriptCount} 个外部动效脚本，建议精简以提升离线预览速度`
+      `引用了 ${externalScriptCount} 个外部动效脚本，建议精简以提升加载速度`
     );
   }
 
-  // 2. Scan frame/sandbox breakout attempts
+  // 2. Scan frame breakout attempts
   const hasBreakout =
     /\b(?:window\s*\.\s*top|top\s*\.\s*location|window\s*\.\s*parent|parent\s*\.\s*location|window\s*\.\s*frameElement|self\s*!==?\s*top|window\s*!==?\s*top)\b/i.test(
       source
@@ -185,7 +241,7 @@ export function auditHtmlSecurity(html: string): CommunitySecurityAudit {
     hasCriticalRisk = true;
     score -= 35;
     warnings.push(
-      "检测到疑似跳出沙箱脚本（window.top / parent.location / frameElement）"
+      "检测到疑似越权跳转脚本（window.top / parent.location / frameElement）"
     );
   }
 
@@ -201,7 +257,7 @@ export function auditHtmlSecurity(html: string): CommunitySecurityAudit {
   if (/<base\b[^>]*href\s*=/i.test(source)) {
     hasCriticalRisk = true;
     score -= 20;
-    warnings.push("检测到 <base href> 标签，可能影响沙箱相对路径解析");
+    warnings.push("检测到 <base href> 标签，可能影响页面相对路径解析");
   }
   if (/javascript\s*:/i.test(source)) {
     score -= 15;
@@ -213,19 +269,21 @@ export function auditHtmlSecurity(html: string): CommunitySecurityAudit {
     hasCriticalRisk = true;
     score -= 25;
     warnings.push(
-      `单文件体积 ${sizeKb} KB 超过 2048 KB 上限，请压缩内联媒体资源`
+      `文件体积 ${sizeKb} KB 超过 2048 KB 上限，请压缩内联图片资源`
     );
   } else if (sizeKb > 1024) {
     score -= 10;
     warnings.push(
-      `单文件体积 ${sizeKb} KB 超过 1024 KB，建议适当压缩内联图片`
+      `文件体积 ${sizeKb} KB 超过 1024 KB，建议适当压缩内联图片`
     );
   }
 
   // 6. Viewport meta check
   if (!hasViewportMeta) {
     score -= 10;
-    warnings.push("缺少 <meta name=\"viewport\"> 响应式视口标签，移动端可能缩放异常");
+    warnings.push(
+      '缺少 <meta name="viewport"> 响应式视口标签，手机端可能缩放异常'
+    );
   }
 
   const clampedScore = Math.max(0, Math.min(100, Math.round(score)));
@@ -241,46 +299,35 @@ export function auditHtmlSecurity(html: string): CommunitySecurityAudit {
   };
 }
 
-function buildSvgCover(
-  bgStart: string,
-  bgEnd: string,
-  accentA: string,
-  accentB: string,
-  kicker: string,
-  title: string
-): string {
-  const safeKicker = kicker.replace(/[<>&"']/g, "");
-  const safeTitle = title.replace(/[<>&"']/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bgStart}"/><stop offset="100%" stop-color="${bgEnd}"/></linearGradient><radialGradient id="g1" cx="28%" cy="32%" r="58%"><stop offset="0%" stop-color="${accentA}" stop-opacity="0.65"/><stop offset="100%" stop-color="${bgStart}" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="76%" cy="72%" r="52%"><stop offset="0%" stop-color="${accentB}" stop-opacity="0.52"/><stop offset="100%" stop-color="${bgEnd}" stop-opacity="0"/></radialGradient></defs><rect width="960" height="600" fill="url(#bg)"/><rect width="960" height="600" fill="url(#g1)"/><rect width="960" height="600" fill="url(#g2)"/><rect x="44" y="44" width="872" height="512" rx="18" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1"/><circle cx="720" cy="220" r="118" fill="none" stroke="${accentA}" stroke-opacity="0.45" stroke-width="1.5"/><circle cx="720" cy="220" r="76" fill="${accentB}" fill-opacity="0.16"/><text x="82" y="128" fill="rgba(255,255,255,0.72)" font-family="ui-monospace,monospace" font-size="16" letter-spacing="4">${safeKicker}</text><text x="82" y="476" fill="#FFFFFF" font-family="system-ui,sans-serif" font-size="40" font-weight="600">${safeTitle}</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
+// ============================================================================
+// V10 Official Curated Works (4 High-Craft Interactive Showcases)
+// ============================================================================
 
-const SEED_AURORA_FOLIO_HTML = `<!DOCTYPE html>
+const SEED_SILK_ATELIER_HTML = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>极光光学作品集 · Aurora Folio</title>
+  <title>流墨香氛 · 东方高定新品首秀</title>
   <style>
     :root {
-      --bg: #070911;
-      --panel: rgba(17, 22, 36, 0.72);
-      --fg: #F8FAFC;
-      --muted: #94A3B8;
-      --line: rgba(148, 163, 184, 0.2);
-      --c1: #38BDF8;
-      --c2: #818CF8;
-      --c3: #F472B6;
+      --bg: #0D0B09;
+      --paper: #17130F;
+      --fg: #F7F1E5;
+      --muted: #B6A995;
+      --gold: #D4AF37;
+      --gold-soft: rgba(212, 175, 55, 0.28);
+      --line: rgba(247, 241, 229, 0.12);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
       background: var(--bg);
       color: var(--fg);
-      font-family: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", system-ui, sans-serif;
+      font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
       overflow-x: hidden;
     }
-    #aurora-bg {
+    #ink-stage {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -293,128 +340,883 @@ const SEED_AURORA_FOLIO_HTML = `<!DOCTYPE html>
       z-index: 1;
       max-width: 1080px;
       margin: 0 auto;
-      padding: 32px clamp(20px, 4vw, 48px) 84px;
+      padding: 28px clamp(20px, 5vw, 56px) 84px;
     }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 24px;
+      padding-bottom: 20px;
       border-bottom: 1px solid var(--line);
       font-size: 13px;
+      letter-spacing: 0.22em;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--fg);
+    }
+    .seal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0;
+      border-radius: 4px;
+    }
+    .season {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 0.18em;
+    }
+    .hero {
+      padding: clamp(54px, 9vw, 104px) 0 42px;
+      max-width: 760px;
+    }
+    .eyebrow {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(34px, 6vw, 66px);
+      line-height: 1.14;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      background: linear-gradient(120deg, #FFFDF7 20%, #E7D294 65%, #D4AF37 100%);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      margin-top: 22px;
+      font-size: 15px;
+      line-height: 1.95;
+      color: var(--muted);
+      max-width: 52ch;
+      font-family: "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    }
+    .controls {
+      margin-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, #E2C15A, #B78A22);
+      color: #141008;
+      font-weight: 700;
+      font-size: 13px;
       letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -10px rgba(212, 175, 55, 0.55); }
+    .btn-ghost {
+      background: rgba(247, 241, 229, 0.05);
+      border-color: var(--line);
+      color: var(--fg);
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+    }
+    .btn-ghost.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(212, 175, 55, 0.12);
+    }
+    .notes-panel {
+      margin-top: 40px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .note-card {
+      padding: 24px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(23, 19, 15, 0.72);
+      backdrop-filter: blur(16px);
+      transition: border-color 0.28s ease, transform 0.28s ease;
+    }
+    .note-card:hover { border-color: var(--gold-soft); transform: translateY(-3px); }
+    .note-idx { font-family: ui-monospace, monospace; font-size: 11px; color: var(--gold); letter-spacing: 0.18em; }
+    .note-title { margin-top: 10px; font-size: 20px; font-weight: 500; }
+    .note-desc { margin-top: 8px; font-size: 13px; line-height: 1.8; color: var(--muted); font-family: "PingFang SC", system-ui, sans-serif; }
+    .hint {
+      margin-top: 28px;
+      font-family: "PingFang SC", system-ui, sans-serif;
+      font-size: 12px;
+      color: rgba(212, 175, 55, 0.75);
+      letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ink-stage" aria-hidden="true"></canvas>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="seal">墨</span>墨韵 · SHANGHAI</div>
+      <div class="season">AW26 HAUTE PARFUMERIE</div>
+    </header>
+    <section class="hero">
+      <div class="eyebrow" id="chapter-kicker">CHAPTER 01 · AGARWOOD &amp; INK</div>
+      <h1 id="chapter-title">一滴沉香入墨，映见东方留白之境</h1>
+      <p class="lead" id="chapter-lead">2026 秋冬高定香氛限定系列：以手工宣纸质感与鎏金流动光影，打造沉浸式品牌新品发布首屏。</p>
+      <div class="controls">
+        <button type="button" class="btn" id="bloom-btn">轻触晕染流墨 ✦</button>
+        <button type="button" class="btn btn-ghost active" data-chapter="0">01 沉香入墨</button>
+        <button type="button" class="btn btn-ghost" data-chapter="1">02 鎏金桂影</button>
+        <button type="button" class="btn btn-ghost" data-chapter="2">03 雪松余韵</button>
+      </div>
+      <div class="hint">移动光标或在画面任意处点击，实时触发流墨与金箔扩散</div>
+    </section>
+    <section class="notes-panel">
+      <article class="note-card">
+        <div class="note-idx">TOP NOTE · 前调</div>
+        <h3 class="note-title">松烟墨 · 冷露青柑</h3>
+        <p class="note-desc">清冽微辛的青柑果皮拂过徽墨淡烟，如清晨推开园林轩窗的第一缕冷香。</p>
+      </article>
+      <article class="note-card">
+        <div class="note-idx">HEART NOTE · 中调</div>
+        <h3 class="note-title">晚香玉 · 鎏金丹桂</h3>
+        <p class="note-desc">秋日丹桂与柔润花蕊在温热木质间缓缓舒展，呈现克制而深邃的东方华彩。</p>
+      </article>
+      <article class="note-card">
+        <div class="note-idx">BASE NOTE · 尾调</div>
+        <h3 class="note-title">陈年沉香 · 暖琥珀</h3>
+        <p class="note-desc">丝绒般贴肤的沉香与雪松留白收尾，余韵绵延 12 小时以上。</p>
+      </article>
+    </section>
+  </div>
+  <script>
+    (function () {
+      var chapters = [
+        {
+          kicker: "CHAPTER 01 · AGARWOOD & INK",
+          title: "一滴沉香入墨，映见东方留白之境",
+          lead: "2026 秋冬高定香氛限定系列：以手工宣纸质感与鎏金流动光影，打造沉浸式品牌新品发布首屏。",
+          hueA: "rgba(212,175,55,",
+          hueB: "rgba(92,72,44,"
+        },
+        {
+          kicker: "CHAPTER 02 · GOLDEN OSMANTHUS",
+          title: "秋风掠过鎏金桂影，香气如丝绸流淌",
+          lead: "手工采撷苏杭秋桂凝萃，辅以微光金箔流体动效，诠释高定香水的温润层次。",
+          hueA: "rgba(245,193,92,",
+          hueB: "rgba(154,96,36,"
+        },
+        {
+          kicker: "CHAPTER 03 · SILENT CEDAR",
+          title: "霜夜雪松与暖琥珀，凝练静谧余韵",
+          lead: "极简暗场与柔光呼吸节奏，适合奢侈品、香氛及生活美学品牌首秀落地页。",
+          hueA: "rgba(186,158,108,",
+          hueB: "rgba(64,58,52,"
+        }
+      ];
+      var current = 0;
+      var canvas = document.getElementById("ink-stage");
+      var ctx = canvas.getContext("2d");
+      var drops = [];
+      function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+      function spawn(x, y, gold) {
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        drops.push({
+          x: x * dpr,
+          y: y * dpr,
+          r: 16 * dpr,
+          maxR: (140 + Math.random() * 140) * dpr,
+          alpha: gold ? 0.34 : 0.24,
+          gold: gold
+        });
+        if (drops.length > 28) drops.shift();
+      }
+      window.addEventListener("pointermove", function (e) {
+        if (Math.random() > 0.72) spawn(e.clientX, e.clientY, Math.random() > 0.45);
+      }, { passive: true });
+      window.addEventListener("pointerdown", function (e) {
+        spawn(e.clientX, e.clientY, true);
+        spawn(e.clientX + 24, e.clientY - 18, false);
+      });
+      document.getElementById("bloom-btn").addEventListener("click", function () {
+        for (var i = 0; i < 4; i++) {
+          spawn(window.innerWidth * (0.25 + Math.random() * 0.5), window.innerHeight * (0.25 + Math.random() * 0.45), i % 2 === 0);
+        }
+      });
+      document.querySelectorAll("[data-chapter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          current = Number(btn.getAttribute("data-chapter")) || 0;
+          var ch = chapters[current];
+          document.getElementById("chapter-kicker").textContent = ch.kicker;
+          document.getElementById("chapter-title").textContent = ch.title;
+          document.getElementById("chapter-lead").textContent = ch.lead;
+          document.querySelectorAll("[data-chapter]").forEach(function (b, idx) {
+            b.classList.toggle("active", idx === current);
+          });
+          spawn(window.innerWidth * 0.62, window.innerHeight * 0.35, true);
+        });
+      });
+      spawn(window.innerWidth * 0.65, window.innerHeight * 0.3, true);
+      spawn(window.innerWidth * 0.3, window.innerHeight * 0.65, false);
+      function loop() {
+        requestAnimationFrame(loop);
+        ctx.fillStyle = "rgba(13, 11, 9, 0.08)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        var ch = chapters[current];
+        ctx.globalCompositeOperation = "screen";
+        drops.forEach(function (d) {
+          d.r += (d.maxR - d.r) * 0.028;
+          d.alpha *= 0.992;
+          var g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+          var prefix = d.gold ? ch.hueA : ch.hueB;
+          g.addColorStop(0, prefix + d.alpha.toFixed(3) + ")");
+          g.addColorStop(0.55, prefix + (d.alpha * 0.38).toFixed(3) + ")");
+          g.addColorStop(1, prefix + "0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalCompositeOperation = "source-over";
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>`;
+
+const SEED_TOKYO_GLOBE_HTML = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>环球建筑漫游 · 3D 星球作品集</title>
+  <style>
+    :root {
+      --bg: #050914;
+      --panel: rgba(11, 18, 34, 0.78);
+      --fg: #F8FAFC;
+      --muted: #94A3B8;
+      --sky: #38BDF8;
+      --indigo: #818CF8;
+      --line: rgba(148, 163, 184, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 70% 35%, rgba(56, 189, 248, 0.16), transparent 52%),
+        radial-gradient(circle at 20% 80%, rgba(129, 140, 248, 0.12), transparent 50%),
+        var(--bg);
+      color: var(--fg);
+      font-family: "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 26px clamp(18px, 4vw, 48px) 64px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      letter-spacing: 0.12em;
     }
     .dot {
       display: inline-block;
       width: 8px;
       height: 8px;
       border-radius: 999px;
-      background: linear-gradient(135deg, var(--c1), var(--c3));
+      background: var(--sky);
+      box-shadow: 0 0 12px var(--sky);
       margin-right: 10px;
-      box-shadow: 0 0 14px var(--c1);
     }
-    .hero {
-      padding: clamp(56px, 10vw, 108px) 0 48px;
+    .layout {
+      margin-top: 34px;
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(300px, 460px);
+      gap: 32px;
+      align-items: center;
     }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
     .kicker {
       font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 12px;
+      font-size: 11px;
       letter-spacing: 0.22em;
-      color: var(--c1);
-      margin-bottom: 16px;
+      color: var(--sky);
     }
     h1 {
-      font-size: clamp(34px, 6vw, 68px);
-      line-height: 1.08;
-      letter-spacing: -0.03em;
-      max-width: 14ch;
-      background: linear-gradient(125deg, #FFFFFF 15%, var(--c1) 60%, var(--c3) 100%);
-      -webkit-background-clip: text;
-      color: transparent;
+      margin-top: 14px;
+      font-size: clamp(30px, 4.8vw, 54px);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
     }
     .lead {
-      margin-top: 20px;
-      max-width: 52ch;
-      font-size: 16px;
-      line-height: 1.8;
-      color: var(--muted);
-    }
-    .actions {
-      margin-top: 30px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .btn {
-      padding: 12px 24px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.22);
-      background: linear-gradient(135deg, var(--c1), var(--c2));
-      color: #060912;
-      font-weight: 700;
+      margin-top: 16px;
       font-size: 14px;
-      cursor: pointer;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      line-height: 1.85;
+      color: var(--muted);
+      max-width: 46ch;
     }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px -10px rgba(56,189,248,0.65); }
-    .btn-ghost {
-      background: rgba(255,255,255,0.06);
-      color: var(--fg);
-      backdrop-filter: blur(12px);
-    }
-    .grid {
-      margin-top: 32px;
+    .cities {
+      margin-top: 26px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
-    .card {
-      background: var(--panel);
+    .city-btn {
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 14px;
       border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 24px;
-      backdrop-filter: blur(16px);
-      transition: border-color 0.25s ease, transform 0.25s ease;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--fg);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
     }
-    .card:hover { border-color: rgba(56,189,248,0.65); transform: translateY(-4px); }
-    .card-idx { font-family: ui-monospace, monospace; font-size: 11px; color: var(--c1); letter-spacing: 0.14em; }
-    .card h3 { margin-top: 10px; font-size: 20px; }
-    .card p { margin-top: 8px; font-size: 13px; line-height: 1.75; color: var(--muted); }
+    .city-btn:hover { border-color: rgba(56, 189, 248, 0.45); transform: translateY(-2px); }
+    .city-btn.active {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .city-code { font-family: ui-monospace, monospace; font-size: 10px; color: var(--sky); letter-spacing: 0.16em; }
+    .city-name { margin-top: 4px; font-size: 14px; font-weight: 600; }
+    .city-sub { margin-top: 3px; font-size: 11px; color: var(--muted); }
+    .globe-wrap {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 26px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+      cursor: grab;
+    }
+    .globe-wrap:active { cursor: grabbing; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .globe-hud {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(5, 9, 20, 0.78);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .coords { font-family: ui-monospace, monospace; font-size: 11px; color: var(--sky); }
   </style>
 </head>
 <body>
-  <canvas id="aurora-bg" aria-hidden="true"></canvas>
   <div class="shell">
     <header>
-      <div><span class="dot"></span>光屿光学研究室 · AURORA FOLIO</div>
-      <div id="palette-label">极光青紫 · 60 FPS</div>
+      <div><span class="dot"></span>筑境 · ARCHIVE</div>
+      <div style="font-family: ui-monospace, monospace; font-size: 11px; color: #38BDF8;">GLOBAL ARCHITECTURE · 2026</div>
     </header>
-    <section class="hero">
-      <div class="kicker">COMMUNITY SHOWCASE · INTERACTIVE PORTFOLIO</div>
-      <h1>以光学折射与流体色谱，雕刻独立视觉作品集</h1>
-      <p class="lead">零外部脚本依赖的轻量级交互作品集：融合实时极光画布、光标响应微光卡片与一键氛围色板切换。</p>
-      <div class="actions">
-        <button type="button" class="btn" id="cycle-palette">切换极光光谱 ✦</button>
-        <button type="button" class="btn btn-ghost" id="pulse-btn">触发光场脉冲</button>
+    <section class="layout">
+      <div>
+        <div class="kicker">3D INTERACTIVE PORTFOLIO</div>
+        <h1>跨越经纬，丈量光影与空间的尺度</h1>
+        <p class="lead">左右拖拽星球或点击下方城市地标，即可飞跃至对应建筑坐标，体验空间设计作品集的三维叙事视角。</p>
+        <div class="cities" id="city-list"></div>
       </div>
-    </section>
-    <section class="grid">
-      <article class="card"><div class="card-idx">01 / OPTICS</div><h3>棱镜折射剧场</h3><p>围绕真实玻璃楞纹与径向色散构筑首屏视觉焦点，让文字与光影形成克制层次。</p></article>
-      <article class="card"><div class="card-idx">02 / MOTION</div><h3>弹簧磁吸微交互</h3><p>所有关键操作入口均采用物理阻尼过渡，兼顾桌面端精准悬停与移动端触控反馈。</p></article>
-      <article class="card"><div class="card-idx">03 / CRAFT</div><h3>零依赖离线交付</h3><p>完整 HTML、CSS 与 Canvas 渲染管线内联打包，双击浏览器即可流畅呈现。</p></article>
+      <div class="globe-wrap" id="globe-wrap">
+        <canvas id="globe-canvas"></canvas>
+        <div class="globe-hud">
+          <span id="hud-name">东京 · 青山美术馆</span>
+          <span class="coords" id="hud-coord">35.67° N · 139.71° E</span>
+        </div>
+      </div>
     </section>
   </div>
   <script>
     (function () {
-      var palettes = [
-        { name: "极光青紫", c1: "#38BDF8", c2: "#818CF8", c3: "#F472B6" },
-        { name: "冰川银蓝", c1: "#E0F2FE", c2: "#38BDF8", c3: "#6366F1" },
-        { name: "落日熔岩", c1: "#FB7185", c2: "#F97316", c3: "#FACC15" }
+      var cities = [
+        { code: "TYO · 01", name: "东京 · 青山美术馆", sub: "清水混凝土与自然天光", lat: 35.67, lon: 139.71 },
+        { code: "SHA · 02", name: "上海 · 西岸穹顶", sub: "滨江工业遗存改造", lat: 31.18, lon: 121.46 },
+        { code: "CPH · 03", name: "哥本哈根 · 海港剧场", sub: "北欧木构悬挑空间", lat: 55.68, lon: 12.57 },
+        { code: "ZRH · 04", name: "苏黎世 · 光影回廊", sub: "极简石材与湖景折光", lat: 47.37, lon: 8.54 }
       ];
-      var idx = 0;
-      var boost = 0;
-      var mx = 0.5, my = 0.4;
-      var canvas = document.getElementById("aurora-bg");
+      var activeIdx = 0;
+      var rotY = -2.2;
+      var targetRotY = -2.2;
+      var dragging = false;
+      var lastX = 0;
+
+      var listEl = document.getElementById("city-list");
+      function renderList() {
+        listEl.innerHTML = cities.map(function (c, i) {
+          return '<button type="button" class="city-btn ' + (i === activeIdx ? 'active' : '') + '" data-i="' + i + '">'
+            + '<div class="city-code">' + c.code + '</div>'
+            + '<div class="city-name">' + c.name + '</div>'
+            + '<div class="city-sub">' + c.sub + '</div>'
+            + '</button>';
+        }).join("");
+        listEl.querySelectorAll(".city-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            activeIdx = Number(btn.getAttribute("data-i")) || 0;
+            var c = cities[activeIdx];
+            targetRotY = -c.lon * Math.PI / 180;
+            document.getElementById("hud-name").textContent = c.name;
+            document.getElementById("hud-coord").textContent = c.lat.toFixed(2) + "° N · " + c.lon.toFixed(2) + "° E";
+            renderList();
+          });
+        });
+      }
+      renderList();
+
+      var wrap = document.getElementById("globe-wrap");
+      var canvas = document.getElementById("globe-canvas");
+      var ctx = canvas.getContext("2d");
+      function resize() {
+        var r = wrap.getBoundingClientRect();
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.max(1, Math.floor(r.width * dpr));
+        canvas.height = Math.max(1, Math.floor(r.height * dpr));
+      }
+      resize();
+      window.addEventListener("resize", resize);
+      wrap.addEventListener("pointerdown", function (e) { dragging = true; lastX = e.clientX; });
+      window.addEventListener("pointerup", function () { dragging = false; });
+      window.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        targetRotY += (e.clientX - lastX) * 0.008;
+        lastX = e.clientX;
+      });
+
+      var pts = [];
+      for (var lat = -70; lat <= 70; lat += 10) {
+        var rad = lat * Math.PI / 180;
+        var count = Math.max(10, Math.round(36 * Math.cos(rad)));
+        for (var j = 0; j < count; j++) {
+          pts.push({ lat: rad, lon: (j / count) * Math.PI * 2 });
+        }
+      }
+      function project(lat, lon, r, cx, cy) {
+        var x0 = Math.cos(lat) * Math.sin(lon + rotY);
+        var y0 = Math.sin(lat);
+        var z0 = Math.cos(lat) * Math.cos(lon + rotY);
+        var tilt = 0.24;
+        var y1 = y0 * Math.cos(tilt) - z0 * Math.sin(tilt);
+        var z1 = y0 * Math.sin(tilt) + z0 * Math.cos(tilt);
+        return { x: cx + x0 * r, y: cy - y1 * r, z: z1 };
+      }
+
+      function frame() {
+        requestAnimationFrame(frame);
+        if (!dragging) targetRotY += 0.003;
+        rotY += (targetRotY - rotY) * 0.08;
+        var w = canvas.width, h = canvas.height;
+        var cx = w * 0.5, cy = h * 0.47;
+        var R = Math.min(w, h) * 0.34;
+        ctx.clearRect(0, 0, w, h);
+
+        var halo = ctx.createRadialGradient(cx, cy, R * 0.45, cx, cy, R * 1.35);
+        halo.addColorStop(0, "rgba(56, 189, 248, 0.22)");
+        halo.addColorStop(0.65, "rgba(129, 140, 248, 0.08)");
+        halo.addColorStop(1, "rgba(5, 9, 20, 0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        pts.forEach(function (p) {
+          var pr = project(p.lat, p.lon, R, cx, cy);
+          var alpha = pr.z > 0 ? 0.2 + pr.z * 0.65 : 0.06;
+          ctx.fillStyle = "rgba(148, 224, 255, " + alpha.toFixed(2) + ")";
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, pr.z > 0 ? 2.1 : 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        cities.forEach(function (c, i) {
+          var pr = project(c.lat * Math.PI / 180, c.lon * Math.PI / 180, R, cx, cy);
+          if (pr.z < -0.15) return;
+          var isAct = i === activeIdx;
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, isAct ? 11 : 6, 0, Math.PI * 2);
+          ctx.fillStyle = isAct ? "rgba(56, 189, 248, 0.28)" : "rgba(129, 140, 248, 0.22)";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, isAct ? 4.5 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = isAct ? "#38BDF8" : "#E0F2FE";
+          ctx.fill();
+        });
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>`;
+
+const SEED_GRAVITY_POSTER_HTML = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>超现实引力海报 · 独立厂牌落地页</title>
+  <style>
+    :root {
+      --bg: #0A0612;
+      --fg: #FDF2F8;
+      --muted: #C4B5FD;
+      --pink: #F472B6;
+      --cyan: #22D3EE;
+      --lime: #A3E635;
+      --line: rgba(244, 114, 182, 0.26);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(244, 114, 182, 0.2), transparent 46%),
+        radial-gradient(circle at 82% 76%, rgba(34, 211, 238, 0.16), transparent 48%),
+        var(--bg);
+      color: var(--fg);
+      font-family: "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      padding: 24px clamp(16px, 4vw, 44px);
+    }
+    header {
+      max-width: 1060px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+    }
+    .stage-wrap {
+      max-width: 1060px;
+      width: 100%;
+      margin: 22px auto 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hero-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 54px);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+    .accent {
+      background: linear-gradient(120deg, var(--pink), var(--cyan));
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(135deg, var(--pink), #A855F7);
+      color: #090510;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--fg);
+    }
+    #arena {
+      position: relative;
+      flex: 1;
+      min-height: 360px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: rgba(16, 10, 28, 0.72);
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    .sticker {
+      position: absolute;
+      padding: 14px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      cursor: grab;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .sticker:active { cursor: grabbing; }
+    .hint {
+      position: absolute;
+      left: 20px;
+      top: 16px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.52);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>野声 · LABEL · SOUND POSTER</div>
+    <div style="font-family: ui-monospace, monospace; font-size: 11px; color: #F472B6;">SHANGHAI LIVE · 08.24</div>
+  </header>
+  <div class="stage-wrap">
+    <div class="hero-row">
+      <h1>打破重力边界，<span class="accent">让海报玩起来</span></h1>
+      <div class="btns">
+        <button type="button" class="btn" id="toggle-grav">切换失重漂浮</button>
+        <button type="button" class="btn btn-ghost" id="burst-btn">抛起贴纸 ✦</button>
+      </div>
+    </div>
+    <div id="arena">
+      <div class="hint">点击或甩动任意贴纸，体验物理弹性碰撞</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var arena = document.getElementById("arena");
+      var specs = [
+        { text: "野声现场 · LIVE 2026", bg: "#F472B6", fg: "#0A0612" },
+        { text: "SYNTH WAVE", bg: "#22D3EE", fg: "#06111A" },
+        { text: "08.24 SHANGHAI", bg: "#A3E635", fg: "#0B1404" },
+        { text: "LIMITED VINYL", bg: "#C084FC", fg: "#12061D" },
+        { text: "A/V AUDIO VISUAL", bg: "#FBBF24", fg: "#1A1102" },
+        { text: "NO GRAVITY CLUB", bg: "#FFFFFF", fg: "#0A0612" }
+      ];
+      var zeroG = false;
+      var bodies = [];
+      function init() {
+        var r = arena.getBoundingClientRect();
+        var w = r.width || 800;
+        specs.forEach(function (s, i) {
+          var el = document.createElement("div");
+          el.className = "sticker";
+          el.textContent = s.text;
+          el.style.background = s.bg;
+          el.style.color = s.fg;
+          arena.appendChild(el);
+          var bw = el.offsetWidth || 160;
+          var bh = el.offsetHeight || 48;
+          var body = {
+            el: el,
+            x: 40 + (i % 3) * Math.max(150, (w - 220) / 3),
+            y: 44 + Math.floor(i / 3) * 82,
+            vx: (Math.random() - 0.5) * 6,
+            vy: (Math.random() - 0.5) * 2,
+            w: bw,
+            h: bh,
+            rot: (Math.random() - 0.5) * 16,
+            vr: (Math.random() - 0.5) * 1.4
+          };
+          el.addEventListener("pointerdown", function () {
+            body.vy = -12 - Math.random() * 5;
+            body.vx = (Math.random() - 0.5) * 14;
+            body.vr = (Math.random() - 0.5) * 6;
+          });
+          bodies.push(body);
+        });
+      }
+      init();
+      document.getElementById("toggle-grav").addEventListener("click", function (e) {
+        zeroG = !zeroG;
+        e.currentTarget.textContent = zeroG ? "恢复自然重力" : "切换失重漂浮";
+        bodies.forEach(function (b) {
+          b.vy -= zeroG ? 5 : -2;
+          b.vx += (Math.random() - 0.5) * 6;
+        });
+      });
+      document.getElementById("burst-btn").addEventListener("click", function () {
+        bodies.forEach(function (b) {
+          b.vy = -10 - Math.random() * 7;
+          b.vx = (Math.random() - 0.5) * 12;
+          b.vr = (Math.random() - 0.5) * 5;
+        });
+      });
+      function step() {
+        requestAnimationFrame(step);
+        var w = arena.clientWidth;
+        var h = arena.clientHeight;
+        for (var i = 0; i < bodies.length; i++) {
+          var b = bodies[i];
+          b.vy += zeroG ? 0 : 0.42;
+          b.vx *= zeroG ? 0.995 : 0.992;
+          b.vy *= zeroG ? 0.995 : 0.994;
+          b.vr *= 0.985;
+          b.x += b.vx;
+          b.y += b.vy;
+          b.rot += b.vr;
+          if (b.x < 12) { b.x = 12; b.vx = Math.abs(b.vx) * 0.78; }
+          if (b.x + b.w > w - 12) { b.x = w - 12 - b.w; b.vx = -Math.abs(b.vx) * 0.78; }
+          if (b.y < 12) { b.y = 12; b.vy = Math.abs(b.vy) * 0.76; }
+          if (b.y + b.h > h - 12) { b.y = h - 12 - b.h; b.vy = -Math.abs(b.vy) * 0.72; b.vx *= 0.96; }
+          b.el.style.transform = "translate3d(" + b.x.toFixed(1) + "px," + b.y.toFixed(1) + "px,0) rotate(" + b.rot.toFixed(1) + "deg)";
+        }
+      }
+      requestAnimationFrame(step);
+    })();
+  </script>
+</body>
+</html>`;
+
+const SEED_OBSIDIAN_PRISM_HTML = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黑曜光折射 · 独立交互概念展</title>
+  <style>
+    :root {
+      --bg: #05060B;
+      --fg: #F8FAFC;
+      --muted: #94A3B8;
+      --line: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
+      overflow: hidden;
+    }
+    #prism-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .overlay {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px clamp(20px, 5vw, 56px);
+      pointer-events: none;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: rgba(248, 250, 252, 0.85);
+    }
+    .bottom {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+    }
+    h1 {
+      font-size: clamp(32px, 5.6vw, 64px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+    .sub {
+      margin-top: 12px;
+      max-width: 44ch;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(10, 12, 22, 0.72);
+      color: #E2E8F0;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .pill.active {
+      border-color: rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="prism-canvas"></canvas>
+  <div class="overlay">
+    <header>
+      <span>苏离 · 光影实验</span>
+      <span style="font-family: ui-monospace, monospace; opacity: 0.7;">OBSIDIAN PRISM · 2026</span>
+    </header>
+    <div class="bottom">
+      <div>
+        <h1>黑曜光折射</h1>
+        <p class="sub">移动光标穿越中央黑曜棱镜，实时观察入射白光在玻璃切面中分离出的流动光谱与焦散光带。</p>
+      </div>
+      <div class="controls" id="mode-controls">
+        <button type="button" class="pill active" data-mode="0">极光色散</button>
+        <button type="button" class="pill" data-mode="1">琥珀棱镜</button>
+        <button type="button" class="pill" data-mode="2">幽蓝折光</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var palettes = [
+        ["#FF5E7E", "#FFB84D", "#4ADE80", "#38BDF8", "#A78BFA"],
+        ["#FDE68A", "#F59E0B", "#FB7185", "#F97316", "#FFFBEB"],
+        ["#E0F2FE", "#38BDF8", "#818CF8", "#C084FC", "#2DD4BF"]
+      ];
+      var mode = 0;
+      var mx = 0.28, my = 0.36;
+      var tx = 0.28, ty = 0.36;
+      var canvas = document.getElementById("prism-canvas");
       var ctx = canvas.getContext("2d");
       function resize() {
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -424,46 +1226,89 @@ const SEED_AURORA_FOLIO_HTML = `<!DOCTYPE html>
       resize();
       window.addEventListener("resize", resize);
       window.addEventListener("pointermove", function (e) {
-        mx = e.clientX / Math.max(1, window.innerWidth);
-        my = e.clientY / Math.max(1, window.innerHeight);
+        tx = e.clientX / Math.max(1, window.innerWidth);
+        ty = e.clientY / Math.max(1, window.innerHeight);
       }, { passive: true });
-      function applyPalette() {
-        var p = palettes[idx];
-        document.documentElement.style.setProperty("--c1", p.c1);
-        document.documentElement.style.setProperty("--c2", p.c2);
-        document.documentElement.style.setProperty("--c3", p.c3);
-        document.getElementById("palette-label").textContent = p.name + " · 60 FPS";
-      }
-      document.getElementById("cycle-palette").addEventListener("click", function () {
-        idx = (idx + 1) % palettes.length;
-        applyPalette();
-      });
-      document.getElementById("pulse-btn").addEventListener("click", function () {
-        boost = 1.0;
+      document.querySelectorAll("#mode-controls .pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          mode = Number(btn.getAttribute("data-mode")) || 0;
+          document.querySelectorAll("#mode-controls .pill").forEach(function (b, idx) {
+            b.classList.toggle("active", idx === mode);
+          });
+        });
       });
       var t = 0;
       function frame() {
         requestAnimationFrame(frame);
-        t += 0.014;
-        boost *= 0.94;
+        t += 0.015;
+        mx += (tx - mx) * 0.07;
+        my += (ty - my) * 0.07;
         var w = canvas.width, h = canvas.height;
-        var p = palettes[idx];
-        ctx.fillStyle = "#070911";
+        var cx = w * 0.5, cy = h * 0.48;
+        var size = Math.min(w, h) * 0.22;
+        ctx.fillStyle = "#05060B";
         ctx.fillRect(0, 0, w, h);
-        var blobs = [
-          { x: w * (0.28 + 0.14 * Math.sin(t) + (mx - 0.5) * 0.18), y: h * (0.28 + 0.1 * Math.cos(t * 0.8)), r: Math.max(w, h) * (0.42 + boost * 0.12), c: p.c1 },
-          { x: w * (0.72 + 0.12 * Math.cos(t * 0.9) - (mx - 0.5) * 0.14), y: h * (0.62 + 0.12 * Math.sin(t * 0.7)), r: Math.max(w, h) * 0.38, c: p.c2 },
-          { x: w * (0.52 + (mx - 0.5) * 0.2), y: h * (0.42 + (my - 0.5) * 0.2), r: Math.max(w, h) * (0.3 + boost * 0.15), c: p.c3 }
-        ];
+
+        // Incident white beam
+        var sx = mx * w, sy = my * h;
+        var angle = Math.atan2(cy - sy, cx - sx);
+        ctx.save();
         ctx.globalCompositeOperation = "screen";
-        blobs.forEach(function (b) {
-          var g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-          g.addColorStop(0, b.c + "55");
-          g.addColorStop(1, "rgba(7,9,17,0)");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, w, h);
+        var beam = ctx.createLinearGradient(sx, sy, cx, cy);
+        beam.addColorStop(0, "rgba(255,255,255,0.04)");
+        beam.addColorStop(1, "rgba(255,255,255,0.72)");
+        ctx.strokeStyle = beam;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+
+        // Dispersed spectral rays
+        var colors = palettes[mode];
+        colors.forEach(function (col, i) {
+          var spread = (i - 2) * 0.11 + Math.sin(t + i * 0.6) * 0.02;
+          var outAngle = angle + spread;
+          var len = Math.max(w, h) * 0.9;
+          var ex = cx + Math.cos(outAngle) * len;
+          var ey = cy + Math.sin(outAngle) * len;
+          var grad = ctx.createLinearGradient(cx, cy, ex, ey);
+          grad.addColorStop(0, col + "CC");
+          grad.addColorStop(0.45, col + "44");
+          grad.addColorStop(1, col + "00");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 34 + i * 4;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
         });
-        ctx.globalCompositeOperation = "source-over";
+        ctx.restore();
+
+        // Central faceted obsidian prism
+        var rot = (mx - 0.5) * 0.5 + Math.sin(t * 0.5) * 0.06;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        for (var k = 0; k < 3; k++) {
+          var a = -Math.PI / 2 + (k * Math.PI * 2) / 3;
+          var px = Math.cos(a) * size;
+          var py = Math.sin(a) * size;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        var pg = ctx.createLinearGradient(-size, -size, size, size);
+        pg.addColorStop(0, "rgba(255,255,255,0.16)");
+        pg.addColorStop(0.5, "rgba(10,12,24,0.88)");
+        pg.addColorStop(1, "rgba(255,255,255,0.08)");
+        ctx.fillStyle = pg;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.34)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
       }
       requestAnimationFrame(frame);
     })();
@@ -471,315 +1316,14 @@ const SEED_AURORA_FOLIO_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-const SEED_INK_ATELIER_HTML = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>砚台水墨数字工坊 · Ink Atelier</title>
-  <style>
-    :root {
-      --paper: #F5F1E8;
-      --ink: #1C1917;
-      --muted: #57534E;
-      --gold: #C9A86A;
-      --line: rgba(28, 25, 23, 0.14);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      background: radial-gradient(circle at 75% 20%, rgba(201,168,106,0.18), transparent 48%), var(--paper);
-      color: var(--ink);
-      font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
-      padding: 36px clamp(20px, 5vw, 64px);
-    }
-    .wrap { max-width: 980px; margin: 0 auto; }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--line);
-      font-size: 13px;
-      letter-spacing: 0.16em;
-    }
-    .seal {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border: 1.5px solid #9A3412;
-      color: #9A3412;
-      font-size: 12px;
-      font-weight: 700;
-      margin-right: 10px;
-    }
-    .hero { padding: 64px 0 42px; }
-    h1 { font-size: clamp(34px, 5.5vw, 64px); line-height: 1.18; font-weight: 500; letter-spacing: 0.02em; }
-    .sub { margin-top: 20px; max-width: 52ch; font-size: 16px; line-height: 1.95; color: var(--muted); }
-    .ink-stage {
-      margin-top: 32px;
-      position: relative;
-      height: 280px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      overflow: hidden;
-      background: linear-gradient(135deg, #EFE9DC, #E7DEC8);
-      cursor: crosshair;
-    }
-    canvas { width: 100%; height: 100%; display: block; }
-    .hint {
-      position: absolute;
-      left: 20px;
-      bottom: 16px;
-      font-family: system-ui, sans-serif;
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      color: var(--muted);
-      pointer-events: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <div><span class="seal">墨</span>砚台数字工坊 · INK ATELIER</div>
-      <div>宣纸暖金 · 白板二创示范</div>
-    </header>
-    <section class="hero">
-      <h1>墨韵随风化开，重塑东方叙事空间</h1>
-      <p class="sub">基于「液态水墨揭示」白板模板二次创作：融合暖金点缀、宋刻排版留白与可交互宣纸晕染画布，支持一键进入白板继续微调。</p>
-      <div class="ink-stage" id="ink-stage">
-        <canvas id="ink-canvas"></canvas>
-        <div class="hint">移动或点击画布 · 体验实时水墨晕染</div>
-      </div>
-    </section>
-  </div>
-  <script>
-    (function () {
-      var canvas = document.getElementById("ink-canvas");
-      var stage = document.getElementById("ink-stage");
-      var ctx = canvas.getContext("2d");
-      var drops = [];
-      function resize() {
-        var r = stage.getBoundingClientRect();
-        canvas.width = Math.max(1, Math.floor(r.width * 1.5));
-        canvas.height = Math.max(1, Math.floor(r.height * 1.5));
-      }
-      resize();
-      window.addEventListener("resize", resize);
-      function spawn(x, y, gold) {
-        drops.push({ x: x, y: y, r: 8, maxR: 90 + Math.random() * 70, alpha: 0.32, gold: gold });
-        if (drops.length > 26) drops.shift();
-      }
-      stage.addEventListener("pointermove", function (e) {
-        var r = stage.getBoundingClientRect();
-        if (Math.random() > 0.62) {
-          spawn((e.clientX - r.left) * 1.5, (e.clientY - r.top) * 1.5, Math.random() > 0.72);
-        }
-      });
-      stage.addEventListener("pointerdown", function (e) {
-        var r = stage.getBoundingClientRect();
-        spawn((e.clientX - r.left) * 1.5, (e.clientY - r.top) * 1.5, true);
-      });
-      spawn(260, 180, false);
-      spawn(540, 210, true);
-      function loop() {
-        requestAnimationFrame(loop);
-        ctx.fillStyle = "rgba(245, 241, 232, 0.08)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        drops.forEach(function (d) {
-          d.r += (d.maxR - d.r) * 0.035;
-          d.alpha *= 0.992;
-          var g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
-          if (d.gold) {
-            g.addColorStop(0, "rgba(201,168,106," + d.alpha.toFixed(3) + ")");
-            g.addColorStop(1, "rgba(201,168,106,0)");
-          } else {
-            g.addColorStop(0, "rgba(28,25,23," + d.alpha.toFixed(3) + ")");
-            g.addColorStop(1, "rgba(28,25,23,0)");
-          }
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-      requestAnimationFrame(loop);
-    })();
-  </script>
-</body>
-</html>`;
-
-const SEED_CYBER_DECK_HTML = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>脉冲星际路演 Deck · Cyber Deck</title>
-  <style>
-    :root {
-      --bg: #080712;
-      --surface: #121024;
-      --fg: #F5F3FF;
-      --muted: #A5A1C4;
-      --a: #22D3EE;
-      --b: #A855F7;
-      --c: #EC4899;
-      --line: rgba(168, 85, 247, 0.24);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(34,211,238,0.16), transparent 45%),
-        radial-gradient(circle at 82% 78%, rgba(236,72,153,0.18), transparent 48%),
-        var(--bg);
-      color: var(--fg);
-      font-family: "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
-      display: grid;
-      place-items: center;
-      padding: 28px;
-    }
-    .deck {
-      width: min(980px, 100%);
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      background: rgba(18, 16, 36, 0.84);
-      backdrop-filter: blur(18px);
-      overflow: hidden;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
-    }
-    .deck-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 18px 26px;
-      border-bottom: 1px solid var(--line);
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 12px;
-      color: var(--a);
-    }
-    .deck-body { padding: clamp(28px, 5vw, 56px); min-height: 360px; display: flex; flex-direction: column; justify-content: space-between; }
-    .tag { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.2em; color: var(--c); }
-    h1 { margin-top: 14px; font-size: clamp(28px, 4.6vw, 52px); line-height: 1.12; letter-spacing: -0.02em; }
-    .desc { margin-top: 16px; max-width: 58ch; color: var(--muted); font-size: 15px; line-height: 1.8; }
-    .metrics { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 640px) { .metrics { grid-template-columns: 1fr; } }
-    .metric {
-      padding: 16px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(255,255,255,0.03);
-    }
-    .metric-val { font-family: ui-monospace, monospace; font-size: 24px; font-weight: 700; color: var(--a); }
-    .metric-lbl { margin-top: 6px; font-size: 12px; color: var(--muted); }
-    .deck-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 16px 26px;
-      border-top: 1px solid var(--line);
-      gap: 12px;
-    }
-    .pills { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .pill.active {
-      background: linear-gradient(135deg, var(--a), var(--b));
-      color: #080712;
-      border-color: transparent;
-      font-weight: 700;
-    }
-  </style>
-</head>
-<body>
-  <div class="deck">
-    <div class="deck-top">
-      <span>星脉交互工坊 · CYBER DECK v2</span>
-      <span id="slide-counter">SLIDE 01 / 03</span>
-    </div>
-    <div class="deck-body">
-      <div>
-        <div class="tag" id="slide-tag">01 / VISION</div>
-        <h1 id="slide-title">用实时动效网页，取代沉闷的静态路演文档</h1>
-        <p class="desc" id="slide-desc">每一页关键指标均具备可交互切换与流畅视觉反馈，让产品叙事在浏览器里拥有电影级节奏。</p>
-      </div>
-      <div class="metrics" id="slide-metrics"></div>
-    </div>
-    <div class="deck-nav">
-      <div class="pills" id="slide-pills">
-        <button type="button" class="pill active" data-idx="0">01 愿景</button>
-        <button type="button" class="pill" data-idx="1">02 性能</button>
-        <button type="button" class="pill" data-idx="2">03 交付</button>
-      </div>
-      <button type="button" class="pill active" id="next-slide">下一页 →</button>
-    </div>
-  </div>
-  <script>
-    (function () {
-      var slides = [
-        {
-          tag: "01 / VISION",
-          title: "用实时动效网页，取代沉闷的静态路演文档",
-          desc: "每一页关键指标均具备可交互切换与流畅视觉反馈，让产品叙事在浏览器里拥有电影级节奏。",
-          metrics: [["60 FPS", "实时合成帧率"], ["0 KB", "外部脚本依赖"], ["100%", "离线双击可运行"]]
-        },
-        {
-          tag: "02 / TELEMETRY",
-          title: "轻量化着色管线与自适应 DPR 守护",
-          desc: "自动识别低功耗模式与系统减弱动效偏好，在移动端与桌面端保持一致的高级质感。",
-          metrics: [["<= 1.5x", "安全像素比上限"], ["14 ms", "帧渲染预算"], ["3 通道", "霓虹光谱混合"]]
-        },
-        {
-          tag: "03 / DELIVERY",
-          title: "所见即所得，一键导出独立展示单页",
-          desc: "无需构建链与后端服务，即可发送给投资人、客户或评审团队直接打开演示。",
-          metrics: [["1 文件", "完整自包含交付"], ["24/7", "离线零故障展示"], ["A+", "沙箱安全审计"]]
-        }
-      ];
-      var active = 0;
-      function render(i) {
-        active = i % slides.length;
-        var s = slides[active];
-        document.getElementById("slide-counter").textContent = "SLIDE 0" + (active + 1) + " / 0" + slides.length;
-        document.getElementById("slide-tag").textContent = s.tag;
-        document.getElementById("slide-title").textContent = s.title;
-        document.getElementById("slide-desc").textContent = s.desc;
-        var mEl = document.getElementById("slide-metrics");
-        mEl.innerHTML = s.metrics.map(function (m) {
-          return '<div class="metric"><div class="metric-val">' + m[0] + '</div><div class="metric-lbl">' + m[1] + '</div></div>';
-        }).join("");
-        document.querySelectorAll("#slide-pills .pill").forEach(function (btn, idx) {
-          btn.classList.toggle("active", idx === active);
-        });
-      }
-      document.querySelectorAll("#slide-pills .pill").forEach(function (btn) {
-        btn.addEventListener("click", function () { render(Number(btn.getAttribute("data-idx")) || 0); });
-      });
-      document.getElementById("next-slide").addEventListener("click", function () { render(active + 1); });
-      render(0);
-    })();
-  </script>
-</body>
-</html>`;
-
-const SEED_INK_ATELIER_SNAPSHOT: SavedProjectSnapshot = {
+const SEED_SILK_ATELIER_SNAPSHOT: SavedProjectSnapshot = {
   config: {
-    brandName: "砚台水墨数字工坊",
-    customPageTitle: "砚台水墨数字工坊 · Ink Atelier",
-    heroTitle: "墨韵随风化开，重塑东方叙事空间",
+    brandName: "墨韵 · SHANGHAI",
+    customPageTitle: "流墨香氛 · 东方高定新品首秀",
+    heroTitle: "一滴沉香入墨，映见东方留白之境",
     heroSubtitle:
-      "基于液态水墨揭示模板打造的东方雅韵数字展厅，融合宣纸暖金配色、自由光效层与定制 CTA 按钮。",
-    accentColor: "#C9A86A",
+      "2026 秋冬高定香氛限定系列：以手工宣纸质感与鎏金流动光影，打造沉浸式品牌新品发布首屏。",
+    accentColor: "#D4AF37",
     motionSpeed: 0.9,
     enableWebGL: true,
     enabledSections: {
@@ -788,7 +1332,7 @@ const SEED_INK_ATELIER_SNAPSHOT: SavedProjectSnapshot = {
       gallery: true,
       cta: true,
     },
-    ctaText: "进入水墨展厅",
+    ctaText: "探索限定香调",
     plugins: {
       stagePlugin: "default",
       headlinePlugin: "kinetic-split-headline",
@@ -804,9 +1348,9 @@ const SEED_INK_ATELIER_SNAPSHOT: SavedProjectSnapshot = {
   universalOverrides: {},
   freeNodes: [
     {
-      id: "seed-ink-fx-1",
+      id: "seed-silk-fx-1",
       kind: "free-effect",
-      label: "暖金丝绸光晕",
+      label: "鎏金流墨光晕",
       effectPluginId: "silk-wave-shader",
       effectId: "silk-wave-shader",
       x: 80,
@@ -821,110 +1365,154 @@ const SEED_INK_ATELIER_SNAPSHOT: SavedProjectSnapshot = {
       feather: 78,
       syncTemplateAccent: true,
       layerOrder: "behind-content",
-      effectColorA: "#C9A86A",
-      effectColorB: "#D97706",
-      effectColorC: "#E7D5B3",
+      effectColorA: "#D4AF37",
+      effectColorB: "#9A6F21",
+      effectColorC: "#F3E5AB",
       effectGradientAngle: 145,
       effectSpeed: 0.85,
       effectIntensity: 0.95,
       trigger: "enter",
       motionPreset: "none",
     },
-    {
-      id: "seed-ink-btn-1",
-      kind: "free-button",
-      label: "预约策展导览",
-      text: "预约策展导览 ↗",
-      x: 120,
-      y: 440,
-      width: 210,
-      scale: 1,
-      zIndex: 2,
-      color: "#FFFFFF",
-      fontSize: 15,
-      fontFamily: "serif",
-      textAlign: "center",
-      opacity: 1,
-      buttonVariant: "gradient-fill",
-      buttonBgColor: "#C9A86A",
-      buttonBgColorEnd: "#9A6F32",
-      buttonRadius: 999,
-      buttonSize: "md",
-      buttonHref: "#cta",
-      trigger: "hover",
-      motionPreset: "magnetic",
-    },
   ],
+};
+
+const SEED_TOKYO_GLOBE_SNAPSHOT: SavedProjectSnapshot = {
+  config: {
+    brandName: "筑境 · ARCHIVE",
+    customPageTitle: "环球建筑漫游 · 3D 星球作品集",
+    heroTitle: "跨越经纬，丈量光影与空间的尺度",
+    heroSubtitle:
+      "精选东京、哥本哈根与上海的跨国建筑作品，支持拖拽旋转 3D 星球坐标并沉浸浏览每一座地标故事。",
+    accentColor: "#38BDF8",
+    motionSpeed: 1,
+    enableWebGL: true,
+    enabledSections: {
+      hero: true,
+      story: true,
+      gallery: true,
+      cta: true,
+    },
+    ctaText: "开启环球漫游",
+    plugins: {
+      stagePlugin: "default",
+      headlinePlugin: "kinetic-split-headline",
+      buttonPlugin: "magnetic-button",
+      galleryPlugin: "default",
+      enablePreloader: false,
+      soundEnabled: false,
+      pluginParams: {},
+    },
+  },
+  nodeTransforms: {},
+  customMedia: null,
+  universalOverrides: {},
+  freeNodes: [],
+};
+
+const SEED_GRAVITY_POSTER_SNAPSHOT: SavedProjectSnapshot = {
+  config: {
+    brandName: "野声 · LABEL",
+    customPageTitle: "超现实引力海报 · 独立厂牌落地页",
+    heroTitle: "打破重力边界，让每一张海报都能玩起来",
+    heroSubtitle:
+      "独立音乐与先锋设计厂牌年度演出落地页，融合弹性碰撞贴纸、霓虹质感排版与即兴失重互动。",
+    accentColor: "#F472B6",
+    motionSpeed: 1.05,
+    enableWebGL: true,
+    enabledSections: {
+      hero: true,
+      story: true,
+      gallery: true,
+      cta: true,
+    },
+    ctaText: "预约现场门票",
+    plugins: {
+      stagePlugin: "default",
+      headlinePlugin: "kinetic-split-headline",
+      buttonPlugin: "magnetic-button",
+      galleryPlugin: "default",
+      enablePreloader: false,
+      soundEnabled: false,
+      pluginParams: {},
+    },
+  },
+  nodeTransforms: {},
+  customMedia: null,
+  universalOverrides: {},
+  freeNodes: [],
 };
 
 export const OFFICIAL_COMMUNITY_WORKS: readonly CommunityWorkRecord[] = [
   {
-    id: "seed-aurora-folio",
-    title: "极光光学作品集 · Aurora Folio",
+    id: "seed-silk-atelier-remix",
+    title: "流墨香氛 · 东方高定新品首秀",
     summary:
-      "零外部脚本依赖的交互式个人作品集单页，内置实时极光 Canvas、一键光谱切换与毛玻璃质感卡片。",
-    authorName: "光屿实验室",
-    category: "作品集",
-    license: "remix-attribution",
-    submissionType: "standalone-html",
-    htmlContent: SEED_AURORA_FOLIO_HTML,
-    coverImage: buildSvgCover(
-      "#070911",
-      "#131A2E",
-      "#38BDF8",
-      "#F472B6",
-      "STANDALONE HTML · OPTICS",
-      "极光光学作品集"
-    ),
-    createdAt: Date.UTC(2026, 11, 20, 8, 0, 0),
-    isLocalDraft: false,
-    audit: auditHtmlSecurity(SEED_AURORA_FOLIO_HTML),
-  },
-  {
-    id: "seed-ink-atelier",
-    title: "砚台水墨数字工坊 · Ink Atelier",
-    summary:
-      "基于「液态水墨揭示」白板模板二次创作的宣纸暖金数字展厅，含暖金丝绸动效层与可编辑磁吸按钮，支持一键二创。",
-    authorName: "墨韵数字社",
-    category: "东方美学",
+      "以流墨晕染与鎏金光影呈现东方高定香氛新品首秀，支持一键做同款替换品牌文案、主视觉与配色。",
+    authorName: "林墨 · 视觉导演",
+    category: "品牌官网",
     license: "commercial-open",
     submissionType: "whiteboard-project",
+    allowRemix: true,
     templateId: "liquid-ink-reveal",
-    projectSnapshot: SEED_INK_ATELIER_SNAPSHOT,
-    htmlContent: SEED_INK_ATELIER_HTML,
-    coverImage: buildSvgCover(
-      "#1C1917",
-      "#322A21",
-      "#C9A86A",
-      "#E7D5B3",
-      "WHITEBOARD REMIX · INK",
-      "砚台水墨数字工坊"
-    ),
-    createdAt: Date.UTC(2026, 11, 18, 10, 30, 0),
+    projectSnapshot: SEED_SILK_ATELIER_SNAPSHOT,
+    htmlContent: SEED_SILK_ATELIER_HTML,
+    coverImage: "/assets/covers/liquid-ink-reveal.jpg",
+    createdAt: Date.UTC(2026, 11, 28, 10, 0, 0),
     isLocalDraft: false,
-    audit: auditHtmlSecurity(SEED_INK_ATELIER_HTML),
+    audit: auditHtmlSecurity(SEED_SILK_ATELIER_HTML),
   },
   {
-    id: "seed-cyber-deck",
-    title: "脉冲星际路演 Deck · Cyber Deck",
+    id: "seed-tokyo-globe-remix",
+    title: "环球建筑漫游 · 3D 星球作品集",
     summary:
-      "面向产品发布与技术路演的霓虹暗场交互演示单页，支持分镜切换、动态数据卡与高对比光谱氛围。",
-    authorName: "星脉交互工坊",
-    category: "产品发布",
+      "以可旋转 3D 航线星球串联东京、哥本哈根与上海的建筑地标，点击做同款即可定制你的全球项目坐标。",
+    authorName: "陈屿 · 空间设计师",
+    category: "3D 交互",
+    license: "remix-attribution",
+    submissionType: "whiteboard-project",
+    allowRemix: true,
+    templateId: "globe-storyteller",
+    projectSnapshot: SEED_TOKYO_GLOBE_SNAPSHOT,
+    htmlContent: SEED_TOKYO_GLOBE_HTML,
+    coverImage: "/assets/covers/globe-storyteller.jpg",
+    createdAt: Date.UTC(2026, 11, 26, 14, 30, 0),
+    isLocalDraft: false,
+    audit: auditHtmlSecurity(SEED_TOKYO_GLOBE_HTML),
+  },
+  {
+    id: "seed-gravity-poster-remix",
+    title: "超现实引力海报 · 独立厂牌落地页",
+    summary:
+      "支持拖拽抛掷与引力碰撞的霓虹海报舞台，点击做同款可自由替换专辑标签、活动时间与主色调。",
+    authorName: "周野 · 动态平面",
+    category: "创意海报",
+    license: "remix-attribution",
+    submissionType: "whiteboard-project",
+    allowRemix: true,
+    templateId: "gravity-playground",
+    projectSnapshot: SEED_GRAVITY_POSTER_SNAPSHOT,
+    htmlContent: SEED_GRAVITY_POSTER_HTML,
+    coverImage: "/assets/covers/gravity-playground.jpg",
+    createdAt: Date.UTC(2026, 11, 24, 9, 15, 0),
+    isLocalDraft: false,
+    audit: auditHtmlSecurity(SEED_GRAVITY_POSTER_HTML),
+  },
+  {
+    id: "seed-obsidian-prism-showcase",
+    title: "黑曜光折射 · 独立交互概念展",
+    summary:
+      "受棱镜光学色散启发的概念交互展页，移动光标即可折射出流动霓虹光谱与黑曜玻璃层次。",
+    authorName: "苏离 · 光影实验",
+    category: "数字艺术",
     license: "preview-only",
     submissionType: "standalone-html",
-    htmlContent: SEED_CYBER_DECK_HTML,
-    coverImage: buildSvgCover(
-      "#080712",
-      "#1D1135",
-      "#22D3EE",
-      "#EC4899",
-      "STANDALONE HTML · DECK",
-      "脉冲星际路演 Deck"
-    ),
-    createdAt: Date.UTC(2026, 11, 15, 14, 0, 0),
+    allowRemix: false,
+    htmlContent: SEED_OBSIDIAN_PRISM_HTML,
+    coverImage: "/assets/covers/prism-optics.jpg",
+    createdAt: Date.UTC(2026, 11, 22, 18, 0, 0),
     isLocalDraft: false,
-    audit: auditHtmlSecurity(SEED_CYBER_DECK_HTML),
+    audit: auditHtmlSecurity(SEED_OBSIDIAN_PRISM_HTML),
   },
 ];
 
@@ -963,7 +1551,9 @@ function openCommunityDb(): Promise<IDBDatabase> {
 
       request.onsuccess = () => resolve(request.result);
       request.onerror = () =>
-        reject(request.error ?? new Error("Failed to open Community IndexedDB"));
+        reject(
+          request.error ?? new Error("Failed to open Community IndexedDB")
+        );
       request.onblocked = () =>
         reject(new Error("Community IndexedDB open blocked"));
     } catch (err) {
@@ -972,7 +1562,9 @@ function openCommunityDb(): Promise<IDBDatabase> {
   });
 }
 
-function normalizeProjectSnapshot(raw: unknown): SavedProjectSnapshot | undefined {
+function normalizeProjectSnapshot(
+  raw: unknown
+): SavedProjectSnapshot | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const candidate = raw as Record<string, unknown>;
   if (!candidate.config || typeof candidate.config !== "object") {
@@ -981,7 +1573,9 @@ function normalizeProjectSnapshot(raw: unknown): SavedProjectSnapshot | undefine
   return {
     config: candidate.config as SavedProjectSnapshot["config"],
     nodeTransforms: normalizeNodeTransforms(
-      candidate.nodeTransforms as Record<string, Partial<NodeTransform>> | undefined
+      candidate.nodeTransforms as
+        | Record<string, Partial<NodeTransform>>
+        | undefined
     ),
     customMedia: normalizeCustomMedia(
       candidate.customMedia as Partial<CustomMediaConfig> | null | undefined
@@ -1013,10 +1607,10 @@ function auditSnapshotRecord(
   if (sizeKb > 2048) {
     passed = false;
     score = 70;
-    warnings.push(`白板工程快照体积 ${sizeKb} KB 超过 2048 KB 上限，请精简内联图片`);
+    warnings.push(`作品数据体积 ${sizeKb} KB 超过 2048 KB 上限，请精简内联图片`);
   } else if (sizeKb > 1024) {
     score = 90;
-    warnings.push(`白板工程快照体积 ${sizeKb} KB 较大，建议压缩高分辨率底图`);
+    warnings.push(`作品数据体积 ${sizeKb} KB 较大，建议压缩高分辨率底图`);
   }
 
   return {
@@ -1059,7 +1653,9 @@ function normalizeAudit(
   return auditSnapshotRecord(projectSnapshot, htmlContent);
 }
 
-function normalizeCommunityWorkRecord(raw: unknown): CommunityWorkRecord | null {
+function normalizeCommunityWorkRecord(
+  raw: unknown
+): CommunityWorkRecord | null {
   if (!raw || typeof raw !== "object") return null;
   const candidate = raw as Record<string, unknown>;
   if (typeof candidate.id !== "string" || candidate.id.trim().length === 0) {
@@ -1069,7 +1665,7 @@ function normalizeCommunityWorkRecord(raw: unknown): CommunityWorkRecord | null 
   const title =
     typeof candidate.title === "string" && candidate.title.trim().length > 0
       ? candidate.title.trim()
-      : "未命名社区作品";
+      : "未命名灵感作品";
   const summary =
     typeof candidate.summary === "string" ? candidate.summary.trim() : "";
   const authorName =
@@ -1078,25 +1674,32 @@ function normalizeCommunityWorkRecord(raw: unknown): CommunityWorkRecord | null 
       ? candidate.authorName.trim()
       : "匿名创作者";
   const category =
-    typeof candidate.category === "string" && candidate.category.trim().length > 0
+    typeof candidate.category === "string" &&
+    candidate.category.trim().length > 0
       ? candidate.category.trim()
-      : "创意展示";
-  const license: CommunityLicense =
-    typeof candidate.license === "string" &&
-    VALID_LICENSES.has(candidate.license as CommunityLicense)
-      ? (candidate.license as CommunityLicense)
-      : "remix-attribution";
+      : "数字艺术";
+  const license = normalizeLicense(candidate.license);
   const submissionType: CommunitySubmissionType =
     typeof candidate.submissionType === "string" &&
-    VALID_SUBMISSION_TYPES.has(candidate.submissionType as CommunitySubmissionType)
+    VALID_SUBMISSION_TYPES.has(
+      candidate.submissionType as CommunitySubmissionType
+    )
       ? (candidate.submissionType as CommunitySubmissionType)
       : "standalone-html";
 
   const projectSnapshot = normalizeProjectSnapshot(candidate.projectSnapshot);
   const htmlContent =
-    typeof candidate.htmlContent === "string" && candidate.htmlContent.length > 0
+    typeof candidate.htmlContent === "string" &&
+    candidate.htmlContent.length > 0
       ? candidate.htmlContent
       : undefined;
+
+  const allowRemix =
+    typeof candidate.allowRemix === "boolean"
+      ? candidate.allowRemix
+      : license !== "preview-only" &&
+        submissionType === "whiteboard-project" &&
+        Boolean(projectSnapshot);
 
   const record: CommunityWorkRecord = {
     id: candidate.id.trim(),
@@ -1106,6 +1709,7 @@ function normalizeCommunityWorkRecord(raw: unknown): CommunityWorkRecord | null 
     category,
     license,
     submissionType,
+    allowRemix,
     createdAt:
       typeof candidate.createdAt === "number" &&
       Number.isFinite(candidate.createdAt)
@@ -1172,7 +1776,6 @@ function writeFallbackCommunityWorks(records: CommunityWorkRecord[]): void {
     );
   } catch {
     try {
-      // Strip heavy data-URI cover images if storage quota is tight
       const slimmed = records.map((rec) => {
         if (rec.coverImage?.startsWith("data:")) {
           const rest = { ...rec };
@@ -1191,6 +1794,64 @@ function writeFallbackCommunityWorks(records: CommunityWorkRecord[]): void {
   }
 }
 
+async function migrateSeedVersionIfNeeded(): Promise<void> {
+  if (!isBrowser()) return;
+  try {
+    const storedVersion = window.localStorage.getItem(
+      COMMUNITY_SEED_VERSION_KEY
+    );
+    if (storedVersion === COMMUNITY_SEED_VERSION) return;
+
+    // Clean any legacy V9 seed records from localStorage fallback
+    const existingFallback = readFallbackCommunityWorks();
+    const cleanedFallback = existingFallback.filter(
+      (item) => !LEGACY_V9_SEED_IDS.has(item.id)
+    );
+    if (cleanedFallback.length !== existingFallback.length) {
+      writeFallbackCommunityWorks(cleanedFallback);
+    }
+
+    // Clean any legacy V9 seed records from IndexedDB
+    if (hasIndexedDB()) {
+      try {
+        const db = await openCommunityDb();
+        await new Promise<void>((resolve) => {
+          const tx = db.transaction(COMMUNITY_STORE_NAME, "readwrite");
+          const store = tx.objectStore(COMMUNITY_STORE_NAME);
+          LEGACY_V9_SEED_IDS.forEach((legacyId) => {
+            try {
+              store.delete(legacyId);
+            } catch {
+              // Ignore per-key errors
+            }
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => {
+            db.close();
+            resolve();
+          };
+        });
+      } catch {
+        // Ignore IndexedDB cleanup errors
+      }
+    }
+
+    window.localStorage.setItem(
+      COMMUNITY_SEED_VERSION_KEY,
+      COMMUNITY_SEED_VERSION
+    );
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 function mergeWithOfficialWorks(
   localWorks: CommunityWorkRecord[]
 ): CommunityWorkRecord[] {
@@ -1199,7 +1860,7 @@ function mergeWithOfficialWorks(
     byId.set(official.id, official);
   }
   for (const local of localWorks) {
-    if (!OFFICIAL_SEED_IDS.has(local.id)) {
+    if (!OFFICIAL_SEED_IDS.has(local.id) && !LEGACY_V9_SEED_IDS.has(local.id)) {
       byId.set(local.id, local);
     }
   }
@@ -1207,13 +1868,15 @@ function mergeWithOfficialWorks(
 }
 
 /**
- * Lists all community works, merging user submissions from IndexedDB (fallback localStorage)
- * with the curated official showcase works, sorted newest first.
+ * Lists all community works, migrating legacy V9 seeds if present and merging
+ * user submissions from IndexedDB (fallback localStorage) with official V10 works.
  */
 export async function listCommunityWorks(): Promise<CommunityWorkRecord[]> {
   if (!isBrowser()) {
     return [...OFFICIAL_COMMUNITY_WORKS];
   }
+
+  await migrateSeedVersionIfNeeded();
 
   if (hasIndexedDB()) {
     try {
@@ -1257,7 +1920,8 @@ export async function submitCommunityWork(
   const id =
     typeof input.id === "string" &&
     input.id.trim().length > 0 &&
-    !OFFICIAL_SEED_IDS.has(input.id.trim())
+    !OFFICIAL_SEED_IDS.has(input.id.trim()) &&
+    !LEGACY_V9_SEED_IDS.has(input.id.trim())
       ? input.id.trim()
       : createCommunityWorkId();
 
@@ -1268,19 +1932,28 @@ export async function submitCommunityWork(
       : undefined;
 
   const audit = auditSnapshotRecord(normalizedSnapshot, htmlContent);
+  const license = normalizeLicense(input.license);
+  const submissionType: CommunitySubmissionType = VALID_SUBMISSION_TYPES.has(
+    input.submissionType
+  )
+    ? input.submissionType
+    : "standalone-html";
+  const allowRemix =
+    typeof input.allowRemix === "boolean"
+      ? input.allowRemix
+      : license !== "preview-only" &&
+        submissionType === "whiteboard-project" &&
+        Boolean(normalizedSnapshot);
 
   const record: CommunityWorkRecord = {
     id,
-    title: input.title.trim() || "未命名社区作品",
+    title: input.title.trim() || "未命名灵感作品",
     summary: input.summary.trim(),
     authorName: input.authorName.trim() || "匿名创作者",
-    category: input.category.trim() || "创意展示",
-    license: VALID_LICENSES.has(input.license)
-      ? input.license
-      : "remix-attribution",
-    submissionType: VALID_SUBMISSION_TYPES.has(input.submissionType)
-      ? input.submissionType
-      : "standalone-html",
+    category: input.category.trim() || "数字艺术",
+    license,
+    submissionType,
+    allowRemix,
     createdAt:
       typeof input.createdAt === "number" && Number.isFinite(input.createdAt)
         ? input.createdAt

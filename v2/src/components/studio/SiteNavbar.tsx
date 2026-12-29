@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: "/", label: "首页", matchPrefix: "/" },
   { href: "/#templates", label: "精选模板", matchPrefix: "/templates" },
   { href: "/components", label: "动效库", matchPrefix: "/components" },
-  { href: "/community", label: "创作者广场", matchPrefix: "/community" },
+  { href: "/community", label: "灵感广场", matchPrefix: "/community" },
   { href: "/projects", label: "我的作品", matchPrefix: "/projects" },
 ] as const;
 

@@ -132,6 +132,11 @@ import {
   DEFAULT_GALLERY_CONFIG,
   GALLERY_SECTIONS,
 } from "@/templates/gallery";
+import {
+  BlankCanvasTemplate,
+  DEFAULT_BLANK_CANVAS_CONFIG,
+  BLANK_CANVAS_SECTIONS,
+} from "@/templates/blank-canvas";
 import { cn } from "@/lib/utils";
 
 export interface TemplatePreviewClientProps {
@@ -310,6 +315,13 @@ const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
     isDark: false,
     isV3Native: false,
   },
+  "blank-canvas": {
+    slug: "blank-canvas",
+    defaultConfig: DEFAULT_BLANK_CANVAS_CONFIG,
+    sections: BLANK_CANVAS_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
 };
 
 function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
@@ -356,6 +368,8 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
 
   const renderTemplate = () => {
     switch (entry.slug) {
+      case "blank-canvas":
+        return <BlankCanvasTemplate config={effectiveConfig} />;
       case "liquid-ink-reveal":
         return <LiquidInkRevealTemplate config={effectiveConfig} />;
       case "scrollytelling-reel":

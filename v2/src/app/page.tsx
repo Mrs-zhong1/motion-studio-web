@@ -9,7 +9,7 @@ import {
   Cpu,
   Type,
   Hand,
-  Terminal,
+  Plus,
   SlidersHorizontal,
   FolderKanban,
   Sparkles,
@@ -50,7 +50,6 @@ interface FlagshipCardSpec {
   secondaryTag: string;
   accent: string;
   accentSoft: string;
-  image: string;
   objectPosition?: string;
   visualTreatment?: "fluted" | "depth" | "editorial";
 }
@@ -66,7 +65,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "水墨着色器",
     accent: "#D4AF37",
     accentSoft: "rgba(212, 175, 55, 0.24)",
-    image: "/assets/covers/liquid-ink-reveal.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -79,7 +77,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "四幕分镜",
     accent: "#E11D48",
     accentSoft: "rgba(225, 29, 72, 0.24)",
-    image: "/assets/covers/scrollytelling-reel.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -92,7 +89,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "全球航线",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.24)",
-    image: "/assets/covers/globe-storyteller.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -105,7 +101,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "碰撞抛掷",
     accent: "#FF5E3A",
     accentSoft: "rgba(255, 94, 58, 0.24)",
-    image: "/assets/covers/gravity-playground.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -118,7 +113,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "多窗口拖拽",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.24)",
-    image: "/assets/covers/web-os-studio.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -131,7 +125,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "滚动视差",
     accent: "#F97316",
     accentSoft: "rgba(249, 115, 22, 0.24)",
-    image: "/assets/covers/scroll-explode.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -144,7 +137,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "磁力漩涡",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.22)",
-    image: "/assets/covers/particle-morph.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -157,7 +149,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "PBR 材质切换",
     accent: "#F59E0B",
     accentSoft: "rgba(245, 158, 11, 0.22)",
-    image: "/assets/covers/morph-studio-3d.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -170,7 +161,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "个人作品集",
     accent: "#A78BFA",
     accentSoft: "rgba(167, 139, 250, 0.22)",
-    image: "/assets/covers/creator-persona.jpg",
     objectPosition: "object-top",
     visualTreatment: "editorial",
   },
@@ -184,7 +174,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "景深聚焦",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.22)",
-    image: "/assets/covers/prism-optics.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -197,7 +186,6 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "三维展陈",
     accent: "#E2C7B5",
     accentSoft: "rgba(226, 199, 181, 0.22)",
-    image: "/assets/covers/depth-tunnel.jpg",
     visualTreatment: "editorial",
   },
   {
@@ -210,56 +198,58 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "液态折射",
     accent: "#C9A86A",
     accentSoft: "rgba(201, 168, 106, 0.22)",
-    image: "/assets/covers/cinema-stage.jpg",
     visualTreatment: "editorial",
   },
 ];
 
-interface ImageTemplateCard {
+interface ClassicTemplateCard {
   slug: string;
   title: string;
   category: string;
-  image: string;
   objectPosition?: string;
 }
 
-const IMAGE_TEMPLATES: ImageTemplateCard[] = [
+const CLASSIC_TEMPLATES: ClassicTemplateCard[] = [
   {
     slug: "agency",
     title: "光影工坊",
     category: "创意机构",
-    image: "/assets/templates/agency-case-01.png",
+  },
+  {
+    slug: "saas",
+    title: "星枢 OS",
+    category: "现代 SaaS",
+  },
+  {
+    slug: "product-3d",
+    title: "声律实验室",
+    category: "3D 硬件",
   },
   {
     slug: "editorial",
     title: "器物志",
     category: "文化杂志",
-    image: "/assets/templates/editorial-01.png",
   },
   {
     slug: "architecture",
     title: "筑境空间",
     category: "建筑空间",
-    image: "/assets/templates/arch-01.png",
   },
   {
     slug: "cinematic",
     title: "暗房影业",
     category: "电影首映",
-    image: "/assets/templates/cinema-01.png",
   },
   {
     slug: "fashion",
     title: "素序高定",
     category: "高定时装",
-    image: "/assets/templates/fashion-01.png",
     objectPosition: "object-top",
   },
   {
     slug: "gallery",
     title: "白盒美术馆",
     category: "当代艺术",
-    image: "/assets/templates/gallery-01.png",
   },
 ];
 
@@ -317,7 +307,7 @@ function FlagshipPreviewVisual({ card }: { card: FlagshipCardSpec }) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0A0C12]">
       <img
-        src={assetPath(card.image)}
+        src={assetPath(`/assets/covers/${card.slug}.jpg`)}
         alt={`${card.title} · ${card.interactionTag}`}
         className={cn(
           "h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105",
@@ -452,6 +442,15 @@ export default function HomePage() {
               <Sparkles className="h-4 w-4 text-orange-500" />
               <span>体验 2D 重力沙盒</span>
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+
+            <Link
+              href="/templates/blank-canvas/?edit=1"
+              data-testid="home-blank-canvas-cta"
+              className="group inline-flex items-center gap-2 rounded-2xl border border-sky-400/35 bg-sky-400/14 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xl transition-all hover:border-sky-300/60 hover:bg-sky-400/22"
+            >
+              <Plus className="h-4 w-4 text-sky-300" />
+              <span>空白画布</span>
             </Link>
 
             <Link
@@ -634,121 +633,7 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {/* 1. Modern SaaS */}
-              <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1017] transition-all duration-300 hover:border-white/25 hover:-translate-y-0.5">
-                <Link
-                  href="/templates/saas"
-                  className="relative h-44 w-full overflow-hidden bg-[#090A0F] p-5 flex items-center justify-center"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-60"
-                    style={{
-                      backgroundImage:
-                        "radial-gradient(circle at 75% 15%, rgba(56,189,248,0.2), transparent 55%), linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
-                      backgroundSize: "100% 100%, 28px 28px, 28px 28px",
-                    }}
-                  />
-                  <div className="relative z-10 w-full max-w-[230px] rounded-xl border border-white/10 bg-[#0D1018]/92 p-3 shadow-xl transition-transform duration-500 group-hover:scale-[1.03]">
-                    <div className="flex items-center justify-between border-b border-white/[0.07] pb-2 text-[10px]">
-                      <div className="flex items-center gap-1.5 font-mono text-slate-300 truncate">
-                        <Terminal className="h-3 w-3 text-sky-400 shrink-0" />
-                        <span>NEXUS-OS</span>
-                      </div>
-                      <span className="font-mono text-[9px] text-emerald-300">
-                        12.4ms
-                      </span>
-                    </div>
-                    <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-                      <div className="rounded-lg border border-sky-400/20 bg-sky-400/[0.07] p-1.5">
-                        <div className="text-[9px] text-slate-400">采集</div>
-                        <div className="mt-0.5 font-mono text-[11px] font-semibold text-white">
-                          1.4k/s
-                        </div>
-                      </div>
-                      <div className="rounded-lg border border-white/[0.07] bg-white/[0.025] p-1.5">
-                        <div className="text-[9px] text-slate-400">编排</div>
-                        <div className="mt-0.5 font-mono text-[11px] font-semibold text-sky-300">
-                          99.9%
-                        </div>
-                      </div>
-                      <div className="rounded-lg border border-white/[0.07] bg-white/[0.025] p-1.5">
-                        <div className="text-[9px] text-slate-400">节点</div>
-                        <div className="mt-0.5 font-mono text-[11px] font-semibold text-emerald-300">
-                          34
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-                <div className="flex items-center justify-between gap-2 px-4 py-3">
-                  <Link
-                    href="/templates/saas"
-                    className="flex items-center gap-2 min-w-0"
-                  >
-                    <h4 className="text-sm font-semibold text-white truncate">
-                      星枢 OS
-                    </h4>
-                    <span className="shrink-0 rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-400">
-                      现代 SaaS
-                    </span>
-                  </Link>
-                  <Link
-                    href="/templates/saas?edit=1"
-                    title="白板二创"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-white/25 hover:text-white"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* 2. 3D Hardware */}
-              <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1017] transition-all duration-300 hover:border-white/25 hover:-translate-y-0.5">
-                <Link
-                  href="/templates/product-3d"
-                  className="relative h-44 w-full overflow-hidden bg-[#070709] flex items-center justify-center"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      backgroundImage:
-                        "radial-gradient(circle at 50% 48%, rgba(249,115,22,0.22), transparent 58%), radial-gradient(circle at 80% 20%, rgba(229,231,235,0.1), transparent 45%)",
-                    }}
-                  />
-                  <div className="relative flex h-24 w-24 items-center justify-center transition-transform duration-500 group-hover:scale-105 group-hover:rotate-6">
-                    <div className="absolute inset-0 rounded-full border border-white/10 bg-gradient-to-br from-zinc-700/35 via-zinc-900/80 to-black shadow-2xl" />
-                    <div className="absolute inset-2.5 rounded-full border border-zinc-400/30 bg-gradient-to-tr from-zinc-900 via-zinc-700/40 to-zinc-300/20" />
-                    <div className="absolute inset-5 rounded-full border-2 border-orange-500/80 shadow-[0_0_20px_rgba(249,115,22,0.4)]" />
-                    <div className="absolute inset-7 rounded-full border border-white/20 bg-[#0A0A0D]" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-orange-400" />
-                  </div>
-                </Link>
-                <div className="flex items-center justify-between gap-2 px-4 py-3">
-                  <Link
-                    href="/templates/product-3d"
-                    className="flex items-center gap-2 min-w-0"
-                  >
-                    <h4 className="text-sm font-semibold text-white truncate">
-                      声律实验室
-                    </h4>
-                    <span className="shrink-0 rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-400">
-                      3D 硬件
-                    </span>
-                  </Link>
-                  <Link
-                    href="/templates/product-3d?edit=1"
-                    title="白板二创"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-white/25 hover:text-white"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* 3-8. Image-backed Classic Templates */}
-              {IMAGE_TEMPLATES.map((tpl) => (
+              {CLASSIC_TEMPLATES.map((tpl) => (
                 <div
                   key={tpl.slug}
                   className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1017] transition-all duration-300 hover:border-white/25 hover:-translate-y-0.5"
@@ -758,7 +643,7 @@ export default function HomePage() {
                     className="relative h-44 w-full overflow-hidden bg-[#11131A]"
                   >
                     <img
-                      src={assetPath(tpl.image)}
+                      src={assetPath(`/assets/covers/${tpl.slug}.jpg`)}
                       alt={`${tpl.title} · ${tpl.category}`}
                       className={`h-full w-full object-cover ${tpl.objectPosition ?? ""} transition-transform duration-700 ease-out group-hover:scale-105`}
                     />
@@ -791,7 +676,7 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* 3. Curated 6-Card Effects Showcase (NO 27-card dump on homepage) */}
+      {/* 3. Curated 6-Card Effects Showcase (NO 36-card dump on homepage) */}
       <section
         data-testid="home-effects-showcase"
         className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 border-t border-white/[0.06]"
@@ -900,7 +785,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3.5 Compact Creator Community Showcase Teaser Banner */}
+      {/* 3.5 Compact Inspiration Gallery Teaser Banner */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16">
         <Link
           href="/community"
@@ -921,16 +806,16 @@ export default function HomePage() {
             </span>
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">
-                Creator Community Showcase
+                INSPIRATION GALLERY
               </div>
               <div className="mt-0.5 text-sm font-semibold text-white sm:text-base">
-                创作者共创广场 · 预览社区精选或投稿展示你的作品 →
+                灵感广场 · 浏览精选动效网页，支持在线预览或一键做同款 →
               </div>
             </div>
           </div>
 
           <span className="relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition group-hover:border-cyan-300/45 group-hover:bg-cyan-400/15">
-            <span>前往共创广场</span>
+            <span>前往灵感广场</span>
             <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </span>
         </Link>

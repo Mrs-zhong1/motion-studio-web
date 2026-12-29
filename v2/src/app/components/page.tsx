@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { SiteNavbar } from "@/components/studio/SiteNavbar";
+import { ApplyEffectModal } from "@/components/studio/ApplyEffectModal";
 import { COMPONENT_RENDERERS } from "@/components/registry";
 import { MOTION_COMPONENTS } from "@/data/components-registry";
 import type {
@@ -28,7 +29,10 @@ import type {
   MotionComponentMeta,
   TemplateId,
 } from "@/lib/motion";
-import { savePendingLabPlugin } from "@/lib/whiteboard";
+import {
+  savePendingLabPlugin,
+  type SavedProjectRecord,
+} from "@/lib/whiteboard";
 import {
   buildComponentDomesticPrompt,
   copyToClipboard,
@@ -38,32 +42,6 @@ import { cn } from "@/lib/utils";
 type CategoryFilter = "all" | MotionCategory;
 
 const PAGE_SIZE = 12;
-
-const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
-  { id: "liquid-ink-reveal", label: "墨境香氛 · MÒ JÌNG" },
-  { id: "scrollytelling-reel", label: "纪年影册 · CHRONICLE" },
-  { id: "globe-storyteller", label: "星球坐标 · ATLAS" },
-  { id: "gravity-playground", label: "重力实验室 · GRAVITY LAB" },
-  { id: "web-os-studio", label: "云端桌面 · AETHER OS" },
-  { id: "scroll-explode", label: "精密解构 · AURA PRO" },
-  { id: "particle-morph", label: "星尘实验室 · AETHER" },
-  { id: "morph-studio-3d", label: "幻形工坊 · FORMA" },
-  { id: "creator-persona", label: "林序 · 个人交互名片" },
-  { id: "prism-optics", label: "棱镜视界 · PRISM" },
-  { id: "depth-tunnel", label: "时空回廊 · VORTEX" },
-  { id: "cinema-stage", label: "光影剧场 · LUMINA" },
-  { id: "agency", label: "光影工坊" },
-  { id: "saas", label: "星枢 OS" },
-  { id: "product-3d", label: "声律实验室" },
-  { id: "editorial", label: "器物志" },
-  { id: "architecture", label: "筑境空间" },
-  { id: "cinematic", label: "暗房影业" },
-  { id: "fashion", label: "素序高定" },
-  { id: "gallery", label: "白盒美术馆" },
-  { id: "spatial-3d", label: "境域 3D 空间" },
-  { id: "infinite-portfolio", label: "无限拖拽作品集" },
-  { id: "interactive-pitch", label: "3D 地球互动 BP" },
-];
 
 const CATEGORIES: {
   id: CategoryFilter;
@@ -101,8 +79,7 @@ function MotionComponentLabInner() {
     }
   );
   const [replayKey, setReplayKey] = useState(0);
-  const [targetTemplate, setTargetTemplate] =
-    useState<TemplateId>("gravity-playground");
+  const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [outputTab, setOutputTab] = useState<"domestic" | "tsx">("domestic");
   const [copiedTab, setCopiedTab] = useState<"domestic" | "tsx" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -193,15 +170,40 @@ function MotionComponentLabInner() {
     showToast("已重置为默认参数");
   };
 
-  const handleApplyToWhiteboard = () => {
+  const persistPendingLabPlugin = useCallback(() => {
     savePendingLabPlugin({
       pluginId: selected.id,
       slotTarget: selected.slotTarget ?? "stage",
       params: currentParams,
       timestamp: Date.now(),
     });
-    router.push(`/templates/${targetTemplate}`);
-  };
+  }, [selected, currentParams]);
+
+  const handleConfirmBlankCanvas = useCallback(() => {
+    persistPendingLabPlugin();
+    setApplyModalOpen(false);
+    router.push("/templates/blank-canvas/?edit=1");
+  }, [persistPendingLabPlugin, router]);
+
+  const handleConfirmSavedProject = useCallback(
+    (project: SavedProjectRecord) => {
+      persistPendingLabPlugin();
+      setApplyModalOpen(false);
+      router.push(
+        `/templates/${project.templateId}/?project=${encodeURIComponent(project.id)}&edit=1`
+      );
+    },
+    [persistPendingLabPlugin, router]
+  );
+
+  const handleConfirmOfficialTemplate = useCallback(
+    (templateId: TemplateId) => {
+      persistPendingLabPlugin();
+      setApplyModalOpen(false);
+      router.push(`/templates/${templateId}/?edit=1`);
+    },
+    [persistPendingLabPlugin, router]
+  );
 
   const domesticPrompt = useMemo(
     () => buildComponentDomesticPrompt(selected, currentParams),
@@ -453,36 +455,21 @@ function MotionComponentLabInner() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <div className="inline-flex items-center rounded-xl border border-sky-400/35 bg-sky-500/10 p-0.5">
-                    <select
-                      aria-label="选择目标模板白板"
-                      value={targetTemplate}
-                      onChange={(e) =>
-                        setTargetTemplate(e.target.value as TemplateId)
-                      }
-                      className="rounded-lg bg-transparent px-2 py-1 text-[11px] font-medium text-sky-100 outline-none cursor-pointer [&>option]:bg-[#0D1018] [&>option]:text-slate-100"
-                    >
-                      {TARGET_TEMPLATES.map((tpl) => (
-                        <option key={tpl.id} value={tpl.id}>
-                          {tpl.label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={handleApplyToWhiteboard}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-400 to-indigo-400 px-3 py-1.5 text-xs font-semibold text-[#06080D] shadow-[0_4px_16px_rgba(56,189,248,0.28)] transition-all hover:brightness-110 whitespace-nowrap"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>应用到模板白板</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    data-testid="open-apply-effect-modal"
+                    onClick={() => setApplyModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-400 px-4 py-2 text-xs font-semibold text-[#06080D] shadow-[0_6px_22px_rgba(56,189,248,0.28)] transition-all hover:brightness-110 whitespace-nowrap"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>应用到白板...</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
 
                   <button
                     type="button"
                     onClick={() => setReplayKey((k) => k + 1)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:bg-sky-400/15 hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:bg-sky-400/15 hover:text-white"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>重播动效</span>
@@ -655,6 +642,17 @@ function MotionComponentLabInner() {
           </aside>
         </div>
       </main>
+
+      {/* 3-Way Apply to Whiteboard Modal */}
+      <ApplyEffectModal
+        open={applyModalOpen}
+        onClose={() => setApplyModalOpen(false)}
+        component={selected}
+        params={currentParams}
+        onConfirmBlankCanvas={handleConfirmBlankCanvas}
+        onConfirmSavedProject={handleConfirmSavedProject}
+        onConfirmOfficialTemplate={handleConfirmOfficialTemplate}
+      />
 
       {/* Global Toast */}
       <AnimatePresence>

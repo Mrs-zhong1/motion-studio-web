@@ -142,10 +142,6 @@ export interface WhiteboardProviderProps {
 
 const WhiteboardContext = createContext<WhiteboardContextValue | null>(null);
 
-function getDraftStorageKey(templateId: TemplateId): string {
-  return `${DRAFT_STORAGE_KEY_PREFIX}${templateId}`;
-}
-
 function createDefaultSnapshot(
   config: NormalizedTemplateConfig
 ): WhiteboardSnapshot {
@@ -208,119 +204,66 @@ export function clearPendingLabPlugin(): void {
   }
 }
 
-function readDraftSnapshot(
-  templateId: TemplateId,
-  fallback: NormalizedTemplateConfig
-): WhiteboardSnapshot | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(getDraftStorageKey(templateId));
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
+const STAGE_PLUGIN_RENDERER_IDS: ReadonlySet<string> = new Set([
+  "spatial-camera-3d",
+  "interactive-globe-3d",
+  "aurora-fluid-shader",
+  "silk-wave-shader",
+  "chromatic-blob-shader",
+  "liquid-glass-grid",
+  "particle-field-3d",
+]);
 
-    const candidate = parsed as Record<string, unknown>;
-    if (candidate.config && typeof candidate.config === "object") {
-      return {
-        config: normalizeTemplateConfig(
-          candidate.config as TemplateConfig,
-          fallback
-        ),
-        nodeTransforms: normalizeNodeTransforms(
-          candidate.nodeTransforms as
-            | Record<string, Partial<NodeTransform>>
-            | undefined
-        ),
-        customMedia: normalizeCustomMedia(
-          candidate.customMedia as Partial<CustomMediaConfig> | null | undefined
-        ),
-        universalOverrides: normalizeUniversalOverrides(
-          candidate.universalOverrides as
-            | Record<string, Partial<UniversalElementOverride>>
-            | undefined
-        ),
-        freeNodes: normalizeFreeformNodes(
-          candidate.freeNodes as Array<Partial<FreeformNode>> | undefined
-        ),
-      };
+const FREEFORM_EFFECT_SHADER_IDS: ReadonlySet<string> = new Set([
+  "fluted-glass-shader",
+  "ascii-dither-shader",
+  "mouse-trail-fluid-shader",
+  "mesh-aurora-gradient",
+  "aurora-fluid-shader",
+  "silk-wave-shader",
+  "chromatic-blob-shader",
+  "liquid-glass-grid",
+]);
+
+const TEMPLATES_WITH_STAGE_RENDERER: ReadonlySet<TemplateId> = new Set([
+  "blank-canvas",
+  "cinema-stage",
+  "web-os-studio",
+  "liquid-ink-reveal",
+  "spatial-3d",
+  "particle-morph",
+  "prism-optics",
+  "interactive-pitch",
+  "morph-studio-3d",
+  "gravity-playground",
+  "creator-persona",
+  "infinite-portfolio",
+]);
+
+function extractParamString(
+  params: Record<string, unknown>,
+  keys: string[]
+): string | undefined {
+  for (const key of keys) {
+    const value = params[key];
+    if (typeof value === "string" && value.trim().length > 0) {
+      return value.trim();
     }
-
-    // Legacy draft format stored TemplateConfig directly.
-    return {
-      config: normalizeTemplateConfig(parsed as TemplateConfig, fallback),
-      nodeTransforms: {},
-      customMedia: null,
-      universalOverrides: {},
-      freeNodes: [],
-    };
-  } catch {
-    return null;
   }
+  return undefined;
 }
 
-function stripEmbeddedDataUrls(snapshot: WhiteboardSnapshot): WhiteboardSnapshot {
-  const cleanedOverrides: Record<string, UniversalElementOverride> = {};
-  for (const [id, override] of Object.entries(snapshot.universalOverrides)) {
-    if (override.imageSrc?.startsWith("data:")) {
-      const rest = { ...override };
-      delete rest.imageSrc;
-      cleanedOverrides[id] = rest;
-    } else {
-      cleanedOverrides[id] = override;
+function extractParamNumber(
+  params: Record<string, unknown>,
+  keys: string[]
+): number | undefined {
+  for (const key of keys) {
+    const value = params[key];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return value;
     }
   }
-  const cleanedFreeNodes = snapshot.freeNodes.map((node) => {
-    if (node.imageSrc?.startsWith("data:")) {
-      const rest = { ...node };
-      delete rest.imageSrc;
-      return rest;
-    }
-    return node;
-  });
-  return {
-    ...snapshot,
-    customMedia: null,
-    universalOverrides: cleanedOverrides,
-    freeNodes: cleanedFreeNodes,
-  };
-}
-
-function writeDraftSnapshot(
-  templateId: TemplateId,
-  snapshot: WhiteboardSnapshot
-): void {
-  if (typeof window === "undefined") return;
-  const key = getDraftStorageKey(templateId);
-  try {
-    window.localStorage.setItem(key, JSON.stringify(snapshot));
-  } catch {
-    // If embedded media dataUrl exceeds localStorage quota, persist without customMedia first.
-    try {
-      window.localStorage.setItem(
-        key,
-        JSON.stringify({ ...snapshot, customMedia: null })
-      );
-    } catch {
-      // As a final fallback, strip embedded data URLs from overrides/freeNodes so layout persists.
-      try {
-        window.localStorage.setItem(
-          key,
-          JSON.stringify(stripEmbeddedDataUrls(snapshot))
-        );
-      } catch {
-        // Ignore quota or storage restriction errors.
-      }
-    }
-  }
-}
-
-function removeDraftSnapshot(templateId: TemplateId): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(getDraftStorageKey(templateId));
-  } catch {
-    // Ignore storage restriction errors.
-  }
+  return undefined;
 }
 
 function applyPendingPluginToConfig(
@@ -365,6 +308,82 @@ function applyPendingPluginToConfig(
     ...base,
     enableWebGL: payload.slotTarget === "stage" ? true : base.enableWebGL,
     plugins: normalizePluginBindings(pluginPatch, base.plugins),
+  };
+}
+
+function applyPendingPluginToSnapshot(
+  snapshot: WhiteboardSnapshot,
+  payload: PendingLabPluginPayload,
+  templateId: TemplateId
+): WhiteboardSnapshot {
+  const nextConfig = applyPendingPluginToConfig(snapshot.config, payload);
+  let nextFreeNodes = snapshot.freeNodes;
+
+  const isStageOrBlankEffect =
+    payload.slotTarget === "stage" || templateId === "blank-canvas";
+  const renderedByStageSlot =
+    payload.slotTarget === "stage" &&
+    TEMPLATES_WITH_STAGE_RENDERER.has(templateId) &&
+    STAGE_PLUGIN_RENDERER_IDS.has(payload.pluginId);
+
+  if (
+    isStageOrBlankEffect &&
+    !renderedByStageSlot &&
+    FREEFORM_EFFECT_SHADER_IDS.has(payload.pluginId)
+  ) {
+    const alreadyExists = snapshot.freeNodes.some(
+      (node) =>
+        node.kind === "free-effect" &&
+        (node.effectPluginId === payload.pluginId ||
+          node.effectId === payload.pluginId)
+    );
+    if (!alreadyExists) {
+      const colorA =
+        extractParamString(payload.params, [
+          "colorA",
+          "colorPrimary",
+          "colorSilk",
+          "color",
+          "color2",
+          "accentColor",
+        ]) ?? nextConfig.accentColor;
+      const colorB =
+        extractParamString(payload.params, [
+          "colorB",
+          "colorSecondary",
+          "color3",
+        ]) ?? "#818CF8";
+      const colorC =
+        extractParamString(payload.params, [
+          "colorC",
+          "colorAccent",
+          "colorBase",
+          "color4",
+        ]) ?? "#F472B6";
+      const speed = extractParamNumber(payload.params, ["speed"]);
+
+      const effectNode = createFreeformNode("free-effect", {
+        label: `动效层 · ${payload.pluginId}`,
+        effectId: payload.pluginId,
+        effectPluginId: payload.pluginId,
+        effectPlacement: "ambient-backdrop",
+        layerOrder: "behind-content",
+        blendMode: "screen",
+        opacity: 0.72,
+        syncTemplateAccent: false,
+        effectColorA: colorA,
+        effectColorB: colorB,
+        effectColorC: colorC,
+        ...(speed !== undefined ? { effectSpeed: speed } : {}),
+      });
+      nextFreeNodes = [...snapshot.freeNodes, effectNode];
+    }
+  }
+
+  return {
+    ...snapshot,
+    config: nextConfig,
+    freeNodes: nextFreeNodes,
   };
 }
 
@@ -438,7 +457,6 @@ export function WhiteboardProvider({
     future: [],
   }));
 
-  const hydratedTemplateRef = useRef<TemplateId | null>(null);
   const historyPresentRef = useRef<WhiteboardSnapshot>(history.present);
   const activeProjectCreatedAtRef = useRef<number | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -472,31 +490,17 @@ export function WhiteboardProvider({
     };
   }, []);
 
-  // Hydrate per-template localStorage draft, ?project=<id> saved project, and any pending Motion Lab plugin handoff.
+  // Hydrate strictly from pristine official template (when no ?project=<id>),
+  // or load the user's saved project (?project=<id>), applying any pending Motion Lab handoff on top.
   useEffect(() => {
     let cancelled = false;
-    const draft = readDraftSnapshot(templateId, normalizedDefault);
-    let initialSnapshot = draft ?? createDefaultSnapshot(normalizedDefault);
-
+    const params =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search)
+        : null;
+    const projectId = params?.get("project") || null;
+    const hasEditParam = params?.get("edit") === "1";
     const pending = readPendingLabPlugin();
-    if (pending) {
-      clearPendingLabPlugin();
-      initialSnapshot = {
-        ...initialSnapshot,
-        config: applyPendingPluginToConfig(initialSnapshot.config, pending),
-      };
-      setModeState("edit");
-      showToast(
-        `已应用动效插件「${pending.pluginId}」到当前白板`,
-        pending.pluginId
-      );
-      tactileSound.playChime();
-    } else {
-      const hasEditParam =
-        typeof window !== "undefined" &&
-        new URLSearchParams(window.location.search).get("edit") === "1";
-      setModeState(hasEditParam ? "edit" : initialMode);
-    }
 
     setViewportPreview("desktop");
     setSelectedSlot(null);
@@ -507,25 +511,21 @@ export function WhiteboardProvider({
     setActiveProjectId(null);
     setLastSavedAt(null);
     activeProjectCreatedAtRef.current = null;
-    setProjectTitleState(
-      initialSnapshot.config.brandName ||
-        normalizedDefault.brandName ||
-        "未命名作品"
-    );
-    setIsDirty(Boolean(pending));
-    setHistory({
-      past: [],
-      present: initialSnapshot,
-      future: [],
-    });
-    hydratedTemplateRef.current = templateId;
 
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const projectId = params.get("project");
-      if (projectId) {
-        void getSavedProject(projectId).then((record) => {
-          if (cancelled || !record) return;
+    if (projectId) {
+      const pristineSnapshot = createDefaultSnapshot(normalizedDefault);
+      setModeState(hasEditParam ? "edit" : initialMode);
+      setProjectTitleState(normalizedDefault.brandName || "未命名作品");
+      setIsDirty(false);
+      setHistory({
+        past: [],
+        present: pristineSnapshot,
+        future: [],
+      });
+
+      void getSavedProject(projectId).then((record) => {
+        if (cancelled) return;
+        if (record) {
           const loadedSnapshot: WhiteboardSnapshot = {
             config: normalizeTemplateConfig(
               record.snapshot.config,
@@ -544,31 +544,109 @@ export function WhiteboardProvider({
           setActiveProjectId(record.id);
           setProjectTitleState(record.title);
           setLastSavedAt(record.updatedAt);
-          setIsDirty(false);
           setSelectedSlot(null);
           setSelectedElementId(null);
           setSelectedElementKind(null);
           setSelectedElementLabel("");
+
+          if (pending) {
+            clearPendingLabPlugin();
+            const mergedSnapshot = applyPendingPluginToSnapshot(
+              loadedSnapshot,
+              pending,
+              templateId
+            );
+            setModeState("edit");
+            setIsDirty(true);
+            setHistory({
+              past: [],
+              present: mergedSnapshot,
+              future: [],
+            });
+            showToast(
+              `已加载作品「${record.title}」并应用动效插件「${pending.pluginId}」`,
+              pending.pluginId
+            );
+            tactileSound.playChime();
+          } else {
+            setIsDirty(false);
+            setHistory({
+              past: [],
+              present: loadedSnapshot,
+              future: [],
+            });
+            showToast(`已加载作品「${record.title}」`);
+          }
+          return;
+        }
+
+        if (pending) {
+          clearPendingLabPlugin();
+          const appliedSnapshot = applyPendingPluginToSnapshot(
+            createDefaultSnapshot(normalizedDefault),
+            pending,
+            templateId
+          );
+          setModeState("edit");
+          setIsDirty(true);
           setHistory({
             past: [],
-            present: loadedSnapshot,
+            present: appliedSnapshot,
             future: [],
           });
-          showToast(`已加载作品「${record.title}」`);
-        });
-      }
+          showToast(
+            `已应用动效插件「${pending.pluginId}」到当前白板`,
+            pending.pluginId
+          );
+          tactileSound.playChime();
+        }
+      });
+
+      return () => {
+        cancelled = true;
+      };
     }
+
+    // No ?project=<id>: ALWAYS initialize from pristine official template (never mutated by localStorage drafts).
+    let initialSnapshot = createDefaultSnapshot(normalizedDefault);
+    if (pending) {
+      initialSnapshot = applyPendingPluginToSnapshot(
+        initialSnapshot,
+        pending,
+        templateId
+      );
+      void Promise.resolve().then(() => {
+        if (!cancelled) {
+          clearPendingLabPlugin();
+        }
+      });
+      setModeState("edit");
+      setIsDirty(true);
+      showToast(
+        `已应用动效插件「${pending.pluginId}」到当前白板`,
+        pending.pluginId
+      );
+      tactileSound.playChime();
+    } else {
+      setModeState(hasEditParam ? "edit" : initialMode);
+      setIsDirty(false);
+    }
+
+    setProjectTitleState(
+      initialSnapshot.config.brandName ||
+        normalizedDefault.brandName ||
+        "未命名作品"
+    );
+    setHistory({
+      past: [],
+      present: initialSnapshot,
+      future: [],
+    });
 
     return () => {
       cancelled = true;
     };
   }, [templateId, normalizedDefault, initialMode, showToast]);
-
-  // Persist draft edits per templateId after initial hydration.
-  useEffect(() => {
-    if (hydratedTemplateRef.current !== templateId) return;
-    writeDraftSnapshot(templateId, history.present);
-  }, [templateId, history.present]);
 
   // Warn user before leaving page with unsaved edits in edit mode.
   useEffect(() => {
@@ -1101,7 +1179,6 @@ export function WhiteboardProvider({
   }, []);
 
   const resetToDefault = useCallback(() => {
-    removeDraftSnapshot(templateId);
     setSelectedSlot(null);
     setSelectedElementId(null);
     setSelectedElementKind(null);
@@ -1109,7 +1186,7 @@ export function WhiteboardProvider({
     commitSnapshot(() => createDefaultSnapshot(normalizedDefault));
     showToast("已重置为模板默认配置");
     tactileSound.playChime();
-  }, [templateId, normalizedDefault, commitSnapshot, showToast]);
+  }, [normalizedDefault, commitSnapshot, showToast]);
 
   const setProjectTitle = useCallback((title: string) => {
     setProjectTitleState(title);
@@ -1170,6 +1247,19 @@ export function WhiteboardProvider({
         setProjectTitleState(saved.title);
         setLastSavedAt(saved.updatedAt);
         setIsDirty(historyPresentRef.current !== snapshotToSave);
+
+        if (isCreatingNew && typeof window !== "undefined") {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("project", saved.id);
+            url.searchParams.set("edit", "1");
+            const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+            window.history.replaceState(null, "", nextUrl);
+          } catch {
+            // Ignore history API restriction errors.
+          }
+        }
+
         showToast(`已保存作品「${saved.title}」`);
         tactileSound.playChime();
         return saved;

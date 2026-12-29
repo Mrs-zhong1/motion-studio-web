@@ -330,7 +330,7 @@ export function AgencyTemplate({
       <header
         className={cn(
           "z-30 w-full border-b border-[#111113]/10 bg-[#F4F2ED]/85 backdrop-blur-md",
-          embedded ? "sticky top-0" : "fixed top-0 left-0 right-0"
+          embedded ? "sticky top-0" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-14">

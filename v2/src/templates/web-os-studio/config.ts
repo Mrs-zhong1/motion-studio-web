@@ -114,7 +114,7 @@ export const DEFAULT_WEB_OS_CONFIG: TemplateCustomConfig = {
     headlinePlugin: "default",
     buttonPlugin: "default",
     galleryPlugin: "default",
-    enablePreloader: true,
+    enablePreloader: false,
     soundEnabled: false,
     pluginParams: {},
   },

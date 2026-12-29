@@ -27,6 +27,15 @@ import { AsciiDitherShader } from "./AsciiDitherShader";
 import { MouseTrailFluidShader } from "./MouseTrailFluidShader";
 import { MeshAuroraGradient } from "./MeshAuroraGradient";
 import { KineticTickerRibbon } from "./KineticTickerRibbon";
+import { LiquidMetalSphereShader } from "./LiquidMetalSphereShader";
+import { HologramGridShader } from "./HologramGridShader";
+import { CausticWaterShader } from "./CausticWaterShader";
+import { ElasticWaveText } from "./ElasticWaveText";
+import { GlitchSplitHeadline } from "./GlitchSplitHeadline";
+import { NumberCounterOdometer } from "./NumberCounterOdometer";
+import { BeforeAfterLensReveal } from "./BeforeAfterLensReveal";
+import { MagneticOrbitMenu } from "./MagneticOrbitMenu";
+import { RippleSurfaceCard } from "./RippleSurfaceCard";
 
 export { AuroraFluidShader } from "./AuroraFluidShader";
 export type { AuroraFluidShaderProps } from "./AuroraFluidShader";
@@ -118,6 +127,33 @@ export type { MeshAuroraGradientProps } from "./MeshAuroraGradient";
 export { KineticTickerRibbon } from "./KineticTickerRibbon";
 export type { KineticTickerRibbonProps } from "./KineticTickerRibbon";
 
+export { LiquidMetalSphereShader } from "./LiquidMetalSphereShader";
+export type { LiquidMetalSphereShaderProps } from "./LiquidMetalSphereShader";
+
+export { HologramGridShader } from "./HologramGridShader";
+export type { HologramGridShaderProps } from "./HologramGridShader";
+
+export { CausticWaterShader } from "./CausticWaterShader";
+export type { CausticWaterShaderProps } from "./CausticWaterShader";
+
+export { ElasticWaveText } from "./ElasticWaveText";
+export type { ElasticWaveTextProps } from "./ElasticWaveText";
+
+export { GlitchSplitHeadline } from "./GlitchSplitHeadline";
+export type { GlitchSplitHeadlineProps } from "./GlitchSplitHeadline";
+
+export { NumberCounterOdometer } from "./NumberCounterOdometer";
+export type { NumberCounterOdometerProps } from "./NumberCounterOdometer";
+
+export { BeforeAfterLensReveal } from "./BeforeAfterLensReveal";
+export type { BeforeAfterLensRevealProps } from "./BeforeAfterLensReveal";
+
+export { MagneticOrbitMenu } from "./MagneticOrbitMenu";
+export type { MagneticOrbitMenuProps } from "./MagneticOrbitMenu";
+
+export { RippleSurfaceCard } from "./RippleSurfaceCard";
+export type { RippleSurfaceCardProps } from "./RippleSurfaceCard";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "aurora-fluid-shader": AuroraFluidShader,
@@ -147,4 +183,13 @@ export const COMPONENT_RENDERERS: Record<string, React.ComponentType<any>> = {
   "mouse-trail-fluid-shader": MouseTrailFluidShader,
   "mesh-aurora-gradient": MeshAuroraGradient,
   "kinetic-ticker-ribbon": KineticTickerRibbon,
+  "liquid-metal-sphere-shader": LiquidMetalSphereShader,
+  "hologram-grid-shader": HologramGridShader,
+  "caustic-water-shader": CausticWaterShader,
+  "elastic-wave-text": ElasticWaveText,
+  "glitch-split-headline": GlitchSplitHeadline,
+  "number-counter-odometer": NumberCounterOdometer,
+  "before-after-lens-reveal": BeforeAfterLensReveal,
+  "magnetic-orbit-menu": MagneticOrbitMenu,
+  "ripple-surface-card": RippleSurfaceCard,
 };

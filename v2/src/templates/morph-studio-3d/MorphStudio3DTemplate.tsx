@@ -253,7 +253,12 @@ export function MorphStudio3DTemplate({
       }}
     >
       {/* Minimalist Architectural 3D Studio Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-black/40 backdrop-blur-xl transition-colors duration-500">
+      <header
+        className={cn(
+          "z-40 border-b border-white/[0.07] bg-black/40 backdrop-blur-xl transition-colors duration-500",
+          embedded ? "sticky top-0" : "sticky top-12"
+        )}
+      >
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8 lg:px-12">
           <EditableSlot
             id="brand"

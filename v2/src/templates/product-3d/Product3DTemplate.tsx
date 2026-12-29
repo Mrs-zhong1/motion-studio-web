@@ -189,7 +189,7 @@ export function Product3DTemplate({
       <header
         className={cn(
           "z-30 w-full border-b border-white/[0.08] bg-[#070709]/85 backdrop-blur-xl",
-          embedded ? "relative" : "sticky top-0"
+          embedded ? "relative" : "sticky top-12"
         )}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
