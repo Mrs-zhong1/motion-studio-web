@@ -1,13 +1,23 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, ImagePlus, RotateCcw, Type } from "lucide-react";
+import {
+  ArrowUpFromLine,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  RotateCcw,
+  Trash2,
+  Type,
+  X,
+} from "lucide-react";
 import {
   compressImageFileToDataUrl,
   DEFAULT_UNIVERSAL_OVERRIDE,
   extractCleanDomText,
   normalizeMultilineText,
   useWhiteboard,
+  type ElementFontFamily,
   type ScannedLayerItem,
   type UniversalElementKind,
   type UniversalElementOverride,
@@ -25,7 +35,14 @@ interface BoxRect {
   height: number;
 }
 
+const ONBOARDING_HINT_STORAGE_KEY = "ms-v7-wb-hint-seen";
 const MOTION_STYLES_ID = "ms-universal-motion-styles";
+
+const FONT_FAMILY_CSS: Record<ElementFontFamily, string> = {
+  sans: 'var(--font-geist-sans), "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  serif: '"Songti SC", "Noto Serif SC", Georgia, "Times New Roman", serif',
+  mono: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+};
 
 const MOTION_KEYFRAMES_CSS = `
 @keyframes msKenBurns {
@@ -79,31 +96,122 @@ function isIgnoredNode(el: HTMLElement): boolean {
   );
 }
 
-function classifyElement(el: HTMLElement): "image" | "text" | "button" | null {
-  const tag = el.tagName.toUpperCase();
-  if (tag === "IMG") return "image";
-  if (tag === "H1" || tag === "H2" || tag === "H3" || tag === "H4" || tag === "P") {
-    return "text";
+const LEAF_TEXT_TAGS = new Set([
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "P",
+  "SPAN",
+  "LI",
+  "LABEL",
+  "FIGCAPTION",
+  "DT",
+  "DD",
+]);
+
+const BLOCK_CHILD_SELECTOR =
+  "div,p,h1,h2,h3,h4,h5,h6,section,article,ul,ol,li,img,button,a,figure,header,footer,nav,main,aside,table,form";
+
+function hasDirectNonEmptyText(el: HTMLElement): boolean {
+  for (let i = 0; i < el.childNodes.length; i += 1) {
+    const node = el.childNodes[i];
+    if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim().length > 0) {
+      return true;
+    }
   }
+  return false;
+}
+
+function hasCardContainerStyling(el: HTMLElement): boolean {
+  const cls = typeof el.className === "string" ? el.className : "";
+  const hasBorderClass = /\bborder\b|\bborder-/.test(cls);
+  const hasRoundedClass = /\brounded\b|\brounded-/.test(cls);
+  if (hasBorderClass && hasRoundedClass) return true;
+  if (/\bcard\b|\bbackdrop-blur/.test(cls) && hasRoundedClass) return true;
+  if (typeof window !== "undefined") {
+    const cs = window.getComputedStyle(el);
+    const radius = parseFloat(cs.borderTopLeftRadius || "0");
+    const borderW = parseFloat(cs.borderTopWidth || "0");
+    if (radius >= 8 && borderW >= 1) return true;
+  }
+  return false;
+}
+
+function classifyElement(
+  el: HTMLElement,
+  root: HTMLElement
+): "image" | "text" | "button" | "container" | null {
+  if (el === root) return null;
+  const tag = el.tagName.toUpperCase();
+
+  if (tag === "IMG") return "image";
+
   if (tag === "BUTTON" || tag === "A") {
-    // Avoid tagging large link/button containers that wrap headings or images
-    if (el.querySelector("h1,h2,h3,h4,p,img")) {
-      return null;
+    if (el.querySelector("h1,h2,h3,h4,h5,h6,p,img,article,section")) {
+      return el.children.length >= 2 ? "container" : null;
     }
     return "button";
   }
+
+  if (LEAF_TEXT_TAGS.has(tag)) {
+    // Allow headings/paragraphs even if they wrap inline spans, but skip list items/spans wrapping block/media content
+    if (
+      tag === "H1" ||
+      tag === "H2" ||
+      tag === "H3" ||
+      tag === "H4" ||
+      tag === "H5" ||
+      tag === "H6" ||
+      tag === "P"
+    ) {
+      if (el.querySelector("img,article,section,div")) return null;
+      return "text";
+    }
+    // For span, li, label, figcaption, dt, dd: must be a leaf text node (no block or media children)
+    if (el.querySelector(BLOCK_CHILD_SELECTOR)) {
+      return null;
+    }
+    return "text";
+  }
+
+  if (el.hasAttribute("data-ms-card") || tag === "ARTICLE" || tag === "SECTION") {
+    return "container";
+  }
+
+  if (tag === "DIV") {
+    // Leaf div containing direct non-empty text with no block children
+    if (hasDirectNonEmptyText(el) && !el.querySelector(BLOCK_CHILD_SELECTOR)) {
+      return "text";
+    }
+    // Card/block container div with border/rounded card styling and >= 2 children
+    if (el.children.length >= 2 && hasCardContainerStyling(el)) {
+      return "container";
+    }
+  }
+
   return null;
 }
 
 function buildElementLabel(
   el: HTMLElement,
-  kind: "image" | "text" | "button",
+  kind: "image" | "text" | "button" | "container",
   index: number
 ): string {
   if (kind === "image") {
     const alt = (el.getAttribute("alt") || "").trim();
     if (alt) return alt.slice(0, 20);
     return `图片 ${index + 1}`;
+  }
+  if (kind === "container") {
+    const heading = el.querySelector<HTMLElement>("h1,h2,h3,h4,h5,h6,p,span");
+    const headingText = heading
+      ? extractCleanDomText(heading).replace(/\s+/g, " ").trim()
+      : "";
+    if (headingText) return `模块 · ${headingText.slice(0, 14)}`;
+    return `卡片模块 ${index + 1}`;
   }
   const text = extractCleanDomText(el).replace(/\s+/g, " ").trim();
   if (text) return text.slice(0, 20);
@@ -181,17 +289,31 @@ function applyOverrideToElement(
     el.style.opacity = "";
     el.style.borderRadius = "";
     el.style.color = "";
+    el.style.fontFamily = "";
+    el.style.textAlign = "";
     el.style.zIndex = "";
     el.style.visibility = "";
+    el.style.removeProperty("display");
     el.style.filter = "";
     el.style.animation = "";
     el.style.outline = "";
+    delete el.dataset.msDeleted;
     delete el.dataset.msMotion;
     delete el.dataset.msApplied;
     return;
   }
 
   el.dataset.msApplied = "true";
+
+  // 0. True delete: display: none !important in BOTH edit & preview modes
+  if (override.deleted === true) {
+    el.style.setProperty("display", "none", "important");
+    el.dataset.msDeleted = "true";
+    return;
+  } else if (el.dataset.msDeleted === "true") {
+    el.style.removeProperty("display");
+    delete el.dataset.msDeleted;
+  }
 
   // 1. Image src replacement — strictly on this <img> only
   if (el.tagName === "IMG") {
@@ -237,7 +359,7 @@ function applyOverrideToElement(
     el.style.transform = "";
   }
 
-  // 4. Font size delta
+  // 4. Font size delta, fontFamily, textAlign
   if (override.fontSizeDelta && override.fontSizeDelta !== 0) {
     if (el.dataset.msOrigFs === undefined) {
       el.dataset.msOrigFs = el.style.fontSize || "";
@@ -252,6 +374,11 @@ function applyOverrideToElement(
     delete el.dataset.msOrigFs;
     delete el.dataset.msBaseFsPx;
   }
+
+  el.style.fontFamily = override.fontFamily
+    ? FONT_FAMILY_CSS[override.fontFamily]
+    : "";
+  el.style.textAlign = override.textAlign ? override.textAlign : "";
 
   // 5. Color, borderRadius, zIndex
   el.style.color = override.color ? override.color : "";
@@ -337,6 +464,7 @@ export function UniversalCanvasOverlay({
     selectElement,
     updateElementOverride,
     resetElementOverride,
+    deleteFreeNode,
     setScannedLayers,
     replayCounter,
     showToast,
@@ -346,6 +474,11 @@ export function UniversalCanvasOverlay({
   const [hoverRect, setHoverRect] = useState<BoxRect | null>(null);
   const [hoverLabel, setHoverLabel] = useState<string>("");
   const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
+  const [snapGuides, setSnapGuides] = useState<{
+    x: number | null;
+    y: number | null;
+  }>({ x: null, y: null });
+  const [showOnboardingHint, setShowOnboardingHint] = useState(false);
 
   const overlayContainerRef = useRef<HTMLDivElement | null>(null);
   const lastSelectedRectRef = useRef<BoxRect | null>(null);
@@ -357,6 +490,8 @@ export function UniversalCanvasOverlay({
 
   const selectedIdRef = useRef(selectedElementId);
   selectedIdRef.current = selectedElementId;
+  const selectedKindRef = useRef(selectedElementKind);
+  selectedKindRef.current = selectedElementKind;
   const inlineEditingRef = useRef(inlineEditingId);
   inlineEditingRef.current = inlineEditingId;
   const modeRef = useRef(mode);
@@ -374,6 +509,29 @@ export function UniversalCanvasOverlay({
     ensureMotionStylesInjected();
   }, []);
 
+  // 1-time 5s onboarding hint when user first enters edit mode
+  useEffect(() => {
+    if (mode !== "edit" || typeof window === "undefined") {
+      setShowOnboardingHint(false);
+      return;
+    }
+    try {
+      if (window.localStorage.getItem(ONBOARDING_HINT_STORAGE_KEY) === "1") {
+        return;
+      }
+      window.localStorage.setItem(ONBOARDING_HINT_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage restrictions
+    }
+    setShowOnboardingHint(true);
+    const timer = window.setTimeout(() => {
+      setShowOnboardingHint(false);
+    }, 5000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [mode]);
+
   // Clear selection cleanly whenever templateId changes
   useEffect(() => {
     selectElement(null, null, "");
@@ -381,47 +539,76 @@ export function UniversalCanvasOverlay({
     setHoverRect(null);
     setHoverLabel("");
     setInlineEditingId(null);
+    setSnapGuides({ x: null, y: null });
   }, [templateId, selectElement, updateSelectedRectIfChanged]);
 
-  // Clear selection on Escape key when not inline editing
+  // Keyboard shortcuts in edit mode: Escape to deselect, Delete/Backspace to delete selected element
   useEffect(() => {
     if (mode !== "edit") return;
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (inlineEditingRef.current) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
         return;
       }
-      if (selectedIdRef.current) {
+
+      if (e.key === "Escape") {
+        if (selectedIdRef.current) {
+          selectElement(null, null, "");
+          updateSelectedRectIfChanged(null);
+          setHoverRect(null);
+          setHoverLabel("");
+        }
+        return;
+      }
+
+      if (e.key === "Delete" || e.key === "Backspace") {
+        const activeId = selectedIdRef.current;
+        const activeKind = selectedKindRef.current;
+        if (!activeId || activeId === "page-background") return;
+        e.preventDefault();
+        if (activeKind?.startsWith("free-")) {
+          deleteFreeNode(activeId);
+        } else {
+          updateElementOverride(activeId, { deleted: true });
+        }
         selectElement(null, null, "");
         updateSelectedRectIfChanged(null);
         setHoverRect(null);
         setHoverLabel("");
+        showToast("已删除，按 Ctrl+Z 可撤销");
       }
     };
-    window.addEventListener("keydown", handleEscape);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [mode, selectElement, updateSelectedRectIfChanged]);
+  }, [
+    mode,
+    selectElement,
+    updateSelectedRectIfChanged,
+    updateElementOverride,
+    deleteFreeNode,
+    showToast,
+  ]);
 
   // Scan DOM inside canvasRef for editable elements and assign deterministic data-ms-id
   const scanCanvasDom = useCallback(() => {
     const root = canvasRef.current;
     if (!root) return;
 
-    const counters = { image: 0, text: 0, button: 0 };
+    const counters = { image: 0, text: 0, button: 0, container: 0 };
     const existingIds = new Set<string>();
     const layers: ScannedLayerItem[] = [];
 
     const candidates = root.querySelectorAll<HTMLElement>(
-      "img, h1, h2, h3, h4, p, button, a"
+      "img, h1, h2, h3, h4, h5, h6, p, span, li, label, figcaption, dt, dd, a, button, article, section, [data-ms-card], div"
     );
 
     // First pass: collect existing IDs so we don't collide when new nodes mount
@@ -434,27 +621,37 @@ export function UniversalCanvasOverlay({
 
     candidates.forEach((el) => {
       if (isIgnoredNode(el)) return;
-      const kind = classifyElement(el);
+      const kind = classifyElement(el, root);
       if (!kind) return;
 
       const existingId = el.dataset.msId;
       const rect = el.getBoundingClientRect();
-      const isHiddenByOverride = Boolean(
-        existingId && overridesRef.current[existingId]?.hidden
+      const existingOv = existingId
+        ? overridesRef.current[existingId]
+        : undefined;
+      const isHiddenOrDeleted = Boolean(
+        existingOv?.hidden || existingOv?.deleted
       );
 
-      if (!isHiddenByOverride && rect.width < 4 && rect.height < 4) {
+      if (!isHiddenOrDeleted && rect.width < 4 && rect.height < 4) {
         return;
       }
 
-      if (kind !== "image") {
+      if (kind !== "image" && kind !== "container") {
         const text = extractCleanDomText(el).replace(/\s+/g, " ").trim();
         if (!text && !existingId) return;
       }
 
       let id = existingId;
       if (!id) {
-        const prefix = kind === "image" ? "img" : kind === "button" ? "btn" : "text";
+        const prefix =
+          kind === "image"
+            ? "img"
+            : kind === "button"
+              ? "btn"
+              : kind === "container"
+                ? "box"
+                : "text";
         while (existingIds.has(`${prefix}-${counters[kind]}`)) {
           counters[kind] += 1;
         }
@@ -486,8 +683,9 @@ export function UniversalCanvasOverlay({
         tagName: el.tagName.toLowerCase(),
       };
       if (kind === "image") {
-        item.previewSrc = (el as HTMLImageElement).currentSrc || (el as HTMLImageElement).src;
-      } else {
+        item.previewSrc =
+          (el as HTMLImageElement).currentSrc || (el as HTMLImageElement).src;
+      } else if (kind !== "container") {
         item.previewText = extractCleanDomText(el).trim().slice(0, 80);
       }
       layers.push(item);
@@ -718,13 +916,16 @@ export function UniversalCanvasOverlay({
       updateSelectedRectIfChanged(getBoxRect(target, overlayContainerRef.current));
       setHoverRect(null);
 
-      // Drag-to-move setup
+      // Drag-to-move setup with smart center alignment guides (6px threshold)
       const startX = e.clientX;
       const startY = e.clientY;
       const base = overridesRef.current[id] ?? DEFAULT_UNIVERSAL_OVERRIDE;
       const origDx = base.dx || 0;
       const origDy = base.dy || 0;
       const currentScale = base.scale ?? 1;
+      const initRect = target.getBoundingClientRect();
+      const initCenterX = initRect.left + initRect.width / 2;
+      const initCenterY = initRect.top + initRect.height / 2;
       let moved = false;
       let latestDx = origDx;
       let latestDy = origDy;
@@ -735,8 +936,35 @@ export function UniversalCanvasOverlay({
         const deltaY = ev.clientY - startY;
         if (!moved && Math.hypot(deltaX, deltaY) < 4) return;
         moved = true;
-        latestDx = Math.round(origDx + deltaX);
-        latestDy = Math.round(origDy + deltaY);
+
+        let nextDx = Math.round(origDx + deltaX);
+        let nextDy = Math.round(origDy + deltaY);
+        let guideX: number | null = null;
+        let guideY: number | null = null;
+
+        const overlayEl = overlayContainerRef.current;
+        if (overlayEl) {
+          const cr = overlayEl.getBoundingClientRect();
+          const canvasCenterX = cr.left + cr.width / 2;
+          const viewportCenterY = window.innerHeight / 2;
+          const predictedCenterX = initCenterX + deltaX;
+          const predictedCenterY = initCenterY + deltaY;
+
+          if (Math.abs(predictedCenterX - canvasCenterX) <= 6) {
+            nextDx = Math.round(origDx + (canvasCenterX - initCenterX));
+            guideX = cr.width / 2;
+          }
+          if (Math.abs(predictedCenterY - viewportCenterY) <= 6) {
+            nextDy = Math.round(origDy + (viewportCenterY - initCenterY));
+            guideY = viewportCenterY - cr.top;
+          }
+        }
+
+        latestDx = nextDx;
+        latestDy = nextDy;
+        setSnapGuides((prev) =>
+          prev.x === guideX && prev.y === guideY ? prev : { x: guideX, y: guideY }
+        );
 
         if (rafId === null) {
           rafId = window.requestAnimationFrame(() => {
@@ -755,6 +983,7 @@ export function UniversalCanvasOverlay({
         if (rafId !== null) {
           window.cancelAnimationFrame(rafId);
         }
+        setSnapGuides({ x: null, y: null });
         if (moved) {
           updateElementOverride(id, { dx: latestDx, dy: latestDy });
           updateSelectedRectIfChanged(
@@ -772,7 +1001,7 @@ export function UniversalCanvasOverlay({
       if (!target) return;
       const id = target.dataset.msId;
       const kind = target.dataset.msKind;
-      if (!id || kind === "image") return;
+      if (!id || kind === "image" || kind === "container") return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -890,6 +1119,66 @@ export function UniversalCanvasOverlay({
     }
   };
 
+  // Walk up DOM to nearest enclosing container/card block and select it
+  const handleSelectParentContainer = () => {
+    const root = canvasRef.current;
+    if (!root || !selectedElementId) return;
+    const currentEl = root.querySelector<HTMLElement>(
+      `[data-ms-id="${CSS.escape(selectedElementId)}"]`
+    );
+    if (!currentEl) return;
+
+    let parent: HTMLElement | null = currentEl.parentElement;
+    let found: HTMLElement | null = null;
+    while (parent && parent !== root && root.contains(parent)) {
+      if (isIgnoredNode(parent)) {
+        parent = parent.parentElement;
+        continue;
+      }
+      if (parent.dataset.msKind === "container") {
+        found = parent;
+        break;
+      }
+      const tag = parent.tagName.toUpperCase();
+      if (
+        parent.hasAttribute("data-ms-card") ||
+        tag === "ARTICLE" ||
+        tag === "SECTION" ||
+        (tag === "DIV" && parent.children.length >= 2 && hasCardContainerStyling(parent))
+      ) {
+        found = parent;
+        break;
+      }
+      parent = parent.parentElement;
+    }
+
+    if (!found) {
+      showToast("已选中最外层模块");
+      return;
+    }
+
+    if (!found.dataset.msId) {
+      found.dataset.msId = `box-up-${Date.now().toString(36)}`;
+    }
+    found.dataset.msKind = "container";
+    const label =
+      found.dataset.msLabel || buildElementLabel(found, "container", 0);
+    found.dataset.msLabel = label;
+
+    selectElement(found.dataset.msId, "container", label);
+    updateSelectedRectIfChanged(getBoxRect(found, overlayContainerRef.current));
+  };
+
+  const handleQuickDelete = () => {
+    if (!selectedElementId) return;
+    updateElementOverride(selectedElementId, { deleted: true });
+    selectElement(null, null, "");
+    updateSelectedRectIfChanged(null);
+    setHoverRect(null);
+    setHoverLabel("");
+    showToast("已删除，按 Ctrl+Z 可撤销");
+  };
+
   if (mode !== "edit") {
     return null;
   }
@@ -898,6 +1187,7 @@ export function UniversalCanvasOverlay({
     ? universalOverrides[selectedElementId]
     : undefined;
   const isImageSelected = selectedElementKind === "image";
+  const isContainerSelected = selectedElementKind === "container";
   const isHidden = Boolean(activeOverride?.hidden);
 
   // Clamp pill position inside the viewport-clipped center canvas container
@@ -906,13 +1196,13 @@ export function UniversalCanvasOverlay({
     (typeof window !== "undefined"
       ? Math.max(320, window.innerWidth - (window.innerWidth >= 768 ? 492 : 0))
       : 800);
-  const pillTop = selectedRect ? Math.max(8, selectedRect.top - 40) : 8;
+  const pillTop = selectedRect ? Math.max(8, selectedRect.top - 42) : 8;
   const pillLeft = selectedRect
     ? Math.max(
-        104,
-        Math.min(containerWidth - 104, selectedRect.left + selectedRect.width / 2)
+        152,
+        Math.min(containerWidth - 152, selectedRect.left + selectedRect.width / 2)
       )
-    : 104;
+    : 152;
 
   return (
     <div
@@ -927,6 +1217,22 @@ export function UniversalCanvasOverlay({
         className="hidden"
         onChange={handleQuickImageFile}
       />
+
+      {/* Smart Center Alignment Guides */}
+      {snapGuides.x !== null && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 bottom-0 w-px bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.85)]"
+          style={{ left: snapGuides.x }}
+        />
+      )}
+      {snapGuides.y !== null && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 left-0 h-px bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.85)]"
+          style={{ top: snapGuides.y }}
+        />
+      )}
 
       {/* Subtle hover highlight box */}
       {hoverRect && (
@@ -973,15 +1279,26 @@ export function UniversalCanvasOverlay({
         </div>
       )}
 
-      {/* Tiny 3-Button Quick Action Pill floating above selected element */}
+      {/* Upgraded Quick Action Pill floating above selected element */}
       {selectedRect && selectedElementId && !inlineEditingId && (
         <div
-          className="pointer-events-auto absolute flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-[#0C101A]/95 p-1 text-[11px] font-medium text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md"
+          className="pointer-events-auto absolute flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-white/15 bg-[#0C101A]/95 p-1 text-[11px] font-medium text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md"
           style={{
             top: pillTop,
             left: pillLeft,
           }}
         >
+          <button
+            type="button"
+            data-testid="pill-select-parent"
+            onClick={handleSelectParentContainer}
+            title="选中外层卡片/模块容器"
+            className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.06] px-2 py-1 text-[11px] font-medium text-white/90 transition hover:bg-white/15 hover:text-white"
+          >
+            <ArrowUpFromLine className="h-3 w-3 text-[#38BDF8]" />
+            <span>⇧ 选整块</span>
+          </button>
+
           {isImageSelected ? (
             <button
               type="button"
@@ -991,7 +1308,7 @@ export function UniversalCanvasOverlay({
               <ImagePlus className="h-3 w-3" />
               <span>换此图</span>
             </button>
-          ) : (
+          ) : !isContainerSelected ? (
             <button
               type="button"
               onClick={handleQuickEditText}
@@ -1000,7 +1317,7 @@ export function UniversalCanvasOverlay({
               <Type className="h-3 w-3" />
               <span>双击改字</span>
             </button>
-          )}
+          ) : null}
 
           <button
             type="button"
@@ -1008,7 +1325,7 @@ export function UniversalCanvasOverlay({
               updateElementOverride(selectedElementId, { hidden: !isHidden })
             }
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition",
+              "inline-flex items-center gap-1 rounded-full px-2 py-1 transition",
               isHidden
                 ? "bg-amber-400/20 text-amber-300"
                 : "text-white/80 hover:bg-white/10 hover:text-white"
@@ -1028,10 +1345,41 @@ export function UniversalCanvasOverlay({
               resetElementOverride(selectedElementId);
               showToast("已复位当前元素");
             }}
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-white/80 transition hover:bg-white/10 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-white/80 transition hover:bg-white/10 hover:text-white"
           >
             <RotateCcw className="h-3 w-3" />
             <span>复位</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="pill-delete-btn"
+            onClick={handleQuickDelete}
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-rose-300 transition hover:bg-rose-500/20 hover:text-rose-200"
+          >
+            <Trash2 className="h-3 w-3" />
+            <span>删除</span>
+          </button>
+        </div>
+      )}
+
+      {/* 1-Time 5s Onboarding Hint Pill */}
+      {showOnboardingHint && (
+        <div
+          role="status"
+          className="pointer-events-auto absolute bottom-5 left-1/2 z-30 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-full border border-[#38BDF8]/35 bg-[#0C101A]/94 px-4 py-2 text-xs font-medium text-white/90 shadow-[0_14px_40px_rgba(0,0,0,0.6)] backdrop-blur-md"
+        >
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[#38BDF8]" />
+          <span className="truncate">
+            双击任意文字改字 · 点「⇧ 选整块」可删整张卡片 · Ctrl+Z 随时撤销
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowOnboardingHint(false)}
+            aria-label="关闭新手提示"
+            className="ml-1 rounded-full p-0.5 text-white/55 transition hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-3 w-3" />
           </button>
         </div>
       )}

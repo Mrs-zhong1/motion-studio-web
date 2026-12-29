@@ -16,6 +16,8 @@ import {
   LayoutGrid,
   SlidersHorizontal,
   ArrowRight,
+  Search,
+  X,
 } from "lucide-react";
 import { SiteNavbar } from "@/components/studio/SiteNavbar";
 import { COMPONENT_RENDERERS } from "@/components/registry";
@@ -35,7 +37,12 @@ import { cn } from "@/lib/utils";
 
 type CategoryFilter = "all" | MotionCategory;
 
+const PAGE_SIZE = 12;
+
 const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
+  { id: "gravity-playground", label: "重力实验室 · GRAVITY LAB" },
+  { id: "web-os-studio", label: "云端桌面 · AETHER OS" },
+  { id: "scroll-explode", label: "精密解构 · AURA PRO" },
   { id: "particle-morph", label: "星尘实验室 · AETHER" },
   { id: "morph-studio-3d", label: "幻形工坊 · FORMA" },
   { id: "creator-persona", label: "林序 · 个人交互名片" },
@@ -79,6 +86,8 @@ function MotionComponentLabInner() {
 
   const [selectedId, setSelectedId] = useState<string>(initialComponent.id);
   const [category, setCategory] = useState<CategoryFilter>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [paramsById, setParamsById] = useState<Record<string, ParamRecord>>(
     () => {
       const map: Record<string, ParamRecord> = {};
@@ -89,7 +98,8 @@ function MotionComponentLabInner() {
     }
   );
   const [replayKey, setReplayKey] = useState(0);
-  const [targetTemplate, setTargetTemplate] = useState<TemplateId>("particle-morph");
+  const [targetTemplate, setTargetTemplate] =
+    useState<TemplateId>("gravity-playground");
   const [outputTab, setOutputTab] = useState<"domestic" | "tsx">("domestic");
   const [copiedTab, setCopiedTab] = useState<"domestic" | "tsx" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -101,6 +111,11 @@ function MotionComponentLabInner() {
       setSelectedId(qId);
     }
   }, [searchParams, selectedId]);
+
+  // Reset pagination whenever search or category changes
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [category, searchQuery]);
 
   const selected: MotionComponentMeta = useMemo(
     () =>
@@ -114,9 +129,32 @@ function MotionComponentLabInner() {
   );
 
   const filteredComponents = useMemo(() => {
-    if (category === "all") return MOTION_COMPONENTS;
-    return MOTION_COMPONENTS.filter((c) => c.category === category);
-  }, [category]);
+    const q = searchQuery.trim().toLowerCase();
+    return MOTION_COMPONENTS.filter((c) => {
+      if (category !== "all" && c.category !== category) return false;
+      if (!q) return true;
+      const haystack = [
+        c.nameZh,
+        c.name,
+        c.id,
+        c.description,
+        c.categoryLabel,
+        ...c.tags,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [category, searchQuery]);
+
+  const displayedComponents = useMemo(
+    () => filteredComponents.slice(0, visibleCount),
+    [filteredComponents, visibleCount]
+  );
+  const remainingCount = Math.max(
+    0,
+    filteredComponents.length - displayedComponents.length
+  );
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -216,47 +254,74 @@ function MotionComponentLabInner() {
           </p>
         </div>
 
-        {/* Category Filter Tabs (Visible on all viewports; compact horizontal scroll on mobile) */}
-        <div className="mb-5 flex items-center gap-2 overflow-x-auto pb-1">
-          {CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const active = category === cat.id;
-            const count =
-              cat.id === "all"
-                ? MOTION_COMPONENTS.length
-                : MOTION_COMPONENTS.filter((c) => c.category === cat.id).length;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all",
-                  active
-                    ? "border-sky-400/45 bg-sky-400/15 text-white shadow-[0_0_20px_rgba(56,189,248,0.12)]"
-                    : "border-white/[0.08] bg-white/[0.025] text-slate-400 hover:border-white/15 hover:text-slate-200"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{cat.label}</span>
-                <span
+        {/* Search + Category Filter Toolbar */}
+        <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          {/* Category Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+            {CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              const active = category === cat.id;
+              const count =
+                cat.id === "all"
+                  ? MOTION_COMPONENTS.length
+                  : MOTION_COMPONENTS.filter((c) => c.category === cat.id).length;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategory(cat.id)}
                   className={cn(
-                    "rounded-md px-1.5 py-0.5 font-mono text-[10px]",
+                    "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all",
                     active
-                      ? "bg-sky-400/25 text-sky-200"
-                      : "bg-white/[0.06] text-slate-500"
+                      ? "border-sky-400/45 bg-sky-400/15 text-white shadow-[0_0_20px_rgba(56,189,248,0.12)]"
+                      : "border-white/[0.08] bg-white/[0.025] text-slate-400 hover:border-white/15 hover:text-slate-200"
                   )}
                 >
-                  {count}
-                </span>
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{cat.label}</span>
+                  <span
+                    className={cn(
+                      "rounded-md px-1.5 py-0.5 font-mono text-[10px]",
+                      active
+                        ? "bg-sky-400/25 text-sky-200"
+                        : "bg-white/[0.06] text-slate-500"
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Real-Time Search Input */}
+          <div className="relative w-full md:w-80 shrink-0">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              data-testid="components-search-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="搜索动效或着色器，如 长虹玻璃 / 粒子 / 拆字..."
+              aria-label="搜索动效或着色器"
+              className="w-full rounded-xl border border-white/12 bg-[#0D1018]/90 py-2 pl-9 pr-8 text-xs text-white placeholder:text-slate-500 outline-none transition-colors focus:border-sky-400/55 focus:bg-[#111521]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="h-3.5 w-3.5" />
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
 
         {/* Mobile Horizontal Component Selector (< lg) */}
         <div className="mb-5 flex lg:hidden items-center gap-2 overflow-x-auto pb-2">
-          {filteredComponents.map((comp) => {
+          {displayedComponents.map((comp) => {
             const active = comp.id === selected.id;
             return (
               <button
@@ -277,6 +342,15 @@ function MotionComponentLabInner() {
               </button>
             );
           })}
+          {remainingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+              className="shrink-0 rounded-xl border border-sky-400/35 bg-sky-400/10 px-3.5 py-2 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/20"
+            >
+              加载更多（剩余 {remainingCount} 项）
+            </button>
+          )}
         </div>
 
         {/* Main 3-Column Studio Grid */}
@@ -285,38 +359,72 @@ function MotionComponentLabInner() {
           <aside className="hidden lg:flex flex-col gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0D1018]/90 p-2.5 sticky top-22 max-h-[calc(100vh-110px)] overflow-y-auto overscroll-contain" data-lenis-prevent>
             <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500 flex items-center justify-between">
               <span>组件目录</span>
-              <span className="font-mono">{filteredComponents.length} 项</span>
+              <span className="font-mono">
+                {displayedComponents.length}/{filteredComponents.length} 项
+              </span>
             </div>
-            {filteredComponents.map((comp) => {
-              const active = comp.id === selected.id;
-              return (
+            {displayedComponents.length === 0 ? (
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-6 text-center">
+                <p className="text-xs text-slate-400">
+                  未找到匹配「{searchQuery}」的动效
+                </p>
                 <button
-                  key={comp.id}
                   type="button"
-                  onClick={() => handleSelectComponent(comp.id)}
-                  className={cn(
-                    "group flex w-full flex-col gap-1 rounded-xl border px-3 py-2.5 text-left transition-all",
-                    active
-                      ? "border-sky-400/40 bg-sky-400/12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                      : "border-transparent bg-transparent text-slate-300 hover:border-white/[0.06] hover:bg-white/[0.03] hover:text-white"
-                  )}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCategory("all");
+                  }}
+                  className="mt-2.5 inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] text-slate-200 hover:bg-white/10"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium truncate">
-                      {comp.nameZh}
-                    </span>
-                    {comp.usesWebGL && (
-                      <span className="shrink-0 rounded bg-fuchsia-500/18 px-1.5 py-0.5 font-mono text-[9px] text-fuchsia-300">
-                        WebGL
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                    <span className="font-mono truncate">{comp.name}</span>
-                  </div>
+                  清空筛选条件
                 </button>
-              );
-            })}
+              </div>
+            ) : (
+              <>
+                {displayedComponents.map((comp) => {
+                  const active = comp.id === selected.id;
+                  return (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      data-testid="component-sidebar-item"
+                      onClick={() => handleSelectComponent(comp.id)}
+                      className={cn(
+                        "group flex w-full flex-col gap-1 rounded-xl border px-3 py-2.5 text-left transition-all",
+                        active
+                          ? "border-sky-400/40 bg-sky-400/12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                          : "border-transparent bg-transparent text-slate-300 hover:border-white/[0.06] hover:bg-white/[0.03] hover:text-white"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-medium truncate">
+                          {comp.nameZh}
+                        </span>
+                        {comp.usesWebGL && (
+                          <span className="shrink-0 rounded bg-fuchsia-500/18 px-1.5 py-0.5 font-mono text-[9px] text-fuchsia-300">
+                            WebGL
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span className="font-mono truncate">{comp.name}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {remainingCount > 0 && (
+                  <button
+                    type="button"
+                    data-testid="components-load-more"
+                    onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                    className="mt-1 flex w-full items-center justify-center rounded-xl border border-sky-400/30 bg-sky-400/10 px-3 py-2 text-xs font-medium text-sky-200 transition-colors hover:border-sky-400/50 hover:bg-sky-400/20"
+                  >
+                    加载更多（剩余 {remainingCount} 项）
+                  </button>
+                )}
+              </>
+            )}
           </aside>
 
           {/* Center Column: Live Stage + Dual-Mode Output */}

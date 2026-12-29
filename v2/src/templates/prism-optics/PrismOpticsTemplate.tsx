@@ -7,9 +7,6 @@ import React, {
   useRef,
   useState,
 } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Aperture,
@@ -17,6 +14,9 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Columns2,
+  Layers,
+  MoveHorizontal,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -54,146 +54,346 @@ import {
   type PrismOpticsWork,
 } from "./config";
 
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger, useGSAP);
-}
-
 export interface PrismOpticsTemplateProps {
   config?: Partial<TemplateCustomConfig>;
   embedded?: boolean;
 }
 
-interface LensFocusGalleryProps {
+type OpticalLabMode = "reveal" | "full-fluted";
+
+interface OpticalSpecimenCardProps {
+  work: PrismOpticsWork;
+  index: number;
+  accentColor: string;
+  isEditMode: boolean;
+  soundEnabled: boolean;
+  labMode: OpticalLabMode;
+  ribPitchPx: number;
+  layoutClass: string;
+  aspectClass: string;
+  onSelectWork: (index: number) => void;
+}
+
+function OpticalSpecimenCard({
+  work,
+  index,
+  accentColor,
+  isEditMode,
+  soundEnabled,
+  labMode,
+  ribPitchPx,
+  layoutClass,
+  aspectClass,
+  onSelectWork,
+}: OpticalSpecimenCardProps) {
+  const defaultSplits = [46, 54, 48];
+  const initialSplit = defaultSplits[index % defaultSplits.length];
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const [revealPct, setRevealPct] = useState<number>(initialSplit);
+  const [sheenX, setSheenX] = useState<number>(initialSplit);
+  const [isInteracting, setIsInteracting] = useState<boolean>(false);
+
+  const updateFromClientX = useCallback(
+    (clientX: number, updateReveal: boolean) => {
+      const el = viewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const rawPct = ((clientX - rect.left) / rect.width) * 100;
+      const clampedPct = Math.max(4, Math.min(96, rawPct));
+      setSheenX(clampedPct);
+      if (updateReveal) {
+        setRevealPct(clampedPct);
+      }
+    },
+    []
+  );
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isEditMode) return;
+      setIsInteracting(true);
+      updateFromClientX(e.clientX, labMode === "reveal");
+    },
+    [isEditMode, labMode, updateFromClientX]
+  );
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isEditMode) return;
+      // Do not intercept clicks on explicit interactive child buttons
+      if ((e.target as HTMLElement).closest("button")) return;
+      setIsInteracting(true);
+      updateFromClientX(e.clientX, labMode === "reveal");
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failures on synthetic pointer events
+      }
+    },
+    [isEditMode, labMode, updateFromClientX]
+  );
+
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      setIsInteracting(false);
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        try {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        } catch {
+          // Ignore release failures
+        }
+      }
+    },
+    []
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    setIsInteracting(false);
+  }, []);
+
+  const handleSliderKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (isEditMode || labMode !== "reveal") return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setRevealPct((prev) => Math.max(4, prev - 5));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setRevealPct((prev) => Math.min(96, prev + 5));
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setRevealPct(4);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        setRevealPct(96);
+      }
+    },
+    [isEditMode, labMode]
+  );
+
+  const curtainLeftPct = labMode === "full-fluted" ? 0 : revealPct;
+  const ridgeEdgePx = Math.max(2, Math.round(ribPitchPx * 0.18));
+  const coreEndPx = Math.round(ribPitchPx * 0.48);
+  const troughPx = Math.round(ribPitchPx * 0.8);
+  const dispersionPx = Math.max(troughPx + 1, ribPitchPx - 2);
+
+  return (
+    <article
+      data-ms-card="true"
+      data-specimen-id={work.id}
+      className={cn("group relative", layoutClass)}
+    >
+      <div
+        ref={viewportRef}
+        onPointerMove={handlePointerMove}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerLeave}
+        onPointerLeave={handlePointerLeave}
+        className={cn(
+          "relative overflow-hidden rounded-xl border border-white/15 bg-[#0A0F1C] shadow-[0_24px_80px_rgba(0,0,0,0.55)] transition-colors duration-300",
+          aspectClass,
+          !isEditMode &&
+            (labMode === "reveal"
+              ? "cursor-ew-resize touch-pan-y select-none hover:border-white/30"
+              : "cursor-default select-none hover:border-white/25")
+        )}
+      >
+        {/* Razor-sharp underlying specimen image — always directly selectable & replaceable in Whiteboard edit mode */}
+        <img
+          src={work.image}
+          alt={work.title}
+          draggable={false}
+          className="h-full w-full object-cover"
+        />
+
+        {/* Interactive Ribbed Fluted-Glass Optical Curtain (hidden in Whiteboard edit mode so <img> is unobscured) */}
+        {!isEditMode && (
+          <>
+            <div
+              aria-hidden="true"
+              data-optical-curtain="true"
+              className={cn(
+                "pointer-events-none absolute inset-y-0 right-0 overflow-hidden",
+                !isInteracting &&
+                  "transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              )}
+              style={{
+                left: `${curtainLeftPct}%`,
+                backdropFilter: "blur(10px) saturate(145%) contrast(1.08)",
+                WebkitBackdropFilter: "blur(10px) saturate(145%) contrast(1.08)",
+              }}
+            >
+              {/* Primary cylindrical fluted-glass vertical refraction ribs */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  backgroundImage: `repeating-linear-gradient(90deg, rgba(255,255,255,0.24) 0px, rgba(255,255,255,0.06) ${ridgeEdgePx}px, rgba(8,13,26,0.06) ${coreEndPx}px, rgba(3,6,15,0.44) ${troughPx}px, ${accentColor}33 ${dispersionPx}px, rgba(255,255,255,0.22) ${ribPitchPx}px)`,
+                }}
+              />
+
+              {/* Subtle RGB chromatic prism micro-dispersion layer */}
+              <div
+                className="absolute inset-0 opacity-60 mix-blend-screen"
+                style={{
+                  backgroundImage: `repeating-linear-gradient(90deg, transparent 0px, rgba(167,139,250,0.16) ${Math.round(ribPitchPx * 0.28)}px, transparent ${Math.round(ribPitchPx * 0.62)}px, ${accentColor}22 ${ribPitchPx}px)`,
+                }}
+              />
+
+              {/* Pointer-reactive diagonal specular glass reflection */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `linear-gradient(112deg, transparent ${Math.max(0, sheenX - 36)}%, rgba(255,255,255,0.18) ${Math.max(4, sheenX - 8)}%, rgba(255,255,255,0.04) ${Math.min(96, sheenX + 14)}%, transparent ${Math.min(100, sheenX + 38)}%)`,
+                }}
+              />
+
+              {/* Frosted top/bottom glass edge inner bevel */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  boxShadow:
+                    "inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.08)",
+                }}
+              />
+            </div>
+
+            {/* Physical Prism Seam & Interactive Comparison Slider Handle (reveal mode) */}
+            {labMode === "reveal" && (
+              <div
+                role="slider"
+                tabIndex={0}
+                aria-label={`${work.title} 长虹玻璃透视滑块`}
+                aria-valuemin={4}
+                aria-valuemax={96}
+                aria-valuenow={Math.round(revealPct)}
+                onKeyDown={handleSliderKeyDown}
+                className={cn(
+                  "pointer-events-none absolute inset-y-0 z-10 -translate-x-1/2 focus:outline-none",
+                  !isInteracting &&
+                    "transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                )}
+                style={{ left: `${curtainLeftPct}%` }}
+              >
+                {/* Crisp optical prism divider line */}
+                <div
+                  className="mx-auto h-full w-[1.5px]"
+                  style={{
+                    background: `linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.92) 50%, ${accentColor}CC)`,
+                    boxShadow: `0 0 16px ${accentColor}80, 0 0 4px rgba(255,255,255,0.75)`,
+                  }}
+                />
+
+                {/* Center tactile optical handle */}
+                <div
+                  className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/45 bg-[#050811]/75 text-white shadow-[0_8px_28px_rgba(0,0,0,0.65)] backdrop-blur-md transition-transform duration-200 group-hover:scale-105"
+                  style={{
+                    boxShadow: `0 0 22px ${accentColor}40, inset 0 1px 0 rgba(255,255,255,0.35)`,
+                  }}
+                >
+                  <MoveHorizontal className="h-4 w-4" />
+                </div>
+              </div>
+            )}
+
+            {/* Top-left Optical Mode / Reveal Telemetry Pill */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full border border-white/15 bg-[#050811]/72 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-white/85 backdrop-blur-md"
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{
+                  backgroundColor: accentColor,
+                  boxShadow: `0 0 10px ${accentColor}`,
+                }}
+              />
+              <span>
+                {labMode === "reveal"
+                  ? `清晰实景 ${Math.round(revealPct)}% · CLEAR / FLUTED`
+                  : "全幅长虹覆膜 · FULL FLUTED"}
+              </span>
+            </div>
+
+            {/* Top-right Refractive Index & Rib Pitch Badge */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-4 top-4 z-10 rounded-full border border-white/15 bg-[#050811]/68 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-white/75 backdrop-blur-md"
+            >
+              {work.refractiveIndex} · {ribPitchPx}px 柱纹
+            </div>
+
+            {/* Bottom-right Darkroom Lightbox Trigger (keeps drag/hover separate from modal open) */}
+            <button
+              type="button"
+              aria-label={`在暗室灯箱中查看：${work.title}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (soundEnabled) tactileSound.playClick();
+                onSelectWork(index);
+              }}
+              className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#050811]/75 px-3.5 py-2 text-[11px] font-medium tracking-[0.14em] text-white/90 backdrop-blur-md transition duration-200 hover:border-white/50 hover:bg-white hover:text-[#050811]"
+            >
+              <span>暗室细览</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Specimen Optical Dossier Footer */}
+      <div className="mt-5 flex flex-wrap items-baseline justify-between gap-4 border-t border-white/10 pt-4">
+        <div>
+          <div className="flex items-center gap-3 text-[11px] tracking-[0.22em] text-white/45 uppercase">
+            <span className="font-mono" style={{ color: accentColor }}>
+              {work.index}
+            </span>
+            <span>{work.category}</span>
+            <span className="hidden text-white/25 sm:inline">/</span>
+            <span className="hidden font-mono text-[10px] text-white/35 sm:inline">
+              {work.enTitle}
+            </span>
+          </div>
+          <h3 className="mt-2 text-lg font-medium tracking-tight text-slate-100 sm:text-xl">
+            {work.title}
+          </h3>
+        </div>
+        <div className="shrink-0 text-right font-mono text-[11px] tracking-[0.14em] text-white/45">
+          <div>{work.year}</div>
+          <div className="mt-1 text-[10px] text-white/35">
+            {work.opticsSpec}
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-3 max-w-xl text-xs leading-relaxed text-slate-400 sm:text-sm">
+        {work.caption}
+      </p>
+    </article>
+  );
+}
+
+interface OpticalRefractionRevealLabProps {
   works: PrismOpticsWork[];
   accentColor: string;
   isEditMode: boolean;
   soundEnabled: boolean;
+  labMode: OpticalLabMode;
+  ribCount: number;
   onSelectWork: (index: number) => void;
 }
 
-function LensFocusGallery({
+function OpticalRefractionRevealLab({
   works,
   accentColor,
   isEditMode,
   soundEnabled,
+  labMode,
+  ribCount,
   onSelectWork,
-}: LensFocusGalleryProps) {
-  const galleryRef = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const [focusedSet, setFocusedSet] = useState<Record<string, boolean>>(() => ({
-    [works[0]?.id ?? "prism-work-01"]: true,
-  }));
-
-  // Track which architectural card sits inside the center focus band
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (isEditMode) {
-      const allFocused: Record<string, boolean> = {};
-      works.forEach((w) => {
-        allFocused[w.id] = true;
-      });
-      setFocusedSet(allFocused);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setFocusedSet((prev) => {
-          let changed = false;
-          const next = { ...prev };
-          for (const entry of entries) {
-            const id = (entry.target as HTMLElement).dataset.workId;
-            if (!id) continue;
-            const inFocus =
-              entry.isIntersecting && entry.intersectionRatio >= 0.35;
-            if (next[id] !== inFocus) {
-              next[id] = inFocus;
-              changed = true;
-            }
-          }
-          return changed ? next : prev;
-        });
-      },
-      {
-        rootMargin: "-14% 0px -14% 0px",
-        threshold: [0.15, 0.35, 0.55, 0.75],
-      }
-    );
-
-    cardRefs.current.forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [works, isEditMode]);
-
-  // Scroll-driven optical lens sharpening via GSAP ScrollTrigger inside useGSAP
-  useGSAP(
-    () => {
-      const container = galleryRef.current;
-      if (!container || isEditMode) return;
-
-      const reduced =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) return;
-
-      const cards = gsap.utils.toArray<HTMLElement>(
-        "[data-lens-card]",
-        container
-      );
-
-      cards.forEach((card) => {
-        const img = card.querySelector<HTMLElement>("[data-lens-img]");
-        const veil = card.querySelector<HTMLElement>("[data-lens-veil]");
-        if (!img) return;
-
-        gsap.fromTo(
-          img,
-          {
-            filter: "blur(9px) brightness(0.84)",
-            scale: 1.07,
-          },
-          {
-            filter: "blur(0px) brightness(1)",
-            scale: 1,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: card,
-              start: "top 86%",
-              end: "center 52%",
-              scrub: 0.7,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-
-        if (veil) {
-          gsap.fromTo(
-            veil,
-            { opacity: 0.65 },
-            {
-              opacity: 0.14,
-              ease: "power2.out",
-              scrollTrigger: {
-                trigger: card,
-                start: "top 86%",
-                end: "center 52%",
-                scrub: 0.7,
-                invalidateOnRefresh: true,
-              },
-            }
-          );
-        }
-      });
-    },
-    {
-      scope: galleryRef,
-      dependencies: [isEditMode, works.length],
-      revertOnUpdate: true,
-    }
-  );
-
+}: OpticalRefractionRevealLabProps) {
   const layoutClasses = [
     "md:col-span-7",
     "md:col-span-5 md:mt-20",
@@ -206,136 +406,28 @@ function LensFocusGallery({
     cinema: "aspect-[21/10]",
   };
 
+  // Sync fluted glass rib pitch cleanly with hero prism density (11px..20px)
+  const ribPitchPx = Math.round(
+    Math.max(11, Math.min(20, 440 / Math.max(20, ribCount)))
+  );
+
   return (
-    <div
-      ref={galleryRef}
-      className="grid grid-cols-1 gap-y-16 md:grid-cols-12 md:gap-x-10 md:gap-y-24 lg:gap-x-14"
-    >
-      {works.map((work, idx) => {
-        const isFocused = Boolean(focusedSet[work.id]) || isEditMode;
-        return (
-          <article
-            key={work.id}
-            data-lens-card
-            data-work-id={work.id}
-            ref={(el) => {
-              cardRefs.current[idx] = el;
-            }}
-            className={cn(
-              "group relative",
-              layoutClasses[idx % layoutClasses.length]
-            )}
-          >
-            <div
-              role={isEditMode ? undefined : "button"}
-              tabIndex={isEditMode ? undefined : 0}
-              aria-label={isEditMode ? undefined : `查看光学作品：${work.title}`}
-              onClick={() => {
-                if (isEditMode) return;
-                if (soundEnabled) tactileSound.playClick();
-                onSelectWork(idx);
-              }}
-              onKeyDown={(e) => {
-                if (isEditMode) return;
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  if (soundEnabled) tactileSound.playClick();
-                  onSelectWork(idx);
-                }
-              }}
-              className={cn(
-                "relative overflow-hidden rounded-xl border bg-[#0A0F1C] transition-colors duration-500",
-                aspectClasses[work.aspect],
-                isFocused
-                  ? "border-white/25 shadow-[0_24px_80px_rgba(0,0,0,0.55)]"
-                  : "border-white/10",
-                !isEditMode && "cursor-pointer"
-              )}
-            >
-              {/* Individually replaceable <img> for Whiteboard */}
-              <img
-                data-lens-img
-                src={work.image}
-                alt={work.title}
-                className="h-full w-full object-cover will-change-transform"
-              />
-
-              {/* Subtle fluted glass optical veil that clears on focus */}
-              <div
-                data-lens-veil
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  backgroundImage:
-                    "repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.01) 5px, rgba(5,8,18,0.22) 10px, rgba(255,255,255,0.04) 12px)",
-                }}
-              />
-
-              {/* Top-left optical focus telemetry pill */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/15 bg-[#050811]/70 px-3 py-1 text-[10px] font-mono tracking-[0.18em] text-white/80 backdrop-blur-md"
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full transition-transform duration-500"
-                  style={{
-                    backgroundColor: isFocused ? accentColor : "#64748B",
-                    boxShadow: isFocused ? `0 0 10px ${accentColor}` : "none",
-                    transform: isFocused ? "scale(1.15)" : "scale(0.85)",
-                  }}
-                />
-                <span>{isFocused ? "对焦锁定 · IN FOCUS" : "景深虚化 · DEFOCUS"}</span>
-              </div>
-
-              {/* Top-right refractive index badge */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-4 top-4 rounded-full border border-white/12 bg-[#050811]/60 px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] text-white/65 backdrop-blur-md"
-              >
-                {work.refractiveIndex}
-              </div>
-
-              {/* Bottom hover affordance */}
-              {!isEditMode && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#050811]/65 text-white/90 opacity-0 backdrop-blur-md transition-all duration-300 group-hover:opacity-100"
-                >
-                  <ArrowUpRight className="h-4 w-4" />
-                </div>
-              )}
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-baseline justify-between gap-4 border-t border-white/10 pt-4">
-              <div>
-                <div className="flex items-center gap-3 text-[11px] tracking-[0.22em] text-white/45 uppercase">
-                  <span className="font-mono" style={{ color: accentColor }}>
-                    {work.index}
-                  </span>
-                  <span>{work.category}</span>
-                  <span className="hidden text-white/25 sm:inline">/</span>
-                  <span className="hidden font-mono text-[10px] text-white/35 sm:inline">
-                    {work.enTitle}
-                  </span>
-                </div>
-                <h3 className="mt-2 text-lg font-medium tracking-tight text-slate-100 sm:text-xl">
-                  {work.title}
-                </h3>
-              </div>
-              <div className="shrink-0 text-right font-mono text-[11px] tracking-[0.14em] text-white/45">
-                <div>{work.year}</div>
-                <div className="mt-1 text-[10px] text-white/35">
-                  {work.opticsSpec}
-                </div>
-              </div>
-            </div>
-
-            <p className="mt-3 max-w-xl text-xs leading-relaxed text-slate-400 sm:text-sm">
-              {work.caption}
-            </p>
-          </article>
-        );
-      })}
+    <div className="grid grid-cols-1 gap-y-16 md:grid-cols-12 md:gap-x-10 md:gap-y-24 lg:gap-x-14">
+      {works.map((work, idx) => (
+        <OpticalSpecimenCard
+          key={work.id}
+          work={work}
+          index={idx}
+          accentColor={accentColor}
+          isEditMode={isEditMode}
+          soundEnabled={soundEnabled}
+          labMode={labMode}
+          ribPitchPx={ribPitchPx}
+          layoutClass={layoutClasses[idx % layoutClasses.length]}
+          aspectClass={aspectClasses[work.aspect]}
+          onSelectWork={onSelectWork}
+        />
+      ))}
     </div>
   );
 }
@@ -349,6 +441,7 @@ export function PrismOpticsTemplate({
 
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [activeMode, setActiveMode] = useState<PrismOpticsModeId>("fluted");
+  const [labMode, setLabMode] = useState<OpticalLabMode>("reveal");
   // Normalized optical stage sliders (0..100) mapped per shader mode
   const [intensityPct, setIntensityPct] = useState<number>(48);
   const [densityPct, setDensityPct] = useState<number>(45);
@@ -634,7 +727,7 @@ export function PrismOpticsTemplate({
                   onClick={() => scrollToSection("prism-gallery")}
                   className="transition-colors hover:text-white"
                 >
-                  聚焦画廊
+                  透视实验室
                 </button>
               )}
               {sections.manifesto && (
@@ -748,7 +841,7 @@ export function PrismOpticsTemplate({
                     onClick={() => scrollToSection("prism-gallery")}
                     className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#050811]/55 px-6 py-3 text-xs font-medium tracking-[0.16em] text-slate-100 backdrop-blur-md transition hover:border-white/40 hover:bg-white/10 sm:text-sm"
                   >
-                    <span>浏览聚焦画廊</span>
+                    <span>进入透视实验室</span>
                   </button>
                 )}
               </div>
@@ -902,46 +995,130 @@ export function PrismOpticsTemplate({
         </div>
       )}
 
-      {/* 4) Scroll-Driven Lens Focus Gallery */}
+      {/* 4) Optical Refraction Reveal Lab */}
       {sections.gallery && (
         <section
           id="prism-gallery"
           className="relative w-full bg-[#050811] py-24 text-slate-100 md:py-36"
         >
           <div className="mx-auto max-w-6xl px-6 sm:px-10">
-            <div className="mb-14 flex flex-col justify-between gap-6 border-b border-white/10 pb-8 md:mb-20 md:flex-row md:items-end">
+            <div className="mb-10 flex flex-col justify-between gap-6 border-b border-white/10 pb-8 md:mb-12 md:flex-row md:items-end">
               <div>
-                <div className="flex items-center gap-3 text-[11px] font-mono tracking-[0.26em] text-slate-400 uppercase">
+                <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.26em] text-slate-400 uppercase">
                   <span
                     className="h-1.5 w-1.5 rounded-full"
                     style={{ backgroundColor: accentColor }}
                   />
-                  <span>景深聚焦画廊 · LENS FOCUS GALLERY</span>
+                  <span>长虹玻璃实景透视实验室 · OPTICAL REFRACTION REVEAL LAB</span>
                 </div>
                 <h2 className="mt-3 text-2xl font-medium tracking-tight text-white sm:text-3xl md:text-4xl">
-                  三幕光学视觉档案
+                  穿过竖纹棱镜，透视真实光学标本
                 </h2>
               </div>
               <p className="max-w-sm text-xs leading-relaxed text-slate-400 sm:text-sm">
-                作品随滚动步入视口中心时，玻璃微散射逐渐收束并锁定清晰焦点。点击任意画面进入暗室灯箱细览。
+                水平移动指针或拖拽中轴滑块，实时推开覆于画面之上的长虹玻璃光学幕帘，对照折射光感与锐利原像。
               </p>
+            </div>
+
+            {/* Optical Lab Mode Toggle Bar */}
+            <div className="mb-12 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center md:mb-16">
+              <div
+                role="tablist"
+                aria-label="长虹玻璃光学模式切换"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] p-1.5 backdrop-blur-md"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={labMode === "reveal"}
+                  data-testid="optical-lab-mode-reveal"
+                  onClick={() => {
+                    if (soundEnabled) tactileSound.playClick();
+                    setLabMode("reveal");
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium tracking-wider transition-all duration-200",
+                    labMode === "reveal"
+                      ? "text-[#050811] shadow-md"
+                      : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                  )}
+                  style={
+                    labMode === "reveal"
+                      ? {
+                          backgroundColor: accentColor,
+                          boxShadow: `0 6px 24px ${accentColor}45`,
+                        }
+                      : undefined
+                  }
+                >
+                  <Columns2 className="h-3.5 w-3.5" />
+                  <span>实景透视对比</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={labMode === "full-fluted"}
+                  data-testid="optical-lab-mode-full"
+                  onClick={() => {
+                    if (soundEnabled) tactileSound.playClick();
+                    setLabMode("full-fluted");
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium tracking-wider transition-all duration-200",
+                    labMode === "full-fluted"
+                      ? "text-[#050811] shadow-md"
+                      : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                  )}
+                  style={
+                    labMode === "full-fluted"
+                      ? {
+                          backgroundColor: accentColor,
+                          boxShadow: `0 6px 24px ${accentColor}45`,
+                        }
+                      : undefined
+                  }
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>全幅长虹覆膜</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.16em] text-slate-400">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor: accentColor,
+                    boxShadow: `0 0 8px ${accentColor}`,
+                  }}
+                />
+                <span>
+                  {isEditMode
+                    ? "白板编辑模式 · 点击任意标本图片直接替换"
+                    : labMode === "reveal"
+                      ? "左右滑动指针 · 推开长虹玻璃透视原像"
+                      : `全幅柱面折射覆膜 · ${flutedRibCount} 棱同步`}
+                </span>
+              </div>
             </div>
 
             <EditableSlot
               id="gallery"
               kind="gallery"
-              label="景深聚焦画廊"
+              label="长虹玻璃透视实验室"
             >
               <GalleryPluginRenderer
                 pluginId={effectivePlugins.galleryPlugin}
                 accentColor={accentColor}
                 params={pluginParams[effectivePlugins.galleryPlugin]}
                 fallback={
-                  <LensFocusGallery
+                  <OpticalRefractionRevealLab
                     works={PRISM_OPTICS_WORKS}
                     accentColor={accentColor}
                     isEditMode={isEditMode}
                     soundEnabled={soundEnabled}
+                    labMode={labMode}
+                    ribCount={flutedRibCount}
                     onSelectWork={(idx) => setLightboxIndex(idx)}
                   />
                 }
@@ -1046,7 +1223,7 @@ export function PrismOpticsTemplate({
               为您的品牌定制专属光学交互语言
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
-              从实时长虹玻璃着色器、半调点阵视觉系统到景深聚焦画廊，与我们共创下一代高质感数字旗舰。
+              从实时长虹玻璃着色器、半调点阵视觉系统到长虹玻璃透视实验室，与我们共创下一代高质感数字旗舰。
             </p>
 
             <div className="mt-10 flex justify-center">

@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
+  ArrowRight,
   Cpu,
   Type,
   Hand,
@@ -15,10 +16,8 @@ import {
   ShieldCheck,
   X,
   CheckCircle2,
-  Box,
   Layers,
-  Orbit,
-  UserCheck,
+  Monitor,
 } from "lucide-react";
 import { CjkSplitText } from "@/lib/motion";
 import { AuroraFluidShader } from "@/components/registry";
@@ -34,10 +33,12 @@ const CATEGORY_ICON_MAP = {
 
 type GalleryCategory =
   | "all"
-  | "particles-3d"
-  | "persona"
+  | "physics-3d"
+  | "os-persona"
   | "optics-space"
   | "classic";
+
+type EffectsFilter = "featured" | "webgl" | "interaction" | "typography";
 
 interface FlagshipCardSpec {
   slug: string;
@@ -49,56 +50,94 @@ interface FlagshipCardSpec {
   secondaryTag: string;
   accent: string;
   accentSoft: string;
-  previewType:
-    | "particle-morph"
-    | "morph-studio-3d"
-    | "creator-persona"
-    | "prism-optics"
-    | "depth-tunnel"
-    | "cinema-stage";
-  image?: string;
+  image: string;
+  objectPosition?: string;
+  visualTreatment?: "fluted" | "depth" | "editorial";
 }
 
 const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   {
+    slug: "gravity-playground",
+    code: "01 · 2D PHYSICS SANDBOX",
+    title: "重力实验室 · GRAVITY LAB",
+    subtitle: "真实 2D 物理碰撞、积木抛掷与反重力失重交互沙盒",
+    category: "physics-3d",
+    interactionTag: "2D 重力物理",
+    secondaryTag: "碰撞抛掷",
+    accent: "#FF5E3A",
+    accentSoft: "rgba(255, 94, 58, 0.24)",
+    image: "/assets/templates/agency-case-04.png",
+    visualTreatment: "editorial",
+  },
+  {
+    slug: "web-os-studio",
+    code: "02 · INTERACTIVE WEB OS",
+    title: "云端桌面 · AETHER OS",
+    subtitle: "可拖拽多窗口视窗、磁吸 Dock 与实时壁纸切换工作室",
+    category: "os-persona",
+    interactionTag: "Web OS 桌面",
+    secondaryTag: "多窗口拖拽",
+    accent: "#38BDF8",
+    accentSoft: "rgba(56, 189, 248, 0.24)",
+    image: "/assets/templates/agency-case-02.png",
+    visualTreatment: "editorial",
+  },
+  {
+    slug: "scroll-explode",
+    code: "03 · 3D LAYER DISASSEMBLY",
+    title: "精密解构 · AURA PRO",
+    subtitle: "随滚动驱动的 5 层硬件 3D 透视爆炸拆解与结构标注",
+    category: "physics-3d",
+    interactionTag: "5 层 3D 拆解",
+    secondaryTag: "滚动视差",
+    accent: "#F97316",
+    accentSoft: "rgba(249, 115, 22, 0.24)",
+    image: "/assets/templates/cinema-02.png",
+    visualTreatment: "editorial",
+  },
+  {
     slug: "particle-morph",
-    code: "01 · GPU PARTICLES",
+    code: "04 · GPU PARTICLES",
     title: "星尘实验室 · AETHER",
     subtitle: "星云、莫比乌斯环与声波矩阵实时 GPU 粒子形变",
-    category: "particles-3d",
+    category: "physics-3d",
     interactionTag: "GPU 粒子形变",
     secondaryTag: "磁力漩涡",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.22)",
-    previewType: "particle-morph",
+    image: "/assets/templates/cinema-01.png",
+    visualTreatment: "editorial",
   },
   {
     slug: "morph-studio-3d",
-    code: "02 · 3D MATERIAL STUDIO",
+    code: "05 · 3D MATERIAL STUDIO",
     title: "幻形工坊 · FORMA",
     subtitle: "五套 PBR 材质与几何轮廓一键实时变装工坊",
-    category: "particles-3d",
+    category: "physics-3d",
     interactionTag: "3D 实时变装",
     secondaryTag: "PBR 材质切换",
     accent: "#F59E0B",
     accentSoft: "rgba(245, 158, 11, 0.22)",
-    previewType: "morph-studio-3d",
+    image: "/assets/templates/agency-case-03.png",
+    visualTreatment: "editorial",
   },
   {
     slug: "creator-persona",
-    code: "03 · HOLOGRAPHIC PROFILE",
+    code: "06 · HOLOGRAPHIC PROFILE",
     title: "林序 · 交互设计师",
     subtitle: "3D 倾斜全息名片、作品 Bento 墙与技能图谱",
-    category: "persona",
+    category: "os-persona",
     interactionTag: "3D 全息名片",
     secondaryTag: "个人作品集",
     accent: "#A78BFA",
     accentSoft: "rgba(167, 139, 250, 0.22)",
-    previewType: "creator-persona",
+    image: "/assets/templates/fashion-02.png",
+    objectPosition: "object-top",
+    visualTreatment: "editorial",
   },
   {
     slug: "prism-optics",
-    code: "04 · OPTICAL SHADERS",
+    code: "07 · OPTICAL SHADERS",
     title: "棱镜视界 · PRISM",
     subtitle: "长虹玻璃折射、半调点阵与四色流体光学画廊",
     category: "optics-space",
@@ -106,12 +145,12 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "景深聚焦",
     accent: "#38BDF8",
     accentSoft: "rgba(56, 189, 248, 0.22)",
-    previewType: "prism-optics",
     image: "/assets/templates/arch-01.png",
+    visualTreatment: "fluted",
   },
   {
     slug: "depth-tunnel",
-    code: "05 · SPATIAL CORRIDOR",
+    code: "08 · SPATIAL CORRIDOR",
     title: "时空回廊 · VORTEX",
     subtitle: "沿真实建筑透视线穿行三维 Z 轴悬浮展廊",
     category: "optics-space",
@@ -119,12 +158,12 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "三维展陈",
     accent: "#E2C7B5",
     accentSoft: "rgba(226, 199, 181, 0.22)",
-    previewType: "depth-tunnel",
-    image: "/assets/templates/gallery-01.png",
+    image: "/assets/templates/gallery-02.png",
+    visualTreatment: "depth",
   },
   {
     slug: "cinema-stage",
-    code: "06 · CINEMA INTERACTIVE",
+    code: "09 · CINEMA INTERACTIVE",
     title: "光影剧场 · LUMINA",
     subtitle: "开幕幕布、电影视口扩张与速度倾斜画廊",
     category: "optics-space",
@@ -132,8 +171,8 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
     secondaryTag: "液态折射",
     accent: "#C9A86A",
     accentSoft: "rgba(201, 168, 106, 0.22)",
-    previewType: "cinema-stage",
     image: "/assets/templates/arch-02.png",
+    visualTreatment: "editorial",
   },
 ];
 
@@ -190,11 +229,30 @@ const GALLERY_FILTERS: {
   label: string;
   count: number;
 }[] = [
-  { id: "all", label: "全部精选", count: 14 },
-  { id: "particles-3d", label: "粒子与 3D 变装", count: 2 },
-  { id: "persona", label: "个人交互名片", count: 1 },
+  { id: "all", label: "全部精选", count: 17 },
+  { id: "physics-3d", label: "物理与 3D 交互", count: 4 },
+  { id: "os-persona", label: "桌面 OS 与个人名片", count: 2 },
   { id: "optics-space", label: "光学与空间漫游", count: 3 },
   { id: "classic", label: "经典行业", count: 8 },
+];
+
+const CURATED_FEATURED_EFFECT_IDS = [
+  "fluted-glass-shader",
+  "scroll-explode-viewer",
+  "particle-field-3d",
+  "aurora-fluid-shader",
+  "interactive-dock",
+  "kinetic-split-headline",
+] as const;
+
+const EFFECTS_SHOWCASE_FILTERS: {
+  id: EffectsFilter;
+  label: string;
+}[] = [
+  { id: "featured", label: "全部精选" },
+  { id: "webgl", label: "光学着色器" },
+  { id: "interaction", label: "物理交互" },
+  { id: "typography", label: "中文排版" },
 ];
 
 const COMPLIANCE_ITEMS = [
@@ -217,176 +275,53 @@ const COMPLIANCE_ITEMS = [
 ];
 
 function FlagshipPreviewVisual({ card }: { card: FlagshipCardSpec }) {
-  if (card.previewType === "particle-morph") {
-    return (
-      <div className="relative h-full w-full overflow-hidden bg-[#060913] flex items-center justify-center">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-500 opacity-85 group-hover:opacity-100"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 50% 50%, rgba(56,189,248,0.28), transparent 60%), radial-gradient(circle at 22% 24%, rgba(167,139,250,0.2), transparent 48%), radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px)",
-            backgroundSize: "100% 100%, 100% 100%, 22px 22px",
-          }}
-        />
-        <div className="relative flex h-36 w-36 items-center justify-center transition-transform duration-700 ease-out group-hover:scale-110 group-hover:rotate-12">
-          <div className="absolute inset-0 rounded-full border border-sky-400/35 border-dashed animate-[spin_24s_linear_infinite]" />
-          <div className="absolute inset-4 rounded-full border border-indigo-400/45 -rotate-45 transition-transform duration-700 group-hover:scale-95" />
-          <div className="absolute inset-8 rounded-full border border-sky-300/60 shadow-[0_0_32px_rgba(56,189,248,0.45)]" />
-          <div className="h-3.5 w-3.5 rounded-full bg-sky-300 shadow-[0_0_24px_rgba(56,189,248,0.95)]" />
-          <Orbit className="absolute -right-2 -top-1 h-4 w-4 text-sky-300/80" />
-        </div>
-      </div>
-    );
-  }
-
-  if (card.previewType === "morph-studio-3d") {
-    return (
-      <div className="relative h-full w-full overflow-hidden bg-[#0B0906] flex items-center justify-center">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-500 opacity-85 group-hover:opacity-100"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 50% 45%, rgba(245,158,11,0.28), transparent 58%), radial-gradient(circle at 80% 80%, rgba(167,139,250,0.18), transparent 48%)",
-          }}
-        />
-        <div className="relative flex flex-col items-center gap-4 transition-transform duration-700 ease-out group-hover:scale-105">
-          <div className="relative flex h-28 w-28 items-center justify-center">
-            <div className="absolute inset-0 rounded-[28px] rotate-12 border border-amber-400/45 bg-gradient-to-br from-amber-300/25 via-amber-500/10 to-transparent shadow-[0_0_40px_rgba(245,158,11,0.28)] transition-transform duration-700 group-hover:rotate-45" />
-            <div className="absolute inset-3 rounded-full border border-white/25 bg-gradient-to-tr from-zinc-900 via-amber-400/20 to-white/20 backdrop-blur-sm" />
-            <Box className="relative z-10 h-8 w-8 text-amber-300" />
-          </div>
-          <div className="flex items-center gap-1.5 rounded-full border border-white/12 bg-black/50 px-2.5 py-1 backdrop-blur-md">
-            {["#E2E8F0", "#38BDF8", "#18181B", "#A78BFA", "#F59E0B"].map(
-              (hex) => (
-                <span
-                  key={hex}
-                  className="h-2.5 w-2.5 rounded-full border border-white/25"
-                  style={{ backgroundColor: hex }}
-                />
-              )
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (card.previewType === "creator-persona") {
-    return (
-      <div className="relative h-full w-full overflow-hidden bg-[#0A0812] flex items-center justify-center px-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 25% 25%, rgba(167,139,250,0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(56,189,248,0.18), transparent 50%)",
-          }}
-        />
-        <div className="relative z-10 w-full max-w-[260px] rounded-2xl border border-white/15 bg-gradient-to-br from-white/[0.09] via-violet-500/[0.07] to-sky-400/[0.06] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-300/35 bg-violet-400/20 text-violet-200">
-                <UserCheck className="h-4 w-4" />
-              </span>
-              <div>
-                <div className="text-xs font-semibold text-white">林序 · Lin Xu</div>
-                <div className="font-mono text-[10px] text-violet-200/80">
-                  Interactive Director
-                </div>
-              </div>
-            </div>
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.85)]" />
-          </div>
-          <div className="mt-3.5 grid grid-cols-3 gap-1.5 text-center">
-            {[
-              { k: "作品", v: "24+" },
-              { k: "动效", v: "WebGL" },
-              { k: "状态", v: "可预约" },
-            ].map((item) => (
-              <div
-                key={item.k}
-                className="rounded-lg border border-white/10 bg-black/30 py-1.5"
-              >
-                <div className="text-[9px] text-slate-400">{item.k}</div>
-                <div className="mt-0.5 font-mono text-[10px] font-semibold text-white">
-                  {item.v}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (card.previewType === "prism-optics") {
-    return (
-      <div className="relative h-full w-full overflow-hidden bg-[#080B12]">
-        {card.image && (
-          <img
-            src={assetPath(card.image)}
-            alt={card.title}
-            className="h-full w-full object-cover opacity-75 transition-transform duration-700 ease-out group-hover:scale-105"
-          />
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#0A0C12]">
+      <img
+        src={assetPath(card.image)}
+        alt={`${card.title} · ${card.interactionTag}`}
+        className={cn(
+          "h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105",
+          card.objectPosition
         )}
-        {/* Fluted glass vertical refraction ribs */}
+      />
+
+      {/* Optical fluted refraction ribs for Prism Optics */}
+      {card.visualTreatment === "fluted" && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 backdrop-blur-[2px] transition-opacity duration-500"
+          className="pointer-events-none absolute inset-0 backdrop-blur-[1.5px]"
           style={{
             backgroundImage:
-              "repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0px, rgba(56,189,248,0.08) 4px, rgba(8,11,18,0.28) 12px, rgba(255,255,255,0.06) 16px)",
+              "repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0px, rgba(56,189,248,0.08) 4px, rgba(8,11,18,0.26) 12px, rgba(255,255,255,0.05) 16px)",
           }}
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1017] via-[#0D1017]/25 to-transparent"
-        />
-      </div>
-    );
-  }
+      )}
 
-  if (card.previewType === "depth-tunnel") {
-    return (
-      <div className="relative h-full w-full overflow-hidden bg-[#0A0908]">
-        {card.image && (
-          <img
-            src={assetPath(card.image)}
-            alt={card.title}
-            className="h-full w-full object-cover opacity-65 transition-transform duration-700 ease-out group-hover:scale-110"
-          />
-        )}
-        {/* Concentric architectural perspective frames */}
+      {/* Subtle architectural perspective framing for Depth Tunnel */}
+      {card.visualTreatment === "depth" && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
-          <div className="h-[82%] w-[82%] border border-[#E2C7B5]/25 transition-transform duration-700 group-hover:scale-105" />
-          <div className="absolute h-[56%] w-[56%] border border-[#E2C7B5]/40 transition-transform duration-700 group-hover:scale-110" />
-          <div className="absolute h-[32%] w-[32%] border border-[#E2C7B5]/60 shadow-[0_0_24px_rgba(226,199,181,0.25)] transition-transform duration-700 group-hover:scale-115" />
+          <div className="h-[80%] w-[80%] border border-[#E2C7B5]/25 transition-transform duration-700 group-hover:scale-105" />
+          <div className="absolute h-[52%] w-[52%] border border-[#E2C7B5]/40 transition-transform duration-700 group-hover:scale-110" />
         </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1017] via-transparent to-[#0D1017]/30"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-[#11131A]">
-      {card.image && (
-        <img
-          src={assetPath(card.image)}
-          alt={card.title}
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
       )}
+
+      {/* Live Hover Specular Glare */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1017] via-[#0D1017]/25 to-transparent"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        style={{
+          background: `radial-gradient(320px circle at 80% 15%, ${card.accentSoft}, transparent 65%), linear-gradient(125deg, rgba(255,255,255,0.14) 0%, transparent 45%)`,
+        }}
+      />
+
+      {/* Crisp Dark Editorial Gradient Scrim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1017] via-[#0D1017]/30 to-[#08090C]/20"
       />
     </div>
   );
@@ -394,6 +329,7 @@ function FlagshipPreviewVisual({ card }: { card: FlagshipCardSpec }) {
 
 export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState<GalleryCategory>("all");
+  const [effectsFilter, setEffectsFilter] = useState<EffectsFilter>("featured");
   const [complianceOpen, setComplianceOpen] = useState(false);
 
   useEffect(() => {
@@ -414,6 +350,19 @@ export default function HomePage() {
 
   const showClassicSection =
     activeCategory === "all" || activeCategory === "classic";
+
+  const curatedEffects = useMemo(() => {
+    if (effectsFilter === "featured") {
+      const picked = CURATED_FEATURED_EFFECT_IDS.map((id) =>
+        MOTION_COMPONENTS.find((c) => c.id === id)
+      ).filter((c): c is (typeof MOTION_COMPONENTS)[number] => Boolean(c));
+      return picked.slice(0, 6);
+    }
+    return MOTION_COMPONENTS.filter((c) => c.category === effectsFilter).slice(
+      0,
+      6
+    );
+  }, [effectsFilter]);
 
   return (
     <div className="min-h-screen bg-[#08090C] text-slate-100 overflow-x-clip">
@@ -453,25 +402,25 @@ export default function HomePage() {
           />
 
           <p className="mx-auto mt-5 max-w-xl text-sm sm:text-base text-slate-300/90 leading-relaxed">
-            实时粒子与 3D 着色器 · 自由白板二创 · 一键导出独立网页
+            物理沙盒、Web OS 与 3D 光学着色器 · 自由白板二创 · 一键导出独立网页
           </p>
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/templates/particle-morph"
+              href="/templates/gravity-playground"
               className="group inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3 text-sm font-semibold text-[#08090C] shadow-[0_14px_36px_rgba(255,255,255,0.16)] transition-all hover:scale-[1.02] hover:bg-slate-100"
             >
-              <Sparkles className="h-4 w-4 text-sky-600" />
-              <span>体验粒子宇宙</span>
+              <Sparkles className="h-4 w-4 text-orange-500" />
+              <span>体验 2D 重力沙盒</span>
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
 
             <Link
-              href="/templates/morph-studio-3d"
-              className="group inline-flex items-center gap-2 rounded-2xl border border-white/16 bg-[#0B0D14]/75 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xl transition-all hover:border-amber-400/45 hover:bg-white/[0.08]"
+              href="/templates/web-os-studio"
+              className="group inline-flex items-center gap-2 rounded-2xl border border-white/16 bg-[#0B0D14]/75 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xl transition-all hover:border-sky-400/45 hover:bg-white/[0.08]"
             >
-              <Box className="h-4 w-4 text-amber-300" />
-              <span>3D 实时变装</span>
+              <Monitor className="h-4 w-4 text-sky-300" />
+              <span>云端 Web OS</span>
             </Link>
 
             <Link
@@ -550,7 +499,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 6 High-Interaction Flagships Bento Grid */}
+        {/* 9 High-Interaction Flagships Bento Grid */}
         {visibleFlagships.length > 0 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {visibleFlagships.map((card) => (
@@ -567,14 +516,14 @@ export default function HomePage() {
                   }}
                 />
 
-                {/* Live Interactive Visual Stage */}
+                {/* High-Craft Visual Cover Stage */}
                 <Link
                   href={`/templates/${card.slug}`}
                   className="relative h-56 w-full overflow-hidden border-b border-white/[0.06]"
                 >
                   <FlagshipPreviewVisual card={card} />
 
-                  {/* Animated Shimmer Interaction Tag */}
+                  {/* Animated Interaction Badge */}
                   <div className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#08090C]/75 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
                     <span
                       className="h-1.5 w-1.5 rounded-full animate-pulse"
@@ -803,56 +752,112 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* 3. Motion Component Library Grid */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 border-t border-white/[0.06]">
-        <div className="flex items-end justify-between mb-8">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-            动效组件库
-          </h2>
-          <Link
-            href="/components"
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+      {/* 3. Curated 6-Card Effects Showcase (NO 27-card dump on homepage) */}
+      <section
+        data-testid="home-effects-showcase"
+        className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 border-t border-white/[0.06]"
+      >
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between mb-8">
+          <div>
+            <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400">
+              Curated Effects
+            </span>
+            <h2 className="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+              精选动效与着色器素材
+            </h2>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="精选动效分类筛选"
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
           >
-            <span>全部 {MOTION_COMPONENTS.length} 项</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+            {EFFECTS_SHOWCASE_FILTERS.map((tab) => {
+              const active = effectsFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setEffectsFilter(tab.id)}
+                  className={cn(
+                    "relative shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium transition-colors",
+                    active
+                      ? "text-white"
+                      : "text-slate-400 hover:text-slate-200"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="home-effects-filter-pill"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 32,
+                      }}
+                      className="absolute inset-0 rounded-xl border border-sky-400/35 bg-sky-400/15"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {MOTION_COMPONENTS.map((comp) => {
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {curatedEffects.map((comp) => {
             const CatIcon = CATEGORY_ICON_MAP[comp.category];
             return (
               <Link
                 key={comp.id}
                 href={`/components?id=${encodeURIComponent(comp.id)}`}
-                className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#0D1017]/90 p-4 transition-all duration-300 hover:border-white/25 hover:bg-[#111521]"
+                data-testid="home-effect-card"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1017]/95 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-[#111521]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <CatIcon className="h-3.5 w-3.5 text-sky-400/90" />
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                    <CatIcon className="h-3.5 w-3.5 text-sky-400" />
                     <span>{comp.categoryLabel}</span>
                   </span>
                   {comp.usesWebGL && (
-                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                    <span className="rounded-md border border-fuchsia-400/25 bg-fuchsia-500/15 px-1.5 py-0.5 font-mono text-[10px] text-fuchsia-200">
                       WebGL
                     </span>
                   )}
                 </div>
 
-                <div className="mt-3.5 flex items-end justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-white truncate group-hover:text-sky-200 transition-colors">
-                      {comp.nameZh}
-                    </h3>
-                    <div className="mt-0.5 font-mono text-[11px] text-slate-500 truncate">
-                      {comp.name}
+                <div className="mt-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-semibold text-white truncate group-hover:text-sky-200 transition-colors">
+                        {comp.nameZh}
+                      </h3>
+                      <div className="mt-0.5 font-mono text-[11px] text-slate-500 truncate">
+                        {comp.name}
+                      </div>
                     </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-500 transition-all group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
-                  <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-600 transition-all group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-400">
+                    {comp.description}
+                  </p>
                 </div>
               </Link>
             );
           })}
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          <Link
+            href="/components"
+            className="group inline-flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/[0.05] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_36px_rgba(0,0,0,0.35)] transition-all hover:border-sky-400/45 hover:bg-sky-400/15"
+          >
+            <Sparkles className="h-4 w-4 text-sky-300" />
+            <span>浏览全部 {MOTION_COMPONENTS.length} 款动效与着色器素材 →</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
         </div>
       </section>
 

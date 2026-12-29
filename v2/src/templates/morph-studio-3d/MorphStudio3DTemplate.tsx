@@ -4,10 +4,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
+  Box,
   Check,
-  Layers,
   Move3d,
+  Orbit,
+  RotateCcw,
+  SlidersHorizontal,
   Sparkles,
+  Sun,
+  Torus,
   X,
 } from "lucide-react";
 import { tactileSound } from "@/lib/motion";
@@ -27,14 +32,27 @@ import { cn } from "@/lib/utils";
 import {
   DEFAULT_MORPH_STUDIO_CONFIG,
   LOOK_PRESETS,
-  MORPH_LOOKBOOK_ITEMS,
+  SCULPTURE_FORMS,
+  STUDIO_LIGHT_PRESETS,
   type LookPresetId,
+  type SculptureFormType,
+  type StudioLightPreset,
 } from "./config";
 import { MorphSculptureStage } from "./MorphSculptureStage";
 
 export interface MorphStudio3DTemplateProps {
   config?: Partial<TemplateCustomConfig>;
   embedded?: boolean;
+}
+
+const FORM_ICONS: Record<SculptureFormType, React.ReactNode> = {
+  mobius: <Torus className="h-3.5 w-3.5" />,
+  crystal: <Box className="h-3.5 w-3.5" />,
+  orbital: <Orbit className="h-3.5 w-3.5" />,
+};
+
+function clamp01(value: number, min = 0, max = 1): number {
+  return Math.max(min, Math.min(max, value));
 }
 
 export function MorphStudio3DTemplate({
@@ -45,6 +63,10 @@ export function MorphStudio3DTemplate({
   const stageSectionRef = useRef<HTMLElement | null>(null);
 
   const [activeLookId, setActiveLookId] = useState<LookPresetId>("chrome");
+  const [formType, setFormType] = useState<SculptureFormType>("mobius");
+  const [lightPreset, setLightPreset] = useState<StudioLightPreset>("studio");
+  const [metalnessOffset, setMetalnessOffset] = useState<number>(0);
+  const [roughnessOffset, setRoughnessOffset] = useState<number>(0);
   const [scanFlashKey, setScanFlashKey] = useState(0);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
@@ -78,7 +100,6 @@ export function MorphStudio3DTemplate({
   const sections = {
     stage: mergedConfig.enabledSections?.stage ?? true,
     wardrobe: mergedConfig.enabledSections?.wardrobe ?? true,
-    gallery: mergedConfig.enabledSections?.gallery ?? true,
     cta: mergedConfig.enabledSections?.cta ?? true,
   };
 
@@ -86,6 +107,33 @@ export function MorphStudio3DTemplate({
     () => LOOK_PRESETS.find((p) => p.id === activeLookId) ?? LOOK_PRESETS[0],
     [activeLookId]
   );
+
+  const activeForm = useMemo(
+    () => SCULPTURE_FORMS.find((f) => f.id === formType) ?? SCULPTURE_FORMS[0],
+    [formType]
+  );
+
+  const activeLightSpec = useMemo(
+    () =>
+      STUDIO_LIGHT_PRESETS.find((l) => l.id === lightPreset) ??
+      STUDIO_LIGHT_PRESETS[0],
+    [lightPreset]
+  );
+
+  const effectiveMetalness = clamp01(
+    activePreset.stage.coreMetalness + metalnessOffset,
+    0,
+    1
+  );
+  const effectiveRoughness = clamp01(
+    activePreset.stage.coreRoughness + roughnessOffset,
+    0.02,
+    1
+  );
+  const isLabCustomized =
+    lightPreset !== "studio" ||
+    Math.abs(metalnessOffset) > 0.001 ||
+    Math.abs(roughnessOffset) > 0.001;
 
   // Close inquiry modal if user enters whiteboard edit mode
   useEffect(() => {
@@ -109,6 +157,41 @@ export function MorphStudio3DTemplate({
     },
     [activeLookId, soundEnabled]
   );
+
+  const handleSelectForm = useCallback(
+    (nextForm: SculptureFormType) => {
+      if (nextForm !== formType) {
+        setFormType(nextForm);
+        setScanFlashKey((prev) => prev + 1);
+        if (soundEnabled) {
+          tactileSound.playClick();
+        }
+      }
+    },
+    [formType, soundEnabled]
+  );
+
+  const handleSelectLightPreset = useCallback(
+    (nextLight: StudioLightPreset) => {
+      if (nextLight !== lightPreset) {
+        setLightPreset(nextLight);
+        setScanFlashKey((prev) => prev + 1);
+        if (soundEnabled) {
+          tactileSound.playClick();
+        }
+      }
+    },
+    [lightPreset, soundEnabled]
+  );
+
+  const handleResetLab = useCallback(() => {
+    setLightPreset("studio");
+    setMetalnessOffset(0);
+    setRoughnessOffset(0);
+    if (soundEnabled) {
+      tactileSound.playClick();
+    }
+  }, [soundEnabled]);
 
   // Quick numeric keyboard shortcuts (1..5) for look swapping
   useEffect(() => {
@@ -169,8 +252,8 @@ export function MorphStudio3DTemplate({
         backgroundImage: `radial-gradient(ellipse 72% 52% at 78% 12%, ${atmosphere.radialTop}, transparent 62%), radial-gradient(ellipse 64% 50% at 16% 84%, ${atmosphere.radialBottom}, transparent 64%)`,
       }}
     >
-      {/* Minimalist High-Fashion Studio Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-black/35 backdrop-blur-xl transition-colors duration-500">
+      {/* Minimalist Architectural 3D Studio Navigation */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-black/40 backdrop-blur-xl transition-colors duration-500">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8 lg:px-12">
           <EditableSlot
             id="brand"
@@ -209,16 +292,7 @@ export function MorphStudio3DTemplate({
                 onClick={() => scrollToSection("morph-wardrobe")}
                 className="transition-colors hover:text-white"
               >
-                材质谱系
-              </button>
-            )}
-            {sections.gallery && (
-              <button
-                type="button"
-                onClick={() => scrollToSection("morph-gallery")}
-                className="transition-colors hover:text-white"
-              >
-                造型画册
+                材质与光影实验室
               </button>
             )}
             {sections.cta && (
@@ -227,7 +301,7 @@ export function MorphStudio3DTemplate({
                 onClick={() => scrollToSection("morph-cta")}
                 className="transition-colors hover:text-white"
               >
-                预约定制
+                定制入口
               </button>
             )}
           </nav>
@@ -245,13 +319,13 @@ export function MorphStudio3DTemplate({
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: activeAccent }}
               />
-              LOOK {activePreset.index} · {activePreset.enName}
+              {activeForm.enName} × {activePreset.enName}
             </span>
           </div>
         </div>
       </header>
 
-      {/* SECTION 1: REAL-TIME 3D MORPH STUDIO STAGE */}
+      {/* ACT 1: FULLSCREEN 360° INTERACTIVE 3D MORPH STAGE (3 FORMS × 5 MATERIALS = 15 TRANSFORMS) */}
       {sections.stage && (
         <section
           id="morph-stage"
@@ -275,6 +349,10 @@ export function MorphStudio3DTemplate({
                 fallback={
                   <MorphSculptureStage
                     activeLookId={activeLookId}
+                    formType={formType}
+                    metalnessOffset={metalnessOffset}
+                    roughnessOffset={roughnessOffset}
+                    lightPreset={lightPreset}
                     motionSpeed={motionSpeed}
                     enabled={mergedConfig.enableWebGL}
                     className="h-full w-full"
@@ -284,29 +362,27 @@ export function MorphStudio3DTemplate({
             </EditableSlot>
           </div>
 
-          {/* Optical Scanline Sweep Flash on Look Change */}
+          {/* Optical Scanline Sweep Flash on Form / Look / Light Change */}
           <AnimatePresence>
             {scanFlashKey > 0 && (
               <motion.div
                 key={scanFlashKey}
                 aria-hidden="true"
-                initial={{ opacity: 0.95 }}
+                initial={{ opacity: 0.92 }}
                 animate={{ opacity: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
                 className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
               >
-                {/* Horizontal optical scan beam */}
                 <motion.div
                   initial={{ y: "-15%" }}
                   animate={{ y: "115%" }}
-                  transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
                   className="absolute inset-x-0 top-0 h-28"
                   style={{
                     background: `linear-gradient(180deg, transparent 0%, ${activeAccent}38 42%, ${activeAccent}CC 50%, ${activeAccent}38 58%, transparent 100%)`,
                   }}
                 />
-                {/* Subtle studio strobe vignette */}
                 <div
                   className="absolute inset-0"
                   style={{
@@ -320,14 +396,14 @@ export function MorphStudio3DTemplate({
           {/* Subtle gradient scrims for editorial readability without obscuring 3D center */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/70 via-black/15 to-transparent"
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/72 via-black/15 to-transparent"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-44 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-52 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
           />
 
-          {/* Top-Left Editorial Typography + Right Material Telemetry */}
+          {/* Top-Left Editorial Typography + Right Live PBR Telemetry */}
           <div className="pointer-events-none relative z-20 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between px-5 pt-8 pb-6 sm:px-8 sm:pt-12 lg:px-12">
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               {/* Left Editorial Copy */}
@@ -341,7 +417,7 @@ export function MorphStudio3DTemplate({
                   }}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>FORMA 3D · 实时变装工坊</span>
+                  <span>FORMA 3D · 15 态实时幻形工坊</span>
                 </div>
 
                 <EditableSlot
@@ -376,7 +452,7 @@ export function MorphStudio3DTemplate({
                   </p>
                 </EditableSlot>
 
-                {/* Active Look Mini Spec Pill */}
+                {/* Active Form × Material Spec Pill */}
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <div
                     className="inline-flex items-center gap-2.5 rounded-2xl border px-4 py-2.5 backdrop-blur-md transition-colors duration-500"
@@ -393,10 +469,10 @@ export function MorphStudio3DTemplate({
                     />
                     <div className="flex flex-col">
                       <span className="text-xs font-medium text-white">
-                        {activePreset.name}
+                        {activeForm.name} × {activePreset.name}
                       </span>
                       <span className="text-[11px] text-white/60">
-                        {activePreset.materialNote}
+                        {activeForm.spec}
                       </span>
                     </div>
                   </div>
@@ -406,7 +482,7 @@ export function MorphStudio3DTemplate({
               {/* Right-Side Live PBR Telemetry Card */}
               <div className="hidden justify-end lg:col-span-7 lg:flex">
                 <div
-                  className="pointer-events-auto w-64 rounded-2xl border p-4 backdrop-blur-xl transition-colors duration-500"
+                  className="pointer-events-auto w-72 rounded-2xl border p-4 backdrop-blur-xl transition-colors duration-500"
                   style={{
                     borderColor: atmosphere.borderTint,
                     backgroundColor: atmosphere.surfaceTint,
@@ -414,57 +490,104 @@ export function MorphStudio3DTemplate({
                 >
                   <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                     <span className="font-mono text-[10px] tracking-[0.2em] text-white/55 uppercase">
-                      LIVE PBR RIG
+                      LIVE PBR TELEMETRY
                     </span>
                     <span
                       className="font-mono text-[10px] tracking-[0.16em] uppercase"
                       style={{ color: atmosphere.textAccent }}
                     >
-                      {activePreset.index} / 05
+                      {activeForm.index} × {activePreset.index} / 15
                     </span>
                   </div>
 
                   <div className="mt-3 space-y-2.5 font-mono text-[11px]">
                     <div className="flex items-center justify-between">
+                      <span className="text-white/50">SCULPTURE</span>
+                      <span className="text-white">{activeForm.enName}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
                       <span className="text-white/50">METALNESS</span>
                       <span className="text-white">
-                        {activePreset.metrics.metalness}
+                        {effectiveMetalness.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-white/50">ROUGHNESS</span>
                       <span className="text-white">
-                        {activePreset.metrics.roughness}
+                        {effectiveRoughness.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-white/50">STUDIO LIGHT</span>
+                      <span className="text-white/50">LIGHT RIG</span>
                       <span
                         className="text-right text-[10px]"
                         style={{ color: atmosphere.textAccent }}
                       >
-                        {activePreset.metrics.rig}
+                        {activeLightSpec.enName}
                       </span>
                     </div>
                   </div>
 
                   <div className="mt-3.5 flex items-center gap-1.5 border-t border-white/10 pt-2.5 text-[11px] text-white/55">
                     <Move3d className="h-3.5 w-3.5 shrink-0" />
-                    <span>拖拽 360° 观察 · 双击复位</span>
+                    <span>拖拽 360° 观察 · 双击复位视角</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Floating Tactile 5-Look Capsule Switcher */}
-            <div className="pointer-events-auto mt-auto flex flex-col items-center gap-3 pt-8">
-              <div className="flex items-center gap-2 text-[11px] tracking-[0.22em] text-white/55 uppercase">
-                <span>一键变装 · 实时换肤</span>
-                <span className="hidden text-white/30 sm:inline">
-                  / 按数字键 1–5 亦可瞬切
-                </span>
+            {/* Bottom Floating Dual-Control Dock: Form Switcher (3) × Look Switcher (5) = 15 Transforms */}
+            <div className="pointer-events-auto mt-auto flex flex-col items-center gap-2.5 pt-8">
+              {/* Sculptural Form Switcher */}
+              <div
+                role="tablist"
+                aria-label="3D 雕塑形体切换栏"
+                className="flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/15 bg-black/55 p-1 backdrop-blur-2xl"
+              >
+                {SCULPTURE_FORMS.map((form, idx) => {
+                  const isActive = form.id === formType;
+                  return (
+                    <button
+                      key={form.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      data-testid={`form-btn-${idx}`}
+                      onClick={() => handleSelectForm(form.id)}
+                      className={cn(
+                        "relative inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-300",
+                        isActive
+                          ? "text-white"
+                          : "text-white/60 hover:bg-white/[0.06] hover:text-white"
+                      )}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="forma-active-form-pill"
+                          transition={{
+                            type: "spring",
+                            stiffness: 420,
+                            damping: 34,
+                          }}
+                          className="absolute inset-0 rounded-full border"
+                          style={{
+                            borderColor: `${activeAccent}80`,
+                            background: `linear-gradient(135deg, ${activeAccent}30, rgba(255,255,255,0.08))`,
+                          }}
+                        />
+                      )}
+                      <span className="relative z-10 text-white/80">
+                        {FORM_ICONS[form.id]}
+                      </span>
+                      <span className="relative z-10 tracking-[0.04em]">
+                        {form.name}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
+              {/* 5-Material Look Capsule Switcher */}
               <div
                 role="tablist"
                 aria-label="实时变装材质切换栏"
@@ -525,12 +648,19 @@ export function MorphStudio3DTemplate({
                   );
                 })}
               </div>
+
+              <div className="flex items-center gap-2 text-[11px] tracking-[0.18em] text-white/50 uppercase">
+                <span>3 态形体 × 5 态材质 = 15 种实时 3D 变幻</span>
+                <span className="hidden text-white/30 sm:inline">
+                  / 数字键 1–5 瞬切材质
+                </span>
+              </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* SECTION 2: MATERIAL WARDROBE SPECTRUM */}
+      {/* ACT 2: FIVE-STATE MATERIAL SPECTRUM + LIVE STUDIO LIGHTING LAB */}
       {sections.wardrobe && (
         <section
           id="morph-wardrobe"
@@ -543,17 +673,18 @@ export function MorphStudio3DTemplate({
                 className="font-mono text-[11px] tracking-[0.26em] uppercase transition-colors duration-500"
                 style={{ color: atmosphere.textAccent }}
               >
-                02 / MATERIAL SPECTRUM
+                02 / MATERIAL SPECTRUM &amp; LIGHTING LAB
               </p>
               <h2 className="mt-3 text-3xl font-medium tracking-[-0.02em] text-white sm:text-4xl">
-                五态实时材质工艺谱系
+                五态实时材质工艺谱系 · 棚拍光影实验室
               </h2>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-white/60">
-              点击任意材质卡片，立即同步至上方 3D 舞台并重塑整页环境色温与三点棚拍光场。
+              点选任意材质工艺卡片并实时微调棚拍光效、金属质感与表面光泽，所有参数均直接驱动上方 3D 物理渲染舞台。
             </p>
           </div>
 
+          {/* 5 Material Cards (each selectable/editable via data-ms-card="true") */}
           <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {LOOK_PRESETS.map((preset) => {
               const isActive = preset.id === activeLookId;
@@ -561,7 +692,8 @@ export function MorphStudio3DTemplate({
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => handleSelectLook(preset.id, true)}
+                  data-ms-card="true"
+                  onClick={() => handleSelectLook(preset.id, false)}
                   className={cn(
                     "group relative flex flex-col justify-between rounded-2xl border p-5 text-left transition-all duration-300",
                     isActive
@@ -605,10 +737,12 @@ export function MorphStudio3DTemplate({
                     <div className="mt-2.5 flex items-center justify-between text-xs font-medium">
                       <span
                         style={{
-                          color: isActive ? preset.atmosphere.textAccent : "#FFFFFFB3",
+                          color: isActive
+                            ? preset.atmosphere.textAccent
+                            : "#FFFFFFB3",
                         }}
                       >
-                        {isActive ? "当前舞台激活" : "载入舞台"}
+                        {isActive ? "舞台已激活" : "切换此材质"}
                       </span>
                       <ArrowUpRight className="h-3.5 w-3.5 text-white/55 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
@@ -617,128 +751,231 @@ export function MorphStudio3DTemplate({
               );
             })}
           </div>
-        </section>
-      )}
 
-      {/* SECTION 3: LOOKBOOK DETAIL SHOWCASE (Individually replaceable <img> cards) */}
-      {sections.gallery && (
-        <section
-          id="morph-gallery"
-          data-section-id="gallery"
-          className="relative z-20 mx-auto w-full max-w-[1440px] border-t border-white/[0.07] px-5 py-20 sm:px-8 sm:py-28 lg:px-12"
-        >
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <div>
-              <p
-                className="font-mono text-[11px] tracking-[0.26em] uppercase transition-colors duration-500"
-                style={{ color: atmosphere.textAccent }}
-              >
-                03 / ATELIER LOOKBOOK
-              </p>
-              <h2 className="mt-3 text-3xl font-medium tracking-[-0.02em] text-white sm:text-4xl">
-                数字高定造型画册
-              </h2>
-            </div>
-            <p className="max-w-md text-sm leading-relaxed text-white/60">
-              每一件造型样片均可直接对应实时 3D 材质方案，亦可在白板模式中单独替换品牌实拍视觉。
-            </p>
-          </div>
-
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8">
-            {MORPH_LOOKBOOK_ITEMS.map((item) => {
-              const linkedPreset =
-                LOOK_PRESETS.find((p) => p.id === item.presetId) ??
-                LOOK_PRESETS[0];
-              const isLinkedActive = item.presetId === activeLookId;
-
-              return (
-                <article
-                  key={item.id}
-                  className="group flex flex-col overflow-hidden rounded-3xl border border-white/[0.09] bg-white/[0.025] backdrop-blur-md transition-colors duration-500 hover:border-white/20"
-                >
-                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-black/40">
-                    <img
-                      src={item.image}
-                      alt={`${item.title} — ${item.category}`}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 to-transparent"
-                    />
-                    <div className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/55 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-white/85 uppercase backdrop-blur-md">
-                      <span>{item.index}</span>
-                      <span className="text-white/35">·</span>
-                      <span>{item.category}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-6">
-                    <div>
-                      <p className="font-mono text-[10px] tracking-[0.2em] text-white/45 uppercase">
-                        {item.enTitle}
-                      </p>
-                      <h3 className="mt-1.5 text-xl font-medium text-white">
-                        {item.title}
-                      </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-white/65">
-                        {item.caption}
-                      </p>
-                    </div>
-
-                    <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-                      <span className="inline-flex items-center gap-2 text-xs text-white/60">
-                        <Layers className="h-3.5 w-3.5 text-white/45" />
-                        <span>{item.materialSpec}</span>
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => handleSelectLook(linkedPreset.id, true)}
-                        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-300"
-                        style={{
-                          borderColor: isLinkedActive
-                            ? linkedPreset.accent
-                            : "rgba(255,255,255,0.16)",
-                          backgroundColor: isLinkedActive
-                            ? `${linkedPreset.accent}26`
-                            : "rgba(255,255,255,0.04)",
-                          color: isLinkedActive
-                            ? linkedPreset.atmosphere.textAccent
-                            : "#FFFFFF",
-                        }}
-                      >
-                        <span>{isLinkedActive ? "舞台已载入" : "试穿材质"}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* SECTION 4: MINIMALIST STUDIO CTA & FOOTER */}
-      {sections.cta && (
-        <section
-          id="morph-cta"
-          data-section-id="cta"
-          className="relative z-20 mx-auto w-full max-w-[1440px] border-t border-white/[0.07] px-5 pt-24 pb-16 sm:px-8 sm:pt-32 lg:px-12"
-        >
+          {/* Live Studio Lighting & Material Lab Console */}
           <div
-            className="relative overflow-hidden rounded-[2rem] border p-8 sm:p-14 lg:p-20 transition-colors duration-700"
+            data-ms-card="true"
+            className="mt-8 rounded-3xl border p-6 backdrop-blur-xl transition-colors duration-500 sm:p-8"
             style={{
               borderColor: atmosphere.borderTint,
               backgroundColor: atmosphere.surfaceTint,
             }}
           >
+            <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <div
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-black/40"
+                  style={{ color: atmosphere.textAccent }}
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="font-mono text-[10px] tracking-[0.22em] text-white/50 uppercase">
+                    REAL-TIME STUDIO LIGHTING LAB
+                  </p>
+                  <h3 className="mt-0.5 text-lg font-medium text-white">
+                    棚拍光影实验室 · 实时驱动 3D 舞台
+                  </h3>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {isLabCustomized && (
+                  <button
+                    type="button"
+                    onClick={handleResetLab}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs text-white/75 transition-colors hover:border-white/30 hover:text-white"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>重置默认参数</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("morph-stage")}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition-all duration-300 hover:brightness-110"
+                  style={{
+                    borderColor: `${activeAccent}66`,
+                    backgroundColor: `${activeAccent}22`,
+                    color: atmosphere.textAccent,
+                  }}
+                >
+                  <span>返回 3D 舞台检视</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+              {/* Left: Studio Light Rig Presets */}
+              <div className="lg:col-span-6">
+                <div className="flex items-center justify-between">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] text-white/80 uppercase">
+                    <Sun className="h-3.5 w-3.5 text-white/55" />
+                    <span>棚拍光效</span>
+                  </label>
+                  <span
+                    className="font-mono text-[11px] uppercase"
+                    style={{ color: atmosphere.textAccent }}
+                  >
+                    {activeLightSpec.enName}
+                  </span>
+                </div>
+
+                <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {STUDIO_LIGHT_PRESETS.map((rig) => {
+                    const isActive = rig.id === lightPreset;
+                    return (
+                      <button
+                        key={rig.id}
+                        type="button"
+                        data-testid={`light-preset-${rig.id}`}
+                        onClick={() => handleSelectLightPreset(rig.id)}
+                        className={cn(
+                          "flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-300",
+                          isActive
+                            ? "bg-white/[0.09] text-white shadow-lg"
+                            : "border-white/10 bg-black/30 text-white/65 hover:border-white/25 hover:text-white"
+                        )}
+                        style={{
+                          borderColor: isActive ? `${activeAccent}88` : undefined,
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium">{rig.name}</span>
+                          <span
+                            className="h-2 w-2 rounded-full transition-colors"
+                            style={{
+                              backgroundColor: isActive
+                                ? activeAccent
+                                : "rgba(255,255,255,0.2)",
+                              boxShadow: isActive
+                                ? `0 0 10px ${activeAccent}`
+                                : undefined,
+                            }}
+                          />
+                        </div>
+                        <p className="mt-2 text-[11px] leading-relaxed text-white/55">
+                          {rig.description}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right: Live PBR Material Sliders */}
+              <div className="flex flex-col justify-between gap-6 lg:col-span-6">
+                {/* Metalness Offset Slider */}
+                <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="morph-metalness-slider"
+                      className="text-xs font-medium tracking-[0.08em] text-white/85"
+                    >
+                      金属质感微调
+                    </label>
+                    <div className="flex items-center gap-2 font-mono text-xs">
+                      <span className="text-white/45">
+                        {metalnessOffset >= 0 ? "+" : ""}
+                        {metalnessOffset.toFixed(2)}
+                      </span>
+                      <span
+                        className="rounded-md bg-white/[0.08] px-2 py-0.5 font-medium"
+                        style={{ color: atmosphere.textAccent }}
+                      >
+                        {effectiveMetalness.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    id="morph-metalness-slider"
+                    data-testid="metalness-slider"
+                    type="range"
+                    min={-0.5}
+                    max={0.5}
+                    step={0.01}
+                    value={metalnessOffset}
+                    onChange={(e) => setMetalnessOffset(Number(e.target.value))}
+                    className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
+                    style={{ accentColor: activeAccent }}
+                  />
+                  <div className="mt-2 flex justify-between font-mono text-[10px] text-white/40">
+                    <span>哑光绝缘 (-0.50)</span>
+                    <span>预设基准 (0.00)</span>
+                    <span>极镜金属 (+0.50)</span>
+                  </div>
+                </div>
+
+                {/* Roughness / Surface Gloss Offset Slider */}
+                <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="morph-roughness-slider"
+                      className="text-xs font-medium tracking-[0.08em] text-white/85"
+                    >
+                      表面光泽微调
+                    </label>
+                    <div className="flex items-center gap-2 font-mono text-xs">
+                      <span className="text-white/45">
+                        R {roughnessOffset >= 0 ? "+" : ""}
+                        {roughnessOffset.toFixed(2)}
+                      </span>
+                      <span
+                        className="rounded-md bg-white/[0.08] px-2 py-0.5 font-medium"
+                        style={{ color: atmosphere.textAccent }}
+                      >
+                        {effectiveRoughness.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    id="morph-roughness-slider"
+                    data-testid="roughness-slider"
+                    type="range"
+                    min={-0.4}
+                    max={0.5}
+                    step={0.01}
+                    value={roughnessOffset}
+                    onChange={(e) => setRoughnessOffset(Number(e.target.value))}
+                    className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
+                    style={{ accentColor: activeAccent }}
+                  />
+                  <div className="mt-2 flex justify-between font-mono text-[10px] text-white/40">
+                    <span>高光镜面 (-0.40)</span>
+                    <span>预设基准 (0.00)</span>
+                    <span>微砂雾面 (+0.50)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ACT 3: MINIMALIST OBSIDIAN ARCHITECTURAL CTA & FOOTER */}
+      {sections.cta && (
+        <section
+          id="morph-cta"
+          data-section-id="cta"
+          className="relative z-20 mx-auto w-full max-w-[1440px] border-t border-white/[0.07] px-5 pt-20 pb-16 sm:px-8 sm:pt-28 lg:px-12"
+        >
+          <div
+            data-ms-card="true"
+            className="relative overflow-hidden rounded-[2rem] border border-white/[0.1] bg-[#0B0B0F]/90 p-8 shadow-[0_32px_90px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-14 lg:p-20"
+          >
+            {/* Architectural hairline accents */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full blur-3xl transition-colors duration-700"
-              style={{ backgroundColor: `${activeAccent}2B` }}
+              className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full blur-3xl transition-colors duration-700"
+              style={{ backgroundColor: `${activeAccent}24` }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px"
+              style={{
+                background: `linear-gradient(90deg, transparent, ${activeAccent}66, transparent)`,
+              }}
             />
 
             <div className="relative z-10 flex flex-col items-start justify-between gap-10 lg:flex-row lg:items-end">
@@ -747,16 +984,27 @@ export function MorphStudio3DTemplate({
                   className="font-mono text-[11px] tracking-[0.26em] uppercase"
                   style={{ color: atmosphere.textAccent }}
                 >
-                  04 / BESPOKE 3D ATELIER
+                  03 / BESPOKE 3D ATELIER
                 </p>
                 <h2 className="mt-4 text-balance text-3xl font-medium leading-[1.15] tracking-[-0.02em] text-white sm:text-5xl">
                   为你的品牌打造专属的
                   <br />
-                  实时 3D 变装交互舞台
+                  实时 3D 幻形材质舞台
                 </h2>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/65 sm:text-base">
-                  从数字产品发布、虚拟时装秀场到交互式材质配置器，FORMA 3D 提供端到端物理光影与实时渲染定制。
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/60 sm:text-base">
+                  从数字产品发布、实时材质配置器到交互式 3D 展陈空间，FORMA 3D 提供端到端物理光影与 WebGL 实时渲染定制。
                 </p>
+
+                <div className="mt-6 inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 font-mono text-[11px] text-white/70">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: activeAccent }}
+                  />
+                  <span>
+                    当前配置：{activeForm.name} × {activePreset.name} ·{" "}
+                    {activeLightSpec.name}
+                  </span>
+                </div>
               </div>
 
               <div className="shrink-0">
@@ -797,7 +1045,8 @@ export function MorphStudio3DTemplate({
               {mergedConfig.brandName}
             </span>
             <span className="font-mono text-[11px] tracking-[0.14em]">
-              REAL-TIME PBR MORPH STAGE · ACTIVE: {activePreset.enName}
+              REAL-TIME PBR MORPH STAGE · {activeForm.enName} ×{" "}
+              {activePreset.enName} · {activeLightSpec.enName}
             </span>
           </footer>
         </section>
@@ -840,7 +1089,8 @@ export function MorphStudio3DTemplate({
                   </div>
                   <h3 className="mt-4 text-xl font-medium">定制意向已记录</h3>
                   <p className="mt-2 text-sm text-white/65">
-                    我们已附上你当前选中的「{activePreset.name}」光影方案，将于 24 小时内与你联系。
+                    我们已附上你当前的「{activeForm.name} × {activePreset.name} ·{" "}
+                    {activeLightSpec.name}」光影配置，将于 24 小时内与你联系。
                   </p>
                   <button
                     type="button"
@@ -863,7 +1113,9 @@ export function MorphStudio3DTemplate({
                       预约专属 3D 材质定制
                     </h3>
                     <p className="mt-1 text-xs text-white/55">
-                      当前参考材质：{activePreset.name}（{activePreset.enName}）
+                      当前配置：{activeForm.name} × {activePreset.name} ·{" "}
+                      {activeLightSpec.name}（M {effectiveMetalness.toFixed(2)} /
+                      R {effectiveRoughness.toFixed(2)}）
                     </p>
                   </div>
 

@@ -43,7 +43,9 @@ function buildPackageJson(templateId: TemplateId, config: TemplateConfig): strin
 }
 
 function buildIndexHtml(config: TemplateConfig): string {
-  const safeTitle = String(config.brandName || "Motion Studio")
+  const safeTitle = String(
+    config.customPageTitle?.trim() || config.brandName || "Motion Studio"
+  )
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
@@ -223,6 +225,24 @@ const INDEX_CSS_THEME: Record<
   "depth-tunnel": {
     bg: "#06070A",
     fg: "#F5F2EC",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "gravity-playground": {
+    bg: "#F3F1EB",
+    fg: "#121214",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "web-os-studio": {
+    bg: "#090C14",
+    fg: "#F1F5F9",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "scroll-explode": {
+    bg: "#08090C",
+    fg: "#F4F4F5",
     fontFamily:
       '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
   },
@@ -3452,6 +3472,273 @@ export default function App() {
 `;
   }
 
+  if (templateId === "gravity-playground") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const PILLS = [
+  { id: "p1", label: "物理碰撞", x: 14, y: 18 },
+  { id: "p2", label: "弹性阻尼", x: 46, y: 28 },
+  { id: "p3", label: "零重力场", x: 72, y: 20 },
+  { id: "p4", label: "触觉动效", x: 26, y: 58 },
+  { id: "p5", label: "惯性抛投", x: 58, y: 62 },
+];
+
+export default function App() {
+  const [zeroG, setZeroG] = useState(false);
+  const [impulse, setImpulse] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+
+  return (
+    <div className="min-h-screen bg-[#F3F1EB] text-[#121214]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/10 bg-[#F3F1EB]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-bold tracking-wider">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setZeroG((v) => !v)}
+            className="rounded-full border border-black/15 px-3.5 py-1.5 text-xs font-medium"
+          >
+            {zeroG ? "恢复重力" : "零重力悬浮"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setImpulse((n) => n + 1)}
+            className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-white"
+            style={{ backgroundColor: CONFIG.accentColor }}
+          >
+            引力冲击
+          </button>
+        </div>
+      </header>
+
+      {enabled("hero") && (
+        <section id="hero" className="mx-auto max-w-6xl px-6 py-16 md:px-12">
+          <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">{CONFIG.heroTitle}</h1>
+          <p className="mt-4 max-w-xl text-base text-neutral-600">{CONFIG.heroSubtitle}</p>
+          <div className="relative mt-10 h-[360px] overflow-hidden rounded-3xl border border-black/12 bg-white/80">
+            {PILLS.map((p, idx) => (
+              <div
+                key={p.id}
+                className="absolute select-none rounded-full border border-black/15 px-5 py-2.5 text-sm font-semibold shadow-sm transition-transform duration-700"
+                style={{
+                  left: \`\${p.x}%\`,
+                  top: \`\${zeroG ? Math.max(10, p.y - 12) : Math.min(76, p.y + 14)}%\`,
+                  backgroundColor: idx % 2 === 0 ? "#121214" : CONFIG.accentColor,
+                  color: "#FFFFFF",
+                  transform: \`translateY(\${(impulse % 2 === 1 ? -16 : 0)}px) rotate(\${(idx - 2) * 4}deg)\`,
+                }}
+              >
+                {p.label}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-black/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">开启物理交互实验合作</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-white"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-black/10 pt-6 text-xs text-neutral-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>引力游乐场 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "web-os-studio") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const APPS = [
+  { id: "about", title: "关于工作室", body: CONFIG.heroSubtitle },
+  { id: "works", title: "精选案例档案", body: "交互式空间叙事 · 实时着色器实验 · 数字品牌旗舰" },
+  { id: "terminal", title: "系统终端", body: "status: online // 60fps // zero-dependency" },
+];
+
+export default function App() {
+  const [active, setActive] = useState("about");
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+
+  return (
+    <div className="min-h-screen bg-[#090C14] text-[#F1F5F9]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#090C14]/85 px-6 py-3 backdrop-blur-md">
+        <div className="flex items-center gap-2 text-xs font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName} OS
+        </div>
+        <span className="font-mono text-xs text-slate-400">WORKBENCH · ACTIVE</span>
+      </header>
+
+      {enabled("desktop") && (
+        <section id="desktop" className="mx-auto max-w-6xl px-6 py-16 md:px-12">
+          <h1 className="text-3xl font-bold md:text-5xl">{CONFIG.heroTitle}</h1>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {APPS.map((app) => (
+              <div
+                key={app.id}
+                onClick={() => setActive(app.id)}
+                className="cursor-pointer rounded-2xl border bg-[#121622]/85 p-5 transition"
+                style={{
+                  borderColor: active === app.id ? CONFIG.accentColor : "rgba(255,255,255,0.12)",
+                }}
+              >
+                <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2 text-xs font-semibold">
+                  <span>{app.title}</span>
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: active === app.id ? CONFIG.accentColor : "#475569" }} />
+                </div>
+                <p className="text-sm leading-relaxed text-slate-300">{app.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">预约桌面交互系统定制</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-[#090C14]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-white/10 pt-6 text-xs text-slate-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>云境桌面 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "scroll-explode") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const LAYERS = [
+  { id: "L1", name: "光学微晶盖板", spec: "厚度 0.65mm · 99.4% 透光" },
+  { id: "L2", name: "传感阵列模组", spec: "120Hz 采样 · ±0.02mm 公差" },
+  { id: "L3", name: "声学阻尼腔体", spec: "双腔体微孔共振抑制" },
+  { id: "L4", name: "主控计算基板", spec: "8 层沉金高密度布线" },
+  { id: "L5", name: "一体 CNC 底座", spec: "航空级铝合金阳极氧化" },
+];
+
+export default function App() {
+  const [explode, setExplode] = useState(55);
+  const [selected, setSelected] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+
+  return (
+    <div className="min-h-screen bg-[#08090C] text-[#F4F4F5]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#08090C]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <span className="font-mono text-xs text-zinc-400">EXPLODE {explode}%</span>
+      </header>
+
+      {enabled("hero") && (
+        <section id="hero" className="mx-auto max-w-6xl px-6 py-16 md:px-12">
+          <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">{CONFIG.heroTitle}</h1>
+          <p className="mt-4 max-w-2xl text-sm text-zinc-400">{CONFIG.heroSubtitle}</p>
+          <div className="mt-8 flex items-center gap-4">
+            <span className="font-mono text-xs text-zinc-400">分解比例</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={explode}
+              onChange={(e) => setExplode(Number(e.target.value))}
+              className="w-60 accent-current"
+              style={{ color: CONFIG.accentColor }}
+            />
+          </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#101218] p-6">
+              {LAYERS.map((layer, idx) => {
+                const offset = (idx - 2) * (explode * 0.42);
+                const isSel = selected === idx;
+                return (
+                  <button
+                    key={layer.id}
+                    type="button"
+                    onClick={() => setSelected(idx)}
+                    className="my-1 w-64 rounded-xl border px-4 py-3 text-left text-xs transition-all duration-300"
+                    style={{
+                      transform: \`translateY(\${offset}px)\`,
+                      borderColor: isSel ? CONFIG.accentColor : "rgba(255,255,255,0.14)",
+                      backgroundColor: isSel ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.03)",
+                    }}
+                  >
+                    <span className="font-mono" style={{ color: CONFIG.accentColor }}>{layer.id}</span> · {layer.name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-[#101218] p-8">
+              <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>{LAYERS[selected].id}</div>
+              <h2 className="mt-2 text-2xl font-bold">{LAYERS[selected].name}</h2>
+              <p className="mt-3 text-sm text-zinc-400">{LAYERS[selected].spec}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">预约样机结构评审</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-[#08090C]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-white/10 pt-6 text-xs text-zinc-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>解构视界 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
   // interactive-pitch
   return `import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -3668,6 +3955,9 @@ const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
   "creator-persona": "个体引力 爆款个人交互名片 (Creator Persona)",
   "prism-optics": "棱镜视界 长虹玻璃光学交互站 (Prism Optics)",
   "depth-tunnel": "时空回廊 3D Z 轴纵深漫游画廊 (Depth Tunnel)",
+  "gravity-playground": "引力游乐场 2D 物理碰撞创意站 (Gravity Playground)",
+  "web-os-studio": "云境桌面 交互式多窗口 Web OS 工作室 (Web OS Studio)",
+  "scroll-explode": "解构视界 3D 滚动分层拆解旗舰站 (Scroll Explode)",
 };
 
 function buildReadme(templateId: TemplateId, config: TemplateConfig): string {

@@ -1,6 +1,18 @@
-import { assetPath } from "@/lib/utils";
 import type { TemplateSectionSpec } from "@/lib/motion";
 import type { TemplateCustomConfig } from "@/lib/whiteboard";
+
+export type ParticlePalettePreset = "cosmos" | "aurora" | "solar" | "monochrome";
+
+export interface ParticlePaletteSpec {
+  id: ParticlePalettePreset;
+  label: string;
+  enLabel: string;
+  description: string;
+  primary: string;
+  secondary: string;
+  highlight: string;
+  swatches: [string, string, string];
+}
 
 export interface ParticleFormationSpec {
   id: string;
@@ -15,18 +27,58 @@ export interface ParticleFormationSpec {
   detail: string;
 }
 
-export interface ParticleShowcaseCase {
-  id: string;
-  index: string;
-  title: string;
-  enTitle: string;
-  category: string;
-  year: string;
-  location: string;
-  formationCode: string;
-  image: string;
-  caption: string;
-}
+export const PARTICLE_PALETTE_PRESETS: ParticlePaletteSpec[] = [
+  {
+    id: "cosmos",
+    label: "深空星云",
+    enLabel: "COSMOS",
+    description: "冰蓝吸积光环 × 紫罗兰星云辉光",
+    primary: "#38BDF8",
+    secondary: "#A78BFA",
+    highlight: "#F8FAFC",
+    swatches: ["#38BDF8", "#818CF8", "#A78BFA"],
+  },
+  {
+    id: "aurora",
+    label: "极光青紫",
+    enLabel: "AURORA",
+    description: "极地翡翠青 × 磁暴霓虹紫光",
+    primary: "#2DD4BF",
+    secondary: "#C084FC",
+    highlight: "#ECFEFF",
+    swatches: ["#2DD4BF", "#34D399", "#C084FC"],
+  },
+  {
+    id: "solar",
+    label: "炽金日冕",
+    enLabel: "SOLAR",
+    description: "恒星琥珀金 × 日珥炽橙等离子",
+    primary: "#F59E0B",
+    secondary: "#FB7185",
+    highlight: "#FEF3C7",
+    swatches: ["#F59E0B", "#FB923C", "#FB7185"],
+  },
+  {
+    id: "monochrome",
+    label: "极简银白",
+    enLabel: "MONOCHROME",
+    description: "冷钛星尘银 × 冰川微蓝几何秩序",
+    primary: "#E2E8F0",
+    secondary: "#94A3B8",
+    highlight: "#FFFFFF",
+    swatches: ["#F8FAFC", "#CBD5E1", "#64748B"],
+  },
+];
+
+export const PARTICLE_PALETTE_MAP: Record<
+  ParticlePalettePreset,
+  ParticlePaletteSpec
+> = {
+  cosmos: PARTICLE_PALETTE_PRESETS[0],
+  aurora: PARTICLE_PALETTE_PRESETS[1],
+  solar: PARTICLE_PALETTE_PRESETS[2],
+  monochrome: PARTICLE_PALETTE_PRESETS[3],
+};
 
 export const PARTICLE_MORPH_SECTIONS: TemplateSectionSpec[] = [
   {
@@ -42,9 +94,9 @@ export const PARTICLE_MORPH_SECTIONS: TemplateSectionSpec[] = [
     defaultEnabled: true,
   },
   {
-    id: "showcase",
-    label: "视觉实验档案",
-    description: "三组可独立替换的高清视觉实验影像与交互策展案例",
+    id: "lab",
+    label: "粒子物理控制台",
+    description: "实时调控磁力旋涡强度、光谱配色预设与星尘爆裂重组脉冲",
     defaultEnabled: true,
   },
   {
@@ -66,7 +118,7 @@ export const DEFAULT_PARTICLE_MORPH_CONFIG: TemplateCustomConfig = {
   enabledSections: {
     stage: true,
     formations: true,
-    showcase: true,
+    lab: true,
     cta: true,
   },
   ctaText: "开启共创实验",
@@ -133,47 +185,5 @@ export const PARTICLE_MORPH_FORMATIONS: ParticleFormationSpec[] = [
     summary: "三维谐波干涉矩阵，将声学频谱与流体涟漪转译为呼吸般的星海浪峰。",
     detail:
       "多组正交驻波在透视网格平面上叠加共振，光点随波峰抬升而增亮，呈现数字声景的韵律感。",
-  },
-];
-
-export const PARTICLE_MORPH_CASES: ParticleShowcaseCase[] = [
-  {
-    id: "aether-case-01",
-    index: "01",
-    title: "星尘声场 · 互动装置展",
-    enTitle: "AETHER ACOUSTIC PAVILION",
-    category: "实时粒子视觉系统",
-    year: "2026",
-    location: "上海 · 西岸",
-    formationCode: "01 / SPIRAL",
-    image: assetPath("/assets/templates/agency-case-01.png"),
-    caption:
-      "以百万级星尘流体响应观众步频与声场频率，将美术馆中庭转化为可步入的实时数字星云。",
-  },
-  {
-    id: "aether-case-02",
-    index: "02",
-    title: "暗室折射 · 宽银幕数字秀",
-    enTitle: "OBSIDIAN SPECTRUM LIVE",
-    category: "舞台实时渲染",
-    year: "2026",
-    location: "深圳 · 前海",
-    formationCode: "02 / MOBIUS",
-    image: assetPath("/assets/templates/cinema-01.png"),
-    caption:
-      "围绕莫比乌斯拓扑光带构建全包围式实时演播视觉，在零延迟渲染中完成光影与音乐的精密咬合。",
-  },
-  {
-    id: "aether-case-03",
-    index: "03",
-    title: "静默穹顶 · 空间计算展陈",
-    enTitle: "QUANTUM MONOLITH SPACE",
-    category: "空间交互体验",
-    year: "2025",
-    location: "北京 · 798",
-    formationCode: "03 / QUANTUM",
-    image: assetPath("/assets/templates/arch-01.png"),
-    caption:
-      "在极简混凝土建筑尺度中嵌入悬浮量子球体投影，以克制的冷光秩序平衡实体空间与数字场域。",
   },
 ];

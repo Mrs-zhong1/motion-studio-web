@@ -21,6 +21,8 @@ import {
   Save,
   AlertTriangle,
   X,
+  Monitor,
+  Smartphone,
 } from "lucide-react";
 import type { TemplateId } from "@/lib/motion/types";
 import { tactileSound } from "@/lib/motion/TactileSoundEngine";
@@ -32,6 +34,7 @@ import {
   downloadTextFile,
   exportReactProjectZip,
   generateStandaloneTemplateHtml,
+  inlineHtmlAssetImages,
 } from "@/lib/export";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +46,24 @@ interface TemplateMenuItem {
 }
 
 const IMMERSIVE_TEMPLATES: TemplateMenuItem[] = [
+  {
+    id: "gravity-playground",
+    shortName: "重力游乐场 · 物理交互",
+    subtitle: "2D 物理重力与磁力碰撞互动沙盒",
+    dotColor: "#22D3EE",
+  },
+  {
+    id: "web-os-studio",
+    shortName: "云端桌面 · Web OS",
+    subtitle: "多窗口拟态桌面与互动工作台",
+    dotColor: "#60A5FA",
+  },
+  {
+    id: "scroll-explode",
+    shortName: "精密解构 · 3D 拆解",
+    subtitle: "滚动驱动工业级 3D 爆炸视图",
+    dotColor: "#F97316",
+  },
   {
     id: "cinema-stage",
     shortName: "光影剧场 · 电影标杆",
@@ -167,11 +188,14 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
     mode,
     setMode,
     toggleMode,
+    viewportPreview,
+    setViewportPreview,
     config,
     nodeTransforms,
     customMedia,
     universalOverrides,
     freeNodes,
+    updateConfig,
     updatePlugins,
     undo,
     redo,
@@ -188,6 +212,7 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [htmlBusy, setHtmlBusy] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
@@ -289,21 +314,24 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
     freeNodes,
   };
 
-  const handleDownloadStandaloneHtml = () => {
+  const handleDownloadStandaloneHtml = async () => {
+    if (htmlBusy) return;
+    setHtmlBusy(true);
     try {
-      const html = generateStandaloneTemplateHtml(
+      const rawHtml = generateStandaloneTemplateHtml(
         templateId,
         config,
         exportExtras
       );
-      if (typeof html === "string" && html.length > 0) {
+      if (typeof rawHtml === "string" && rawHtml.length > 0) {
+        const html = await inlineHtmlAssetImages(rawHtml);
         downloadTextFile(
           `motion-studio-${templateId}.html`,
           html,
           "text/html;charset=utf-8"
         );
         tactileSound.playChime();
-        showToast("已导出独立 HTML 文件，双击即可在浏览器运行");
+        showToast("已导出独立 HTML（已内嵌离线高清图片），双击即可运行");
         setExportOpen(false);
         return;
       }
@@ -321,6 +349,8 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
       );
       showToast("已导出当前模板的 AI 提示词文档");
       setExportOpen(false);
+    } finally {
+      setHtmlBusy(false);
     }
   };
 
@@ -611,8 +641,54 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
             </button>
           </div>
 
-          {/* Right: Dirty Status / Save / Undo / Redo / Sound / Export */}
+          {/* Right: Viewport Switcher / Dirty Status / Save / Undo / Redo / Sound / Export */}
           <div className="flex shrink-0 items-center gap-1">
+            {/* Desktop / Mobile Viewport Preview Switcher (hidden on < md mobile) */}
+            <div
+              role="group"
+              aria-label="视口预览切换"
+              className="mr-0.5 hidden items-center rounded-lg border border-white/10 bg-white/[0.04] p-0.5 md:inline-flex"
+            >
+              <button
+                type="button"
+                data-testid="viewport-toggle-desktop"
+                onClick={() => {
+                  tactileSound.playClick();
+                  setViewportPreview("desktop");
+                }}
+                aria-pressed={viewportPreview === "desktop"}
+                title="桌面视口预览"
+                className={cn(
+                  "inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition",
+                  viewportPreview === "desktop"
+                    ? "bg-white text-[#080B12] shadow-sm"
+                    : "text-white/65 hover:text-white"
+                )}
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">桌面</span>
+              </button>
+              <button
+                type="button"
+                data-testid="viewport-toggle-mobile"
+                onClick={() => {
+                  tactileSound.playClick();
+                  setViewportPreview("mobile");
+                }}
+                aria-pressed={viewportPreview === "mobile"}
+                title="手机视口预览 (390px)"
+                className={cn(
+                  "inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition",
+                  viewportPreview === "mobile"
+                    ? "bg-white text-[#080B12] shadow-sm"
+                    : "text-white/65 hover:text-white"
+                )}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">手机</span>
+              </button>
+            </div>
+
             {mode === "edit" && (
               <>
                 {isDirty ? (
@@ -730,19 +806,40 @@ export function WhiteboardTopBar({ className }: WhiteboardTopBarProps) {
                     </span>
                   </div>
 
+                  {/* Custom HTML <title> input */}
+                  <div className="mb-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2">
+                    <label
+                      htmlFor="wb-export-page-title"
+                      className="mb-1 block text-[10px] font-medium text-white/60"
+                    >
+                      网页标题 (&lt;title&gt;)
+                    </label>
+                    <input
+                      id="wb-export-page-title"
+                      type="text"
+                      value={config.customPageTitle ?? ""}
+                      onChange={(e) =>
+                        updateConfig({ customPageTitle: e.target.value })
+                      }
+                      placeholder={config.brandName || "输入浏览器标签页标题..."}
+                      className="w-full rounded-lg border border-white/10 bg-black/45 px-2 py-1 text-xs text-white placeholder:text-white/35 outline-none transition focus:border-[#38BDF8]"
+                    />
+                  </div>
+
                   <div className="space-y-1.5">
                     <button
                       type="button"
-                      onClick={handleDownloadStandaloneHtml}
-                      className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10"
+                      disabled={htmlBusy}
+                      onClick={() => void handleDownloadStandaloneHtml()}
+                      className="flex w-full items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10 disabled:opacity-50"
                     >
                       <FileCode2 className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" />
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-white">
-                          导出独立 HTML
+                          {htmlBusy ? "正在内嵌离线图片..." : "导出独立 HTML"}
                         </div>
                         <div className="mt-0.5 text-[11px] text-white/55">
-                          单文件零构建，本地浏览器双击直接打开
+                          单文件内嵌离线高清图片，本地双击直接打开
                         </div>
                       </div>
                     </button>

@@ -462,6 +462,65 @@ function buildInlineWebGLScript(
         col += uAccent * rings * 0.22;
         gl_FragColor = vec4(col, 1.0);
       }`,
+    "gravity-playground": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse - 0.5) * 0.45;
+        float wave = sin(p.x * 2.2 + uTime * 0.45) * cos(p.y * 2.0 - uTime * 0.35);
+        float well = exp(-2.0 * length(p - m));
+        vec3 paper = vec3(0.953, 0.945, 0.922);
+        vec3 sand = vec3(0.906, 0.890, 0.855);
+        vec3 col = mix(paper, sand, smoothstep(-0.7, 0.8, wave) * 0.55);
+        col = mix(col, uAccent, clamp(well * 0.18, 0.0, 0.22));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "web-os-studio": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse - 0.5) * 0.4;
+        float t = uTime * 0.28;
+        float g1 = exp(-1.55 * length(p - vec2(-0.45 + m.x * 0.5, 0.25 + sin(t) * 0.12)));
+        float g2 = exp(-1.8 * length(p - vec2(0.55 - m.x * 0.4, -0.3 + cos(t * 0.8) * 0.12)));
+        vec3 base = vec3(0.035, 0.047, 0.078);
+        vec3 slate = vec3(0.078, 0.106, 0.173);
+        vec3 col = mix(base, slate, clamp(g1 * 0.8 + g2 * 0.5, 0.0, 1.0));
+        col += uAccent * (g1 * 0.18 + g2 * 0.12);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "scroll-explode": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse - 0.5) * 0.3;
+        float grid = exp(-32.0 * abs(fract(p.x * 4.0) - 0.5)) + exp(-32.0 * abs(fract(p.y * 4.0) - 0.5));
+        float halo = exp(-1.9 * length(p - m));
+        vec3 obsidian = vec3(0.031, 0.035, 0.047);
+        vec3 steel = vec3(0.09, 0.10, 0.13);
+        vec3 col = mix(obsidian, steel, clamp(halo * 0.75, 0.0, 1.0));
+        col += vec3(0.18, 0.20, 0.25) * grid * 0.12;
+        col += uAccent * (halo * 0.22);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
   };
   const fragShader = shaderMap[mode];
 
@@ -7178,6 +7237,16 @@ ${cssRules.join("\n")}
     .wb-umot-hover-scale:hover {
       scale: 1.05;
     }
+    .wb-freeform-bg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      min-height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
     .wb-freeform-layer {
       position: absolute;
       top: 0;
@@ -7193,6 +7262,18 @@ ${cssRules.join("\n")}
       pointer-events: auto;
       transform-origin: top left;
       box-sizing: border-box;
+    }
+    .wb-freeform-node.is-effect-node {
+      pointer-events: none;
+    }
+    .wb-freeform-node.is-ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      width: 100vw !important;
+      height: 100vh !important;
+      left: 0 !important;
+      top: 0 !important;
+      pointer-events: none;
     }
     .wb-free-text {
       line-height: 1.25;
@@ -7229,12 +7310,18 @@ ${cssRules.join("\n")}
     }
     .wb-free-effect {
       width: 100%;
-      aspect-ratio: 16 / 10;
-      border-radius: 16px;
+      height: 100%;
+      min-height: 160px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.14);
       background-size: 220% 220%;
       animation: wbUnivAurora ${(10 / speed).toFixed(2)}s ease-in-out infinite;
+    }
+    .wb-free-effect-fluted {
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0px, rgba(255, 255, 255, 0.02) 8px, rgba(0, 0, 0, 0.14) 14px, transparent 20px),
+        radial-gradient(circle at 28% 32%, ${safeAccent}78, transparent 58%),
+        radial-gradient(circle at 74% 68%, rgba(148, 163, 184, 0.34), transparent 56%),
+        linear-gradient(135deg, rgba(10, 12, 18, 0.72), rgba(20, 26, 38, 0.56));
     }
     .wb-free-effect-aurora {
       background-image: radial-gradient(circle at 20% 25%, ${safeAccent}66, transparent 55%), radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.38), transparent 55%), linear-gradient(135deg, #0b0d14, #171c2b, #0e1018);
@@ -7256,6 +7343,14 @@ ${cssRules.join("\n")}
       (function applyUniversalEditorRuntime() {
         var overrides = ${serializedOverrides};
         var freeNodes = ${serializedFreeNodes};
+
+        var FONT_STACKS = {
+          sans: '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+          serif: '"Songti SC", "Noto Serif SC", "STSong", "Source Han Serif SC", Georgia, serif',
+          mono: '"JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace'
+        };
+        var VALID_ALIGNS = { left: true, center: true, right: true };
+        var VALID_BLENDS = { screen: true, "soft-light": true, overlay: true, normal: true };
 
         function isSafeImgSrc(src) {
           if (typeof src !== "string") return false;
@@ -7373,7 +7468,7 @@ ${cssRules.join("\n")}
             var el = document.querySelector('[data-ms-id="' + id.replace(/"/g, "") + '"]');
             if (!el) return;
 
-            if (ov.hidden) {
+            if (ov.deleted || ov.hidden) {
               el.style.setProperty("display", "none", "important");
               return;
             }
@@ -7398,6 +7493,12 @@ ${cssRules.join("\n")}
               var baseSize = parseFloat(window.getComputedStyle(el).fontSize) || 16;
               var nextSize = Math.max(10, Math.min(240, baseSize + ov.fontSizeDelta));
               el.style.setProperty("font-size", nextSize.toFixed(1) + "px", "important");
+            }
+            if (typeof ov.fontFamily === "string" && FONT_STACKS[ov.fontFamily]) {
+              el.style.setProperty("font-family", FONT_STACKS[ov.fontFamily], "important");
+            }
+            if (typeof ov.textAlign === "string" && VALID_ALIGNS[ov.textAlign]) {
+              el.style.setProperty("text-align", ov.textAlign, "important");
             }
             if (isSafeCssColor(ov.color)) {
               el.style.setProperty("color", ov.color.trim(), "important");
@@ -7439,10 +7540,17 @@ ${cssRules.join("\n")}
           if (!document.body.style.position) {
             document.body.style.position = "relative";
           }
+          var bgLayer = document.createElement("div");
+          bgLayer.id = "wb-freeform-bg-layer";
+          bgLayer.className = "wb-freeform-bg-layer";
+          bgLayer.setAttribute("data-freeform-layer", "behind");
+
           var layer = document.createElement("div");
           layer.id = "wb-freeform-layer";
           layer.className = "wb-freeform-layer";
           layer.setAttribute("data-freeform-layer", "true");
+
+          var hasBgNodes = false;
 
           freeNodes.forEach(function (node) {
             if (!node || node.hidden) return;
@@ -7452,10 +7560,18 @@ ${cssRules.join("\n")}
             wrap.style.left = (isFinite(node.x) ? node.x : 120) + "px";
             wrap.style.top = (isFinite(node.y) ? node.y : 120) + "px";
             wrap.style.width = Math.max(40, isFinite(node.width) ? node.width : 280) + "px";
+            if (typeof node.height === "number" && isFinite(node.height) && node.height >= 40) {
+              wrap.style.height = Math.round(node.height) + "px";
+            }
             var sc = isFinite(node.scale) ? Math.min(6, Math.max(0.1, node.scale)) : 1;
             if (sc !== 1) {
               wrap.style.transform = "scale(" + sc.toFixed(3) + ")";
             }
+            if (typeof node.opacity === "number" && isFinite(node.opacity)) {
+              wrap.style.opacity = String(Math.min(1, Math.max(0, node.opacity)));
+            }
+
+            var targetLayer = layer;
 
             if (node.kind === "free-text") {
               var txt = document.createElement("div");
@@ -7463,6 +7579,12 @@ ${cssRules.join("\n")}
               txt.textContent = typeof node.text === "string" ? node.text : node.label || "";
               if (isFinite(node.fontSize) && node.fontSize > 0) {
                 txt.style.fontSize = Math.round(node.fontSize) + "px";
+              }
+              if (typeof node.fontFamily === "string" && FONT_STACKS[node.fontFamily]) {
+                txt.style.fontFamily = FONT_STACKS[node.fontFamily];
+              }
+              if (typeof node.textAlign === "string" && VALID_ALIGNS[node.textAlign]) {
+                txt.style.textAlign = node.textAlign;
               }
               if (isSafeCssColor(node.color)) {
                 txt.style.color = node.color.trim();
@@ -7486,28 +7608,69 @@ ${cssRules.join("\n")}
               if (isFinite(node.fontSize) && node.fontSize > 0) {
                 btn.style.fontSize = Math.round(node.fontSize) + "px";
               }
+              if (typeof node.fontFamily === "string" && FONT_STACKS[node.fontFamily]) {
+                btn.style.fontFamily = FONT_STACKS[node.fontFamily];
+              }
+              if (typeof node.textAlign === "string" && VALID_ALIGNS[node.textAlign]) {
+                btn.style.textAlign = node.textAlign;
+              }
               if (isSafeCssColor(node.color)) {
                 btn.style.color = node.color.trim();
               }
               wrap.appendChild(btn);
             } else if (node.kind === "free-effect") {
+              wrap.classList.add("is-effect-node");
+              var placement = node.effectPlacement === "ambient-backdrop" ? "ambient-backdrop" : "feathered-patch";
+              var blend = typeof node.blendMode === "string" && VALID_BLENDS[node.blendMode] ? node.blendMode : "screen";
+              var feather = typeof node.feather === "number" && isFinite(node.feather) ? Math.min(100, Math.max(0, node.feather)) : 72;
+              var effectOpacity = typeof node.opacity === "number" && isFinite(node.opacity) ? Math.min(1, Math.max(0, node.opacity)) : 0.55;
+              var layerOrder = node.layerOrder === "above-content" ? "above-content" : "behind-content";
+
+              wrap.style.mixBlendMode = blend;
+              wrap.style.opacity = String(effectOpacity);
+              wrap.style.zIndex = layerOrder === "above-content" ? "45" : "0";
+              if (placement === "ambient-backdrop") {
+                wrap.classList.add("is-ambient-backdrop");
+              } else {
+                if (!wrap.style.height) {
+                  wrap.style.height = Math.round((isFinite(node.width) ? node.width : 520) * 0.68) + "px";
+                }
+                if (feather > 0) {
+                  var innerStop = Math.max(0, Math.round(100 - feather));
+                  var maskVal = "radial-gradient(ellipse at center, #000 " + innerStop + "%, transparent 100%)";
+                  wrap.style.maskImage = maskVal;
+                  wrap.style.webkitMaskImage = maskVal;
+                }
+              }
+
               var fx = document.createElement("div");
+              var fxId = node.effectPluginId || node.effectId || "fluted-glass-shader";
               var fxClass =
-                node.effectId === "silk-wave-shader"
+                fxId === "silk-wave-shader"
                   ? "wb-free-effect-silk"
-                  : node.effectId === "chromatic-blob-shader"
+                  : fxId === "chromatic-blob-shader"
                   ? "wb-free-effect-chromatic"
-                  : "wb-free-effect-aurora";
+                  : fxId === "aurora-fluid-shader"
+                  ? "wb-free-effect-aurora"
+                  : "wb-free-effect-fluted";
               fx.className = "wb-free-effect " + fxClass;
               wrap.appendChild(fx);
+
+              if (layerOrder === "behind-content") {
+                targetLayer = bgLayer;
+                hasBgNodes = true;
+              }
             }
 
             if (node.motionPreset && node.motionPreset !== "none") {
               attachMotion(wrap, node.motionPreset, node.trigger || "enter");
             }
-            layer.appendChild(wrap);
+            targetLayer.appendChild(wrap);
           });
 
+          if (hasBgNodes) {
+            document.body.insertBefore(bgLayer, document.body.firstChild);
+          }
           document.body.appendChild(layer);
         }
 
@@ -10471,11 +10634,1049 @@ function buildDepthTunnelStandaloneHtml(config: TemplateConfig): string {
 </html>`;
 }
 
+function resolvePageTitle(config: TemplateConfig, fallbackTitleZh: string): string {
+  const custom = config.customPageTitle?.trim();
+  if (custom) return escapeHtml(custom);
+  return `${escapeHtml(config.brandName || "Motion Studio")} — ${escapeHtml(fallbackTitleZh)}`;
+}
+
+function applyCustomPageTitle(html: string, config: TemplateConfig): string {
+  const custom = config.customPageTitle?.trim();
+  if (!custom) return html;
+  const safe = escapeHtml(custom);
+  return html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safe}</title>`);
+}
+
+function buildGravityPlaygroundStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "引力实验室");
+  const heroTitle = escapeHtml(config.heroTitle || "让界面回归真实物理直觉");
+  const heroSub = escapeHtml(
+    config.heroSubtitle ||
+      "2D 实时重力碰撞与惯性抛投沙盒，拖拽任意胶囊感受弹簧阻尼与空间能量反馈。"
+  );
+  const cta = escapeHtml(config.ctaText || "发起创意实验合作");
+  const accent = sanitizeColor(config.accentColor, "#FF4D2E");
+  const speed = clampSpeed(config.motionSpeed);
+  const pageTitle = resolvePageTitle(config, "引力游乐场 2D 物理碰撞创意站");
+
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showManifesto = isEnabled(config.enabledSections, "manifesto");
+  const showShowcase = isEnabled(config.enabledSections, "showcase");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${pageTitle}</title>
+  <style>
+    :root {
+      --bg: #F3F1EB;
+      --fg: #121214;
+      --muted: #57534E;
+      --line: rgba(18, 18, 20, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .gp-header {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px clamp(20px, 4vw, 56px);
+      background: rgba(243, 241, 235, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: 0.04em; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--accent); }
+    .gp-nav { display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+    @media (max-width: 760px) { .gp-nav { display: none; } }
+    .gp-section { max-width: 1180px; margin: 0 auto; padding: clamp(56px, 7vw, 108px) clamp(20px, 4vw, 56px); }
+    .gp-eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+    h1 { font-size: clamp(34px, 5.8vw, 72px); line-height: 1.08; letter-spacing: -0.03em; max-width: 18ch; }
+    .hero-sub { margin-top: 18px; max-width: 56ch; font-size: clamp(15px, 1.5vw, 18px); line-height: 1.7; color: var(--muted); }
+    .gp-controls { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .gp-btn {
+      border: 1px solid var(--line); background: #FFFFFF; color: var(--fg);
+      padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+    .gp-btn:hover { transform: translateY(-1px); }
+    .gp-btn.primary { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+    .gp-btn.active { background: var(--fg); color: #FFFFFF; border-color: var(--fg); }
+    .gp-arena-wrap {
+      margin-top: 28px; position: relative; height: clamp(360px, 54vh, 520px);
+      border-radius: 26px; border: 1px solid var(--line);
+      background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.9), rgba(235,231,222,0.85));
+      overflow: hidden; touch-action: none; user-select: none;
+    }
+    #gp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+    #gp-canvas.grabbing { cursor: grabbing; }
+    .gp-hud {
+      position: absolute; right: 16px; bottom: 14px; pointer-events: none;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+      background: rgba(243,241,235,0.82); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+    }
+    .gp-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 28px; }
+    .gp-card {
+      background: #FFFFFF; border: 1px solid var(--line); border-radius: 20px; padding: 26px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+    }
+    .gp-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .gp-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; margin-top: 28px; }
+    .gp-case { cursor: pointer; }
+    .gp-tag { display: inline-block; font-family: var(--font-mono); font-size: 11px; color: var(--accent); margin-bottom: 10px; }
+    .gp-modal {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(18, 18, 20, 0.72); backdrop-filter: blur(8px); padding: 20px;
+    }
+    .gp-modal.open { display: flex; }
+    .gp-modal-card {
+      width: min(560px, 100%); background: #FAF9F5; color: var(--fg);
+      border-radius: 24px; padding: 30px; border: 1px solid var(--line);
+    }
+    .gp-cta-box {
+      border-top: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 22px; align-items: flex-start;
+    }
+    .cta-btn {
+      padding: 15px 34px; border-radius: 999px; border: none;
+      background: var(--accent); color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    footer {
+      margin-top: 48px; width: 100%; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--muted); font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+  <header class="gp-header">
+    <div class="brand"><span class="brand-dot"></span>${brand}</div>
+    <nav class="gp-nav">
+      ${showHero ? '<a href="#hero">物理沙盒</a>' : ""}
+      ${showManifesto ? '<a href="#manifesto">实验宣言</a>' : ""}
+      ${showShowcase ? '<a href="#showcase">实验档案</a>' : ""}
+      ${showCta ? '<a href="#cta">合作联络</a>' : ""}
+    </nav>
+  </header>
+
+  ${
+    showHero
+      ? `<section id="hero" class="gp-section">
+    <div class="gp-eyebrow">GRAVITY PLAYGROUND · 2D PHYSICS SANDBOX</div>
+    <h1>${heroTitle}</h1>
+    <p class="hero-sub">${heroSub}</p>
+    <div class="gp-controls">
+      <button type="button" class="gp-btn" id="gp-zero-g">零重力悬浮</button>
+      <button type="button" class="gp-btn primary" id="gp-impulse">引力冲击波</button>
+      <button type="button" class="gp-btn" id="gp-reset">重置排布</button>
+    </div>
+    <div class="gp-arena-wrap" id="gp-arena">
+      <canvas id="gp-canvas"></canvas>
+      <div class="gp-hud" id="gp-hud">GRAVITY 1.0G · 拖拽或抛投任意模块</div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showManifesto
+      ? `<section id="manifesto" class="gp-section" style="border-top:1px solid var(--line);">
+    <div class="gp-eyebrow">01 / PHYSICS PHILOSOPHY</div>
+    <h2 style="font-size:clamp(26px,3.6vw,44px);letter-spacing:-0.02em;">可触摸的界面动力学</h2>
+    <div class="gp-grid-3">
+      <div class="gp-card"><div class="gp-tag">01 · ELASTICITY</div><h3 style="margin-bottom:8px;">真实弹性阻尼</h3><p style="font-size:14px;line-height:1.7;color:var(--muted);">以速度、质量与恢复系数替代生硬线性过渡，每一次拖拽都有清晰重量感。</p></div>
+      <div class="gp-card"><div class="gp-tag">02 · TACTILE</div><h3 style="margin-bottom:8px;">直觉抛投反馈</h3><p style="font-size:14px;line-height:1.7;color:var(--muted);">鼠标与触控均支持直接抓握与惯性甩出，让用户主动探索品牌能力标签。</p></div>
+      <div class="gp-card"><div class="gp-tag">03 · 60FPS</div><h3 style="margin-bottom:8px;">零依赖轻盈运行</h3><p style="font-size:14px;line-height:1.7;color:var(--muted);">纯原生 Canvas 物理积分引擎，离线双击即享丝滑帧率，低功耗零卡顿。</p></div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showShowcase
+      ? `<section id="showcase" class="gp-section" style="border-top:1px solid var(--line);">
+    <div class="gp-eyebrow">02 / INTERACTIVE ARCHIVE</div>
+    <h2 style="font-size:clamp(26px,3.6vw,44px);letter-spacing:-0.02em;">物理交互实验档案</h2>
+    <div class="gp-grid-2">
+      <article class="gp-card gp-case" data-title="弹簧磁场排版系统" data-desc="利用斥力势场驱动中文大标题字形随光标呼吸散开，静止时以临界阻尼精准归位。">
+        <div class="gp-tag">EXP-01 · MAGNETIC TYPE</div>
+        <h3 style="margin-bottom:8px;">弹簧磁场排版系统</h3>
+        <p style="font-size:14px;line-height:1.7;color:var(--muted);">点击查看实验笔记与参数细节 →</p>
+      </article>
+      <article class="gp-card gp-case" data-title="流体碰撞导航胶囊" data-desc="将站点高频标签转化为可抓取碰撞的物理胶囊，兼顾趣味探索与清晰的信息可达性。">
+        <div class="gp-tag">EXP-02 · COLLISION NAV</div>
+        <h3 style="margin-bottom:8px;">流体碰撞导航胶囊</h3>
+        <p style="font-size:14px;line-height:1.7;color:var(--muted);">点击查看实验笔记与参数细节 →</p>
+      </article>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section id="cta" class="gp-section gp-cta-box">
+    <div class="gp-eyebrow">03 / COLLABORATE</div>
+    <h2 style="font-size:clamp(28px,4vw,52px);letter-spacing:-0.025em;">把物理直觉带入你的下一件数字作品</h2>
+    <button type="button" class="cta-btn" id="gp-cta-btn">${cta} ↗</button>
+    <footer>
+      <span>© ${new Date().getFullYear()} ${brand}</span>
+      <span>引力游乐场 · 离线交互单页</span>
+    </footer>
+  </section>`
+      : ""
+  }
+
+  <div class="gp-modal" id="gp-modal" role="dialog" aria-modal="true">
+    <div class="gp-modal-card">
+      <div class="gp-tag">EXPERIMENT DETAIL</div>
+      <h3 id="gp-modal-title" style="font-size:24px;margin-bottom:12px;"></h3>
+      <p id="gp-modal-desc" style="font-size:15px;line-height:1.75;color:var(--muted);margin-bottom:24px;"></p>
+      <button type="button" class="gp-btn active" id="gp-modal-close">关闭窗口</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var canvas = document.getElementById("gp-canvas");
+      var arena = document.getElementById("gp-arena");
+      var hud = document.getElementById("gp-hud");
+      var zeroBtn = document.getElementById("gp-zero-g");
+      var impBtn = document.getElementById("gp-impulse");
+      var resetBtn = document.getElementById("gp-reset");
+      var accent = ${JSON.stringify(accent)};
+      var speed = ${speed.toFixed(2)};
+
+      if (canvas && arena) {
+        var ctx = canvas.getContext("2d");
+        var W = 800, H = 420;
+        var zeroG = false;
+        var labels = ["实时物理引擎", "弹性碰撞", "惯性抛投", "零重力场", "微交互系统", "60FPS 阻尼", "创意实验", "空间排版"];
+        var bodies = [];
+        var dragBody = null, dragOx = 0, dragOy = 0, lastPx = 0, lastPy = 0;
+
+        function resize() {
+          var rect = arena.getBoundingClientRect();
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = Math.max(300, rect.width);
+          H = Math.max(320, rect.height);
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function spawnBodies() {
+          bodies = labels.map(function (text, i) {
+            var bw = Math.min(186, Math.max(118, text.length * 16 + 44));
+            var bh = 48;
+            return {
+              text: text,
+              x: 40 + ((i * 137) % Math.max(120, W - bw - 80)) + bw / 2,
+              y: 50 + Math.floor(i / 3) * 74,
+              vx: (Math.random() - 0.5) * 4,
+              vy: (Math.random() - 0.5) * 2,
+              w: bw,
+              h: bh,
+              r: Math.max(bw, bh) * 0.44,
+              angle: (Math.random() - 0.5) * 0.28,
+              va: (Math.random() - 0.5) * 0.02,
+              fill: i % 3 === 0 ? accent : i % 3 === 1 ? "#121214" : "#FFFFFF",
+              fg: i % 3 === 2 ? "#121214" : "#FFFFFF"
+            };
+          });
+        }
+
+        function getPos(e) {
+          var rect = canvas.getBoundingClientRect();
+          return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        canvas.addEventListener("pointerdown", function (e) {
+          var p = getPos(e);
+          for (var i = bodies.length - 1; i >= 0; i--) {
+            var b = bodies[i];
+            if (Math.abs(p.x - b.x) <= b.w * 0.55 && Math.abs(p.y - b.y) <= b.h * 0.65) {
+              dragBody = b;
+              dragOx = p.x - b.x;
+              dragOy = p.y - b.y;
+              lastPx = p.x;
+              lastPy = p.y;
+              b.vx = 0; b.vy = 0;
+              canvas.classList.add("grabbing");
+              canvas.setPointerCapture(e.pointerId);
+              break;
+            }
+          }
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          if (!dragBody) return;
+          var p = getPos(e);
+          dragBody.vx = (p.x - lastPx) * 0.85;
+          dragBody.vy = (p.y - lastPy) * 0.85;
+          dragBody.x = p.x - dragOx;
+          dragBody.y = p.y - dragOy;
+          lastPx = p.x;
+          lastPy = p.y;
+        });
+        function endDrag() {
+          dragBody = null;
+          canvas.classList.remove("grabbing");
+        }
+        canvas.addEventListener("pointerup", endDrag);
+        canvas.addEventListener("pointercancel", endDrag);
+
+        if (zeroBtn) {
+          zeroBtn.addEventListener("click", function () {
+            zeroG = !zeroG;
+            zeroBtn.classList.toggle("active", zeroG);
+            zeroBtn.textContent = zeroG ? "恢复 1.0G 重力" : "零重力悬浮";
+            if (hud) hud.textContent = (zeroG ? "ZERO-G 0.0G" : "GRAVITY 1.0G") + " · 拖拽或抛投任意模块";
+            if (zeroG) {
+              bodies.forEach(function (b) { b.vy -= 3.5; b.vx += (Math.random() - 0.5) * 4; });
+            }
+          });
+        }
+        if (impBtn) {
+          impBtn.addEventListener("click", function () {
+            bodies.forEach(function (b) {
+              b.vx += (Math.random() - 0.5) * 16;
+              b.vy -= 9 + Math.random() * 7;
+              b.va += (Math.random() - 0.5) * 0.12;
+            });
+          });
+        }
+        if (resetBtn) {
+          resetBtn.addEventListener("click", function () { spawnBodies(); });
+        }
+
+        function step() {
+          ctx.clearRect(0, 0, W, H);
+          var g = zeroG ? 0 : 0.42 * speed;
+          for (var i = 0; i < bodies.length; i++) {
+            var b = bodies[i];
+            if (b !== dragBody && !reduced) {
+              b.vy += g;
+              b.vx *= 0.992;
+              b.vy *= 0.992;
+              b.x += b.vx;
+              b.y += b.vy;
+              b.angle += b.va;
+              b.va *= 0.96;
+
+              var hw = b.w * 0.5, hh = b.h * 0.5;
+              if (b.x - hw < 10) { b.x = 10 + hw; b.vx = Math.abs(b.vx) * 0.76; }
+              if (b.x + hw > W - 10) { b.x = W - 10 - hw; b.vx = -Math.abs(b.vx) * 0.76; }
+              if (b.y - hh < 10) { b.y = 10 + hh; b.vy = Math.abs(b.vy) * 0.76; }
+              if (b.y + hh > H - 10) { b.y = H - 10 - hh; b.vy = -Math.abs(b.vy) * 0.68; b.vx *= 0.92; }
+            }
+          }
+          // Pairwise elastic separation
+          for (var a = 0; a < bodies.length; a++) {
+            for (var c = a + 1; c < bodies.length; c++) {
+              var b1 = bodies[a], b2 = bodies[c];
+              var dx = b2.x - b1.x, dy = b2.y - b1.y;
+              var dist = Math.hypot(dx, dy) || 1;
+              var minDist = (b1.h + b2.h) * 0.68;
+              if (dist < minDist) {
+                var nx = dx / dist, ny = dy / dist;
+                var overlap = (minDist - dist) * 0.5;
+                if (b1 !== dragBody) { b1.x -= nx * overlap; b1.y -= ny * overlap; b1.vx -= nx * 0.9; b1.vy -= ny * 0.9; }
+                if (b2 !== dragBody) { b2.x += nx * overlap; b2.y += ny * overlap; b2.vx += nx * 0.9; b2.vy += ny * 0.9; }
+              }
+            }
+          }
+          // Draw pills
+          bodies.forEach(function (b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.angle);
+            var rx = -b.w / 2, ry = -b.h / 2, rad = b.h / 2;
+            ctx.beginPath();
+            ctx.moveTo(rx + rad, ry);
+            ctx.lineTo(rx + b.w - rad, ry);
+            ctx.quadraticCurveTo(rx + b.w, ry, rx + b.w, ry + rad);
+            ctx.lineTo(rx + b.w, ry + b.h - rad);
+            ctx.quadraticCurveTo(rx + b.w, ry + b.h, rx + b.w - rad, ry + b.h);
+            ctx.lineTo(rx + rad, ry + b.h);
+            ctx.quadraticCurveTo(rx, ry + b.h, rx, ry + b.h - rad);
+            ctx.lineTo(rx, ry + rad);
+            ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+            ctx.closePath();
+            ctx.fillStyle = b.fill;
+            ctx.fill();
+            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = "rgba(18,18,20,0.16)";
+            ctx.stroke();
+            ctx.fillStyle = b.fg;
+            ctx.font = '600 14px "PingFang SC", "Microsoft YaHei", sans-serif';
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(b.text, 0, 1);
+            ctx.restore();
+          });
+          requestAnimationFrame(step);
+        }
+
+        resize();
+        spawnBodies();
+        window.addEventListener("resize", resize);
+        requestAnimationFrame(step);
+      }
+
+      var modal = document.getElementById("gp-modal");
+      var mTitle = document.getElementById("gp-modal-title");
+      var mDesc = document.getElementById("gp-modal-desc");
+      var mClose = document.getElementById("gp-modal-close");
+      function closeModal() { if (modal) modal.classList.remove("open"); }
+      document.querySelectorAll(".gp-case").forEach(function (card) {
+        card.addEventListener("click", function () {
+          if (mTitle) mTitle.textContent = card.getAttribute("data-title") || "";
+          if (mDesc) mDesc.textContent = card.getAttribute("data-desc") || "";
+          if (modal) modal.classList.add("open");
+        });
+      });
+      if (mClose) mClose.addEventListener("click", closeModal);
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+      var ctaBtn = document.getElementById("gp-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到实验合作意向 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildWebOsStudioStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "云境工作室");
+  const heroTitle = escapeHtml(config.heroTitle || "把整个创意工作室装进浏览器桌面");
+  const heroSub = escapeHtml(
+    config.heroSubtitle ||
+      "可自由拖拽、置顶聚焦与一键唤起的多窗口 Web OS 交互工作区，离线双击即刻运行。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约桌面系统定制");
+  const accent = sanitizeColor(config.accentColor, "#38BDF8");
+  const pageTitle = resolvePageTitle(config, "云境桌面 交互式多窗口 Web OS 工作室");
+
+  const showDesktop = isEnabled(config.enabledSections, "desktop");
+  const showApps = isEnabled(config.enabledSections, "apps");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${pageTitle}</title>
+  <style>
+    :root {
+      --bg: #090C14;
+      --fg: #F1F5F9;
+      --muted: #94A3B8;
+      --glass: rgba(18, 22, 34, 0.78);
+      --line: rgba(255, 255, 255, 0.12);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+      overflow-x: clip; -webkit-font-smoothing: antialiased;
+    }
+    .os-bar {
+      position: sticky; top: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px; background: rgba(9, 12, 20, 0.84);
+      backdrop-filter: blur(14px); border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.04em; }
+    .brand-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .os-bar-right { display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); color: var(--muted); }
+    .os-theme-btn {
+      border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--fg);
+      border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+    }
+    .os-stage {
+      position: relative; min-height: 620px; padding: 36px clamp(16px, 4vw, 48px) 96px;
+      background:
+        radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 46%),
+        radial-gradient(circle at 82% 76%, rgba(99, 102, 241, 0.16), transparent 48%),
+        linear-gradient(180deg, #090C14 0%, #0D1220 100%);
+      overflow: hidden;
+    }
+    .os-stage.alt-bg {
+      background:
+        radial-gradient(circle at 75% 24%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 48%),
+        radial-gradient(circle at 20% 78%, rgba(16, 185, 129, 0.14), transparent 46%),
+        linear-gradient(180deg, #080D12 0%, #0F1722 100%);
+    }
+    .os-hero-intro { max-width: 720px; margin-bottom: 28px; position: relative; z-index: 2; }
+    h1 { font-size: clamp(28px, 4.4vw, 52px); line-height: 1.14; letter-spacing: -0.025em; }
+    .hero-sub { margin-top: 12px; color: var(--muted); font-size: 15px; line-height: 1.7; }
+    .os-workspace { position: relative; min-height: 430px; }
+    .os-win {
+      position: absolute; width: min(360px, 90vw);
+      background: var(--glass); backdrop-filter: blur(18px);
+      border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      overflow: hidden; transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .os-win.focused { border-color: var(--accent); }
+    .os-win.closed { display: none; }
+    .os-win-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid var(--line); cursor: grab; user-select: none;
+    }
+    .os-win-head:active { cursor: grabbing; }
+    .os-dots { display: flex; gap: 6px; align-items: center; }
+    .os-close {
+      width: 11px; height: 11px; border-radius: 999px; border: none;
+      background: #F43F5E; cursor: pointer;
+    }
+    .os-dot-amber { width: 11px; height: 11px; border-radius: 999px; background: #F59E0B; opacity: 0.75; }
+    .os-dot-green { width: 11px; height: 11px; border-radius: 999px; background: #10B981; opacity: 0.75; }
+    .os-win-title { font-size: 12px; font-weight: 600; color: var(--fg); }
+    .os-win-body { padding: 16px; font-size: 13px; line-height: 1.7; color: #CBD5E1; }
+    .os-term { font-family: var(--font-mono); font-size: 12px; color: #A5F3FC; }
+    .os-dock {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 70;
+      display: flex; gap: 8px; padding: 8px 12px;
+      background: rgba(15, 20, 32, 0.86); backdrop-filter: blur(16px);
+      border: 1px solid var(--line); border-radius: 999px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+    }
+    .os-dock-btn {
+      border: 1px solid transparent; background: rgba(255, 255, 255, 0.06); color: var(--fg);
+      border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .os-dock-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+    @media (max-width: 768px) {
+      .os-workspace { display: flex; flex-direction: column; gap: 14px; min-height: auto; }
+      .os-win { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; }
+    }
+    .os-section { max-width: 1140px; margin: 0 auto; padding: 72px clamp(20px, 4vw, 48px); border-top: 1px solid var(--line); }
+    .os-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 24px; }
+    .os-mod {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line);
+      border-radius: 16px; padding: 22px; cursor: pointer; transition: border-color 0.2s ease;
+    }
+    .os-mod:hover { border-color: var(--accent); }
+    .cta-btn {
+      margin-top: 22px; padding: 14px 32px; border-radius: 999px; border: none;
+      background: var(--accent); color: #090C14; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    footer {
+      margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--muted); font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+  <header class="os-bar">
+    <div class="brand"><span class="brand-dot"></span>${brand} OS</div>
+    <div class="os-bar-right">
+      <button type="button" class="os-theme-btn" id="os-bg-toggle">切换光场</button>
+      <span id="os-clock">--:--</span>
+    </div>
+  </header>
+
+  ${
+    showDesktop
+      ? `<section id="desktop" class="os-stage">
+    <div class="os-hero-intro">
+      <h1>${heroTitle}</h1>
+      <p class="hero-sub">${heroSub}</p>
+    </div>
+    <div class="os-workspace" id="os-workspace">
+      <article class="os-win focused" data-win="about" style="left: 2%; top: 10px; z-index: 12;">
+        <div class="os-win-head">
+          <div class="os-dots"><button type="button" class="os-close" aria-label="关闭"></button><span class="os-dot-amber"></span><span class="os-dot-green"></span></div>
+          <span class="os-win-title">关于工作室 · About</span>
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">01</span>
+        </div>
+        <div class="os-win-body">
+          <p>${heroSub}</p>
+          <p style="margin-top:10px;color:var(--accent);font-family:var(--font-mono);font-size:12px;">拖拽任意窗口标题栏自由排列桌面空间。</p>
+        </div>
+      </article>
+
+      <article class="os-win" data-win="works" style="left: 34%; top: 56px; z-index: 11;">
+        <div class="os-win-head">
+          <div class="os-dots"><button type="button" class="os-close" aria-label="关闭"></button><span class="os-dot-amber"></span><span class="os-dot-green"></span></div>
+          <span class="os-win-title">精选案例 · Works</span>
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">02</span>
+        </div>
+        <div class="os-win-body">
+          <ul style="list-style:none;display:grid;gap:8px;">
+            <li>• 01 / 空间光学交互官网 — WebGL1 实时渲染</li>
+            <li>• 02 / 建筑数字化展陈系统 — 60fps 动效架构</li>
+            <li>• 03 / 多终端交互设计系统 — 零依赖离线交付</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="os-win" data-win="terminal" style="left: 62%; top: 112px; z-index: 10;">
+        <div class="os-win-head">
+          <div class="os-dots"><button type="button" class="os-close" aria-label="关闭"></button><span class="os-dot-amber"></span><span class="os-dot-green"></span></div>
+          <span class="os-win-title">实时终端 · Terminal</span>
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">03</span>
+        </div>
+        <div class="os-win-body os-term">
+          <div>$ studio --status</div>
+          <div style="color:#E2E8F0;margin-top:6px;">[OK] 窗口合成器已就绪 (60fps)</div>
+          <div style="color:#E2E8F0;">[OK] 离线单页内核运行中</div>
+          <div style="color:var(--accent);margin-top:6px;">$ ready for new commission_</div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <nav class="os-dock" aria-label="桌面 Dock">
+    <button type="button" class="os-dock-btn" data-open="about">关于</button>
+    <button type="button" class="os-dock-btn" data-open="works">案例</button>
+    <button type="button" class="os-dock-btn" data-open="terminal">终端</button>
+  </nav>`
+      : ""
+  }
+
+  ${
+    showApps
+      ? `<section id="apps" class="os-section">
+    <div style="font-family:var(--font-mono);font-size:12px;color:var(--accent);letter-spacing:0.14em;">STUDIO MODULES</div>
+    <h2 style="margin-top:10px;font-size:clamp(24px,3.2vw,38px);">核心数字能力模块</h2>
+    <div class="os-grid">
+      <div class="os-mod" data-open="about"><h3 style="margin-bottom:8px;">交互系统设计</h3><p style="font-size:13px;color:var(--muted);">为品牌构建具备操作系统级秩序感的桌面交互体验。</p></div>
+      <div class="os-mod" data-open="works"><h3 style="margin-bottom:8px;">实时图形与动效</h3><p style="font-size:13px;color:var(--muted);">融合微光玻璃、物理阻尼与轻量 WebGL 氛围光场。</p></div>
+      <div class="os-mod" data-open="terminal"><h3 style="margin-bottom:8px;">高可靠工程交付</h3><p style="font-size:13px;color:var(--muted);">支持 React 工程与离线单页双轨导出，开箱即用。</p></div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section id="cta" class="os-section" style="padding-bottom:108px;">
+    <h2 style="font-size:clamp(26px,3.6vw,44px);">开启你的专属桌面数字体验</h2>
+    <button type="button" class="cta-btn" id="os-cta-btn">${cta} ↗</button>
+    <footer>
+      <span>© ${new Date().getFullYear()} ${brand}</span>
+      <span>云境桌面 · 离线交互单页</span>
+    </footer>
+  </section>`
+      : ""
+  }
+
+  <script>
+    (function () {
+      var topZ = 20;
+      var wins = document.querySelectorAll(".os-win");
+      function focusWin(win) {
+        wins.forEach(function (w) { w.classList.remove("focused"); });
+        win.classList.remove("closed");
+        win.classList.add("focused");
+        topZ += 1;
+        win.style.zIndex = String(topZ);
+      }
+
+      wins.forEach(function (win) {
+        win.addEventListener("pointerdown", function () { focusWin(win); });
+        var closeBtn = win.querySelector(".os-close");
+        if (closeBtn) {
+          closeBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            win.classList.add("closed");
+          });
+        }
+        var head = win.querySelector(".os-win-head");
+        if (head) {
+          head.addEventListener("pointerdown", function (e) {
+            if (window.innerWidth <= 768) return;
+            if (e.target && e.target.classList && e.target.classList.contains("os-close")) return;
+            focusWin(win);
+            var startX = e.clientX, startY = e.clientY;
+            var initL = win.offsetLeft, initT = win.offsetTop;
+            function onMove(ev) {
+              win.style.left = Math.max(0, initL + (ev.clientX - startX)) + "px";
+              win.style.top = Math.max(0, initT + (ev.clientY - startY)) + "px";
+            }
+            function onUp() {
+              window.removeEventListener("pointermove", onMove);
+              window.removeEventListener("pointerup", onUp);
+            }
+            window.addEventListener("pointermove", onMove);
+            window.addEventListener("pointerup", onUp);
+          });
+        }
+      });
+
+      document.querySelectorAll("[data-open]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var id = btn.getAttribute("data-open");
+          var target = document.querySelector('.os-win[data-win="' + id + '"]');
+          if (target) focusWin(target);
+        });
+      });
+
+      var bgToggle = document.getElementById("os-bg-toggle");
+      var desktop = document.getElementById("desktop");
+      if (bgToggle && desktop) {
+        bgToggle.addEventListener("click", function () { desktop.classList.toggle("alt-bg"); });
+      }
+
+      var clock = document.getElementById("os-clock");
+      function updateClock() {
+        if (!clock) return;
+        var d = new Date();
+        var hh = String(d.getHours()).padStart(2, "0");
+        var mm = String(d.getMinutes()).padStart(2, "0");
+        clock.textContent = hh + ":" + mm;
+      }
+      updateClock();
+      window.setInterval(updateClock, 15000);
+
+      var ctaBtn = document.getElementById("os-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到定制预约 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildScrollExplodeStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "解构工坊");
+  const heroTitle = escapeHtml(config.heroTitle || "每一微米结构，随滚动层层显影");
+  const heroSub = escapeHtml(
+    config.heroSubtitle ||
+      "工业级 3D 滚动分层拆解舞台：滑动页面或拖动分解滑块，逐层透视内部精密声光架构。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约工程样机评审");
+  const accent = sanitizeColor(config.accentColor, "#F59E0B");
+  const pageTitle = resolvePageTitle(config, "解构视界 3D 滚动分层拆解旗舰站");
+
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showLayers = isEnabled(config.enabledSections, "layers");
+  const showSpecs = isEnabled(config.enabledSections, "specs");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${pageTitle}</title>
+  <style>
+    :root {
+      --bg: #08090C;
+      --surface: #111319;
+      --fg: #F4F4F5;
+      --muted: #A1A1AA;
+      --line: rgba(244, 244, 245, 0.13);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+      overflow-x: clip; -webkit-font-smoothing: antialiased;
+    }
+    .se-header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 15px clamp(20px, 4vw, 56px);
+      background: rgba(8, 9, 12, 0.86); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.06em; }
+    .brand-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); }
+    .se-meter { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+    .se-section { max-width: 1160px; margin: 0 auto; padding: clamp(56px, 7vw, 100px) clamp(20px, 4vw, 56px); }
+    .se-eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; color: var(--accent); margin-bottom: 14px; }
+    h1 { font-size: clamp(32px, 5.2vw, 64px); line-height: 1.1; letter-spacing: -0.03em; max-width: 18ch; }
+    .hero-sub { margin-top: 16px; max-width: 58ch; color: var(--muted); font-size: 15px; line-height: 1.75; }
+    .se-toolbar {
+      margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+      padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+    }
+    .se-slider { width: min(280px, 100%); accent-color: var(--accent); cursor: pointer; }
+    .se-stage-grid {
+      margin-top: 28px; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 22px; align-items: stretch;
+    }
+    @media (max-width: 860px) { .se-stage-grid { grid-template-columns: 1fr; } }
+    .se-viewport {
+      position: relative; min-height: 440px; border-radius: 22px; border: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+        linear-gradient(180deg, #0D1017 0%, #090B10 100%);
+      display: flex; align-items: center; justify-content: center;
+      perspective: 1100px; overflow: hidden;
+    }
+    .se-stack {
+      position: relative; width: 280px; height: 280px;
+      transform-style: preserve-3d;
+      transform: rotateX(56deg) rotateZ(-36deg);
+      transition: transform 0.25s ease-out;
+    }
+    .se-layer {
+      position: absolute; inset: 28px;
+      border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: space-between; padding: 14px 18px;
+      cursor: pointer; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+    .se-layer.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 34%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), rgba(255, 255, 255, 0.05));
+    }
+    .se-layer-code { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+    .se-layer-name { font-size: 13px; font-weight: 600; }
+    .se-inspector {
+      border-radius: 22px; border: 1px solid var(--line); background: var(--surface);
+      padding: 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    }
+    .se-pill-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .se-pill {
+      border: 1px solid var(--line); background: transparent; color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; font-family: var(--font-mono); font-size: 12px; cursor: pointer;
+    }
+    .se-pill.active { background: var(--accent); color: #08090C; border-color: var(--accent); font-weight: 700; }
+    .se-spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
+    .se-spec-card { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--surface); }
+    .se-spec-val { margin-top: 8px; font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: var(--accent); }
+    .cta-btn {
+      margin-top: 22px; padding: 15px 34px; border-radius: 999px; border: none;
+      background: var(--accent); color: #08090C; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    footer {
+      margin-top: 46px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--muted); font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+  <header class="se-header">
+    <div class="brand"><span class="brand-dot"></span>${brand}</div>
+    <div class="se-meter" id="se-meter">EXPLODE 56%</div>
+  </header>
+
+  ${
+    showHero
+      ? `<section id="hero" class="se-section">
+    <div class="se-eyebrow">SCROLL EXPLODE · 3D LAYER DISASSEMBLY</div>
+    <h1>${heroTitle}</h1>
+    <p class="hero-sub">${heroSub}</p>
+    <div class="se-toolbar">
+      <label for="se-range" style="font-family:var(--font-mono);font-size:12px;color:var(--muted);">手动分解行程</label>
+      <input id="se-range" class="se-slider" type="range" min="0" max="100" value="56" />
+      <span style="font-size:12px;color:var(--muted);">支持页面滚动联动与点击单层检视</span>
+    </div>
+    <div class="se-stage-grid">
+      <div class="se-viewport" id="se-viewport">
+        <div class="se-stack" id="se-stack">
+          <div class="se-layer active" data-idx="0"><span class="se-layer-code">L01</span><span class="se-layer-name">光学微晶盖板</span></div>
+          <div class="se-layer" data-idx="1"><span class="se-layer-code">L02</span><span class="se-layer-name">传感阵列模组</span></div>
+          <div class="se-layer" data-idx="2"><span class="se-layer-code">L03</span><span class="se-layer-name">声学阻尼腔体</span></div>
+          <div class="se-layer" data-idx="3"><span class="se-layer-code">L04</span><span class="se-layer-name">主控计算基板</span></div>
+          <div class="se-layer" data-idx="4"><span class="se-layer-code">L05</span><span class="se-layer-name">一体 CNC 底座</span></div>
+        </div>
+      </div>
+      <aside class="se-inspector">
+        <div>
+          <div class="se-eyebrow" id="se-ins-code">L01 · OPTICAL SHIELD</div>
+          <h2 id="se-ins-title" style="font-size:26px;margin-bottom:12px;">光学微晶盖板</h2>
+          <p id="se-ins-desc" style="font-size:14px;line-height:1.8;color:var(--muted);">0.65mm 纳米微晶抗反射表层，透光率 99.4%，表面莫氏硬度 7 级，兼顾触感与低眩光光学表现。</p>
+        </div>
+        <div class="se-pill-list" id="se-pills">
+          <button type="button" class="se-pill active" data-idx="0">L01</button>
+          <button type="button" class="se-pill" data-idx="1">L02</button>
+          <button type="button" class="se-pill" data-idx="2">L03</button>
+          <button type="button" class="se-pill" data-idx="3">L04</button>
+          <button type="button" class="se-pill" data-idx="4">L05</button>
+        </div>
+      </aside>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showLayers
+      ? `<section id="layers" class="se-section" style="border-top:1px solid var(--line);">
+    <div class="se-eyebrow">01 / FIVE-LAYER ARCHITECTURE</div>
+    <h2 style="font-size:clamp(24px,3.4vw,40px);">五层精密工程架构</h2>
+    <div class="se-spec-grid">
+      <div class="se-spec-card"><div class="se-layer-code">L01 · 光学层</div><p style="margin-top:8px;font-size:13px;color:var(--muted);">抗反射纳米镀膜与微米级防指纹涂层。</p></div>
+      <div class="se-spec-card"><div class="se-layer-code">L02 · 传感层</div><p style="margin-top:8px;font-size:13px;color:var(--muted);">120Hz 高精度多维传感矩阵，公差 ±0.02mm。</p></div>
+      <div class="se-spec-card"><div class="se-layer-code">L03 · 声学层</div><p style="margin-top:8px;font-size:13px;color:var(--muted);">双腔体微孔阻尼，显著抑制高频共振。</p></div>
+      <div class="se-spec-card"><div class="se-layer-code">L04-05 · 计算与机身</div><p style="margin-top:8px;font-size:13px;color:var(--muted);">8 层沉金主板与航空级阳极氧化一体 CNC 底座。</p></div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showSpecs
+      ? `<section id="specs" class="se-section" style="border-top:1px solid var(--line);">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+      <div>
+        <div class="se-eyebrow">02 / ENGINEERING METRICS</div>
+        <h2 style="font-size:clamp(24px,3.4vw,40px);">工程级性能参数矩阵</h2>
+      </div>
+      <div class="se-pill-list">
+        <button type="button" class="se-pill active" id="se-mode-std">标准工况</button>
+        <button type="button" class="se-pill" id="se-mode-pro">极限负载</button>
+      </div>
+    </div>
+    <div class="se-spec-grid">
+      <div class="se-spec-card"><div style="font-size:12px;color:var(--muted);">加工公差精度</div><div class="se-spec-val" id="se-val-tol">±0.02 mm</div></div>
+      <div class="se-spec-card"><div style="font-size:12px;color:var(--muted);">热散逸功率</div><div class="se-spec-val" id="se-val-therm">18.4 W</div></div>
+      <div class="se-spec-card"><div style="font-size:12px;color:var(--muted);">结构响应延迟</div><div class="se-spec-val" id="se-val-lat">1.2 ms</div></div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section id="cta" class="se-section" style="border-top:1px solid var(--line);">
+    <h2 style="font-size:clamp(26px,3.8vw,46px);">预约下一代精密结构联合评审</h2>
+    <button type="button" class="cta-btn" id="se-cta-btn">${cta} ↗</button>
+    <footer>
+      <span>© ${new Date().getFullYear()} ${brand}</span>
+      <span>解构视界 · 离线交互单页</span>
+    </footer>
+  </section>`
+      : ""
+  }
+
+  <script>
+    (function () {
+      var LAYERS = [
+        { code: "L01 · OPTICAL SHIELD", title: "光学微晶盖板", desc: "0.65mm 纳米微晶抗反射表层，透光率 99.4%，表面莫氏硬度 7 级，兼顾触感与低眩光光学表现。" },
+        { code: "L02 · SENSOR MATRIX", title: "传感阵列模组", desc: "120Hz 同步采样传感矩阵，±0.02mm 激光校准定位，确保毫秒级姿态与微压响应。" },
+        { code: "L03 · ACOUSTIC CHAMBER", title: "声学阻尼腔体", desc: "双腔体微孔阻尼与蜂窝消音结构，显著消除机身共振并保持纯净声学频响。" },
+        { code: "L04 · COMPUTE CORE", title: "主控计算基板", desc: "8 层沉金高密度布线架构，集成低功耗实时信号处理器与独立温控传感回路。" },
+        { code: "L05 · CNC CHASSIS", title: "一体 CNC 底座", desc: "整块航空级铝合金五轴精雕成型，微弧喷砂阳极氧化工艺兼顾结构刚性与高效导热。" }
+      ];
+      var slider = document.getElementById("se-range");
+      var meter = document.getElementById("se-meter");
+      var layerEls = document.querySelectorAll(".se-layer");
+      var pillEls = document.querySelectorAll("#se-pills .se-pill");
+      var insCode = document.getElementById("se-ins-code");
+      var insTitle = document.getElementById("se-ins-title");
+      var insDesc = document.getElementById("se-ins-desc");
+      var manualOverride = false;
+
+      function updateExplode(val) {
+        var pct = Math.max(0, Math.min(100, Number(val) || 0));
+        if (meter) meter.textContent = "EXPLODE " + Math.round(pct) + "%";
+        if (slider && Number(slider.value) !== Math.round(pct)) slider.value = String(Math.round(pct));
+        layerEls.forEach(function (el, idx) {
+          var z = (2 - idx) * (pct * 0.72);
+          el.style.transform = "translateZ(" + z.toFixed(1) + "px)";
+        });
+      }
+
+      function selectLayer(idx) {
+        var item = LAYERS[idx] || LAYERS[0];
+        layerEls.forEach(function (el, i) { el.classList.toggle("active", i === idx); });
+        pillEls.forEach(function (el, i) { el.classList.toggle("active", i === idx); });
+        if (insCode) insCode.textContent = item.code;
+        if (insTitle) insTitle.textContent = item.title;
+        if (insDesc) insDesc.textContent = item.desc;
+      }
+
+      if (slider) {
+        slider.addEventListener("input", function () {
+          manualOverride = true;
+          updateExplode(slider.value);
+        });
+      }
+      layerEls.forEach(function (el) {
+        el.addEventListener("click", function () { selectLayer(Number(el.getAttribute("data-idx")) || 0); });
+      });
+      pillEls.forEach(function (el) {
+        el.addEventListener("click", function () { selectLayer(Number(el.getAttribute("data-idx")) || 0); });
+      });
+
+      window.addEventListener("scroll", function () {
+        if (manualOverride) return;
+        var ratio = Math.max(0, Math.min(1, window.scrollY / 420));
+        updateExplode(22 + ratio * 74);
+      }, { passive: true });
+
+      updateExplode(56);
+      selectLayer(0);
+
+      var stdBtn = document.getElementById("se-mode-std");
+      var proBtn = document.getElementById("se-mode-pro");
+      var vTol = document.getElementById("se-val-tol");
+      var vTherm = document.getElementById("se-val-therm");
+      var vLat = document.getElementById("se-val-lat");
+      if (stdBtn && proBtn) {
+        stdBtn.addEventListener("click", function () {
+          stdBtn.classList.add("active"); proBtn.classList.remove("active");
+          if (vTol) vTol.textContent = "±0.02 mm";
+          if (vTherm) vTherm.textContent = "18.4 W";
+          if (vLat) vLat.textContent = "1.2 ms";
+        });
+        proBtn.addEventListener("click", function () {
+          proBtn.classList.add("active"); stdBtn.classList.remove("active");
+          if (vTol) vTol.textContent = "±0.01 mm";
+          if (vTherm) vTherm.textContent = "32.0 W";
+          if (vLat) vLat.textContent = "0.6 ms";
+        });
+      }
+
+      var ctaBtn = document.getElementById("se-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到工程评审预约 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
  * for any of the flagship templates, reflecting every TemplateConfig customization
- * (brandName, heroTitle, heroSubtitle, accentColor, motionSpeed, enableWebGL,
- * enabledSections, ctaText, Whiteboard plugin bindings, and optional whiteboardExtras).
+ * (brandName, customPageTitle, heroTitle, heroSubtitle, accentColor, motionSpeed,
+ * enableWebGL, enabledSections, ctaText, Whiteboard plugin bindings, and optional whiteboardExtras).
  */
 export function generateStandaloneTemplateHtml(
   templateId: TemplateId,
@@ -10535,7 +11736,17 @@ export function generateStandaloneTemplateHtml(
     case "depth-tunnel":
       html = buildDepthTunnelStandaloneHtml(config);
       break;
+    case "gravity-playground":
+      html = buildGravityPlaygroundStandaloneHtml(config);
+      break;
+    case "web-os-studio":
+      html = buildWebOsStudioStandaloneHtml(config);
+      break;
+    case "scroll-explode":
+      html = buildScrollExplodeStandaloneHtml(config);
+      break;
   }
-  const withPlugins = injectWhiteboardPluginRuntime(html, config);
+  const withTitle = applyCustomPageTitle(html, config);
+  const withPlugins = injectWhiteboardPluginRuntime(withTitle, config);
   return injectWhiteboardExtras(withPlugins, config, whiteboardExtras);
 }

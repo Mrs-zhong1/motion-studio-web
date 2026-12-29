@@ -2,10 +2,13 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Box,
+  ChevronDown,
   ChevronLeft,
   Image as ImageIcon,
   Layers,
   MousePointerClick,
+  RotateCcw,
   Sparkles,
   Trash2,
   Type,
@@ -38,45 +41,76 @@ export function StudioLeftPanel({ className }: StudioLeftPanelProps) {
     mode,
     freeNodes,
     scannedLayers,
+    universalOverrides,
     selectedElementId,
     selectElement,
+    updateElementOverride,
     addFreeNode,
     deleteFreeNode,
     showToast,
   } = useWhiteboard();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [deletedSectionOpen, setDeletedSectionOpen] = useState(true);
 
   const groupedLayers = useMemo(() => {
     const images: ScannedLayerItem[] = [];
     const texts: ScannedLayerItem[] = [];
     const buttons: ScannedLayerItem[] = [];
+    const containers: ScannedLayerItem[] = [];
     for (const item of scannedLayers) {
+      if (universalOverrides[item.id]?.deleted) continue;
       if (item.kind === "image") images.push(item);
       else if (item.kind === "button") buttons.push(item);
+      else if (item.kind === "container") containers.push(item);
       else texts.push(item);
     }
-    return { images, texts, buttons };
-  }, [scannedLayers]);
+    return { images, texts, buttons, containers };
+  }, [scannedLayers, universalOverrides]);
+
+  const deletedEntries = useMemo(() => {
+    const labelMap = new Map<string, string>();
+    for (const item of scannedLayers) {
+      labelMap.set(item.id, item.label);
+    }
+    return Object.entries(universalOverrides)
+      .filter(([, ov]) => ov?.deleted === true)
+      .map(([id, ov]) => ({
+        id,
+        label:
+          labelMap.get(id) ||
+          (ov.text ? ov.text.replace(/\s+/g, " ").trim().slice(0, 18) : id),
+      }));
+  }, [universalOverrides, scannedLayers]);
 
   if (mode !== "edit") {
     return null;
   }
 
   const handleInsert = (kind: "free-text" | "free-image" | "free-button" | "free-effect") => {
+    const activeEffectCount =
+      kind === "free-effect"
+        ? freeNodes.filter((n) => n.kind === "free-effect" && !n.hidden).length
+        : 0;
+
     const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
     const offset = (freeNodes.length % 5) * 28;
     addFreeNode(kind, {
       x: 100 + offset,
       y: Math.max(96, Math.round(scrollY + 110 + offset)),
     });
-    const labels: Record<typeof kind, string> = {
-      "free-text": "已插入自由文本，可拖拽或双击改字",
-      "free-image": "已插入自由图片卡，可在右侧替换图片",
-      "free-button": "已插入磁吸交互按钮",
-      "free-effect": "已插入实时光影特效层",
-    };
-    showToast(labels[kind]);
+
+    if (kind === "free-effect" && activeEffectCount >= 2) {
+      showToast("已叠加多个实时特效层，建议控制在 2 层以内以保持流畅");
+    } else {
+      const labels: Record<typeof kind, string> = {
+        "free-text": "已插入自由文本，可拖拽或双击改字",
+        "free-image": "已插入自由图片卡，可在右侧替换图片",
+        "free-button": "已插入磁吸交互按钮",
+        "free-effect": "已插入实时光影特效层",
+      };
+      showToast(labels[kind]);
+    }
     setMobileOpen(false);
   };
 
@@ -364,6 +398,91 @@ export function StudioLeftPanel({ className }: StudioLeftPanelProps) {
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {/* Scanned Card / Block Containers */}
+            {groupedLayers.containers.length > 0 && (
+              <div className="pt-2">
+                <div className="mb-1 px-1 text-[10px] font-medium text-white/40">
+                  卡片与模块 ({groupedLayers.containers.length})
+                </div>
+                <div className="space-y-1">
+                  {groupedLayers.containers.map((item) => {
+                    const active = selectedElementId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          selectElement(item.id, item.kind, item.label);
+                          scrollTargetIntoView(item.id, false);
+                          setMobileOpen(false);
+                        }}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition",
+                          active
+                            ? "bg-[#38BDF8]/18 text-white ring-1 ring-[#38BDF8]/40"
+                            : "text-white/75 hover:bg-white/[0.06] hover:text-white"
+                        )}
+                      >
+                        <Box className="h-3.5 w-3.5 shrink-0 text-sky-300/75" />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Collapsible Deleted Elements Recovery Section */}
+            {deletedEntries.length > 0 && (
+              <div
+                data-testid="deleted-elements-section"
+                className="mt-3 border-t border-white/10 pt-2.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setDeletedSectionOpen((v) => !v)}
+                  className="mb-1.5 flex w-full items-center justify-between rounded-lg px-1 py-1 text-[11px] font-medium text-rose-300/90 transition hover:bg-white/[0.05]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Trash2 className="h-3 w-3" />
+                    <span>已删除元素 ({deletedEntries.length})</span>
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 transition-transform",
+                      !deletedSectionOpen && "-rotate-90"
+                    )}
+                  />
+                </button>
+
+                {deletedSectionOpen && (
+                  <div className="space-y-1">
+                    {deletedEntries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs text-white/65"
+                      >
+                        <span className="truncate line-through opacity-75">
+                          {entry.label}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateElementOverride(entry.id, { deleted: false });
+                            showToast(`已恢复「${entry.label}」`);
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-semibold text-[#7DD3FC] transition hover:bg-[#38BDF8]/25 hover:text-white"
+                        >
+                          <RotateCcw className="h-2.5 w-2.5" />
+                          <span>恢复</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

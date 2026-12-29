@@ -4,6 +4,10 @@ import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { ViewportWebGLGuard } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import {
+  PARTICLE_PALETTE_MAP,
+  type ParticlePalettePreset,
+} from "./config";
 
 export interface ParticleMorphStageProps {
   /** Active target formation index (0: Spiral Galaxy, 1: Mobius, 2: Quantum Sphere, 3: Soundwave Grid) */
@@ -14,10 +18,28 @@ export interface ParticleMorphStageProps {
   motionSpeed?: number;
   /** Normalized scroll progress (0..1) for subtle camera & rotational drift */
   scrollProgress?: number;
+  /** Magnetic vortex swirl strength multiplier (0.3..2.0, default 1.0) */
+  swirlStrength?: number;
+  /** Incrementing counter that triggers a dramatic radial stardust dispersion & re-assembly pulse */
+  dispersionPulse?: number;
+  /** Spectral color palette preset */
+  palettePreset?: ParticlePalettePreset;
   /** Master WebGL toggle */
   enabled?: boolean;
   /** Container className */
   className?: string;
+}
+
+function resolvePaletteColors(
+  preset: ParticlePalettePreset,
+  accentColor: string
+): { primary: string; secondary: string; highlight: string } {
+  const spec = PARTICLE_PALETTE_MAP[preset] ?? PARTICLE_PALETTE_MAP.cosmos;
+  return {
+    primary: preset === "cosmos" ? accentColor || spec.primary : spec.primary,
+    secondary: spec.secondary,
+    highlight: spec.highlight,
+  };
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -54,15 +76,15 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
   float dist = max(-mvPosition.z, 1.2);
 
-  float energyBoost = 1.0 + clamp(aEnergy, 0.0, 1.5) * 0.48;
+  float energyBoost = 1.0 + clamp(aEnergy, 0.0, 1.8) * 0.52;
   float twinkle = 0.84 + 0.16 * sin(uTime * 2.2 + aPhase * 2.7);
-  gl_PointSize = clamp((aScale * energyBoost * 58.0 * uPixelRatio) / dist, 1.4, 22.0);
+  gl_PointSize = clamp((aScale * energyBoost * 58.0 * uPixelRatio) / dist, 1.4, 24.0);
   gl_Position = projectionMatrix * mvPosition;
 
-  float depthFade = smoothstep(26.0, 5.5, dist);
-  vAlpha = clamp(depthFade * twinkle * (0.72 + aEnergy * 0.35), 0.12, 1.0);
+  float depthFade = smoothstep(28.0, 5.5, dist);
+  vAlpha = clamp(depthFade * twinkle * (0.72 + aEnergy * 0.38), 0.12, 1.0);
   vMix = aMix;
-  vEnergy = clamp(aEnergy, 0.0, 1.4);
+  vEnergy = clamp(aEnergy, 0.0, 1.6);
 }
 `;
 
@@ -289,6 +311,9 @@ interface ParticleMorphCanvasProps {
   accentColor: string;
   motionSpeed: number;
   scrollProgress: number;
+  swirlStrength: number;
+  dispersionPulse: number;
+  palettePreset: ParticlePalettePreset;
   isVisible: boolean;
   isMobile: boolean;
   dpr: number;
@@ -299,6 +324,9 @@ function ParticleMorphCanvas({
   accentColor,
   motionSpeed,
   scrollProgress,
+  swirlStrength,
+  dispersionPulse,
+  palettePreset,
   isVisible,
   isMobile,
   dpr,
@@ -309,6 +337,9 @@ function ParticleMorphCanvas({
     accentColor,
     motionSpeed,
     scrollProgress,
+    swirlStrength,
+    dispersionPulse,
+    palettePreset,
     isVisible,
   });
   liveRef.current = {
@@ -316,6 +347,9 @@ function ParticleMorphCanvas({
     accentColor,
     motionSpeed,
     scrollProgress,
+    swirlStrength,
+    dispersionPulse,
+    palettePreset,
     isVisible,
   };
 
@@ -353,6 +387,7 @@ function ParticleMorphCanvas({
 
     const startIdx = Math.max(0, Math.min(3, liveRef.current.formationIndex));
     const currentPositions = new Float32Array(formations[startIdx]);
+    const velocities = new Float32Array(count * 3);
     const scales = new Float32Array(count);
     const mixes = new Float32Array(count);
     const phases = new Float32Array(count);
@@ -380,9 +415,16 @@ function ParticleMorphCanvas({
     geometry.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
     geometry.setAttribute("aEnergy", energyAttr);
 
-    const primaryColor = new THREE.Color(liveRef.current.accentColor || "#38BDF8");
-    const secondaryColor = new THREE.Color("#A78BFA");
-    const highlightColor = new THREE.Color("#F8FAFC");
+    const initPalette = resolvePaletteColors(
+      liveRef.current.palettePreset,
+      liveRef.current.accentColor
+    );
+    const primaryColor = new THREE.Color(initPalette.primary);
+    const secondaryColor = new THREE.Color(initPalette.secondary);
+    const highlightColor = new THREE.Color(initPalette.highlight);
+    const targetPrimaryColor = primaryColor.clone();
+    const targetSecondaryColor = secondaryColor.clone();
+    const targetHighlightColor = highlightColor.clone();
 
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX_SHADER,
@@ -449,9 +491,11 @@ function ParticleMorphCanvas({
     const pointerWorld = new THREE.Vector3();
     const pointerLocal = new THREE.Vector3();
     const invQuat = new THREE.Quaternion();
-    let lastAccent = liveRef.current.accentColor;
+    let lastPaletteKey = `${liveRef.current.palettePreset}:${liveRef.current.accentColor}`;
     let lastFormation = startIdx;
+    let lastDispersionPulse = liveRef.current.dispersionPulse;
     let morphBurst = 0;
+    let dispersionDecay = 0;
     let waveMix = startIdx === 3 ? 1 : 0;
     let elapsed = 0;
     let lastTime = performance.now();
@@ -465,6 +509,10 @@ function ParticleMorphCanvas({
 
       const dt = Math.min(0.05, Math.max(0.008, rawDt));
       const speed = Math.max(0.25, Math.min(2.5, liveRef.current.motionSpeed || 1));
+      const swirl = Math.max(
+        0.3,
+        Math.min(2.0, liveRef.current.swirlStrength ?? 1.0)
+      );
       elapsed += dt * speed;
 
       const activeIdx = Math.max(0, Math.min(3, liveRef.current.formationIndex));
@@ -474,12 +522,69 @@ function ParticleMorphCanvas({
       }
       morphBurst = Math.max(0, morphBurst - dt * 1.45);
 
-      // Update primary color reactively
-      const nextAccent = liveRef.current.accentColor || "#38BDF8";
-      if (nextAccent !== lastAccent) {
-        lastAccent = nextAccent;
-        material.uniforms.uColorPrimary.value.set(nextAccent);
+      // Trigger dramatic radial "星尘爆裂重组" explosion impulse
+      if (liveRef.current.dispersionPulse > lastDispersionPulse) {
+        lastDispersionPulse = liveRef.current.dispersionPulse;
+        dispersionDecay = 1.0;
+        morphBurst = Math.max(morphBurst, 0.85);
+
+        const burstRand = createSeededRandom(
+          (lastDispersionPulse * 7919 + 4242) >>> 0
+        );
+        const burstPowerScale = 0.72 + swirl * 0.34;
+        for (let i = 0; i < count; i++) {
+          const i3 = i * 3;
+          const px0 = currentPositions[i3];
+          const py0 = currentPositions[i3 + 1];
+          const pz0 = currentPositions[i3 + 2];
+          const rLen = Math.sqrt(px0 * px0 + py0 * py0 + pz0 * pz0);
+
+          let dirX: number;
+          let dirY: number;
+          let dirZ: number;
+          if (rLen > 0.12) {
+            const invR = 1 / rLen;
+            dirX = px0 * invR;
+            dirY = py0 * invR;
+            dirZ = pz0 * invR;
+          } else {
+            const theta = burstRand() * Math.PI * 2;
+            const phi = Math.acos(2 * burstRand() - 1);
+            dirX = Math.sin(phi) * Math.cos(theta);
+            dirY = Math.cos(phi);
+            dirZ = Math.sin(phi) * Math.sin(theta);
+          }
+
+          const impulse = (7.2 + burstRand() * 10.8) * burstPowerScale;
+          const jitterX = (burstRand() - 0.5) * 3.4;
+          const jitterY = (burstRand() - 0.5) * 3.4;
+          const jitterZ = (burstRand() - 0.5) * 3.4;
+          const tangentGain = 2.6 * swirl;
+
+          velocities[i3] += dirX * impulse - dirZ * tangentGain + jitterX;
+          velocities[i3 + 1] += dirY * impulse + jitterY;
+          velocities[i3 + 2] += dirZ * impulse + dirX * tangentGain + jitterZ;
+          energies[i] = 1.55;
+        }
       }
+      dispersionDecay = Math.max(0, dispersionDecay - dt * 0.78);
+
+      // Update spectral palette targets & smoothly interpolate uniforms
+      const paletteKey = `${liveRef.current.palettePreset}:${liveRef.current.accentColor}`;
+      if (paletteKey !== lastPaletteKey) {
+        lastPaletteKey = paletteKey;
+        const nextPalette = resolvePaletteColors(
+          liveRef.current.palettePreset,
+          liveRef.current.accentColor
+        );
+        targetPrimaryColor.set(nextPalette.primary);
+        targetSecondaryColor.set(nextPalette.secondary);
+        targetHighlightColor.set(nextPalette.highlight);
+      }
+      const colorEase = 1 - Math.exp(-dt * 5.2);
+      material.uniforms.uColorPrimary.value.lerp(targetPrimaryColor, colorEase);
+      material.uniforms.uColorSecondary.value.lerp(targetSecondaryColor, colorEase);
+      material.uniforms.uColorHighlight.value.lerp(targetHighlightColor, colorEase);
 
       // Smoothly blend live soundwave oscillation
       const targetWaveMix = activeIdx === 3 ? 1.0 : 0.0;
@@ -494,9 +599,9 @@ function ParticleMorphCanvas({
       const targetStrength = pointer.active ? 1.0 : 0.0;
       pointer.strength += (targetStrength - pointer.strength) * (1 - Math.exp(-dt * 7));
 
-      // Gentle camera parallax + scroll depth drift
+      // Gentle camera parallax + scroll depth drift + subtle burst pullback
       const scrollP = Math.max(0, Math.min(1, liveRef.current.scrollProgress || 0));
-      const baseZ = isMobile ? 14.2 : 11.4;
+      const baseZ = (isMobile ? 14.2 : 11.4) + dispersionDecay * 1.15;
       camera.position.x += (pointer.ndcX * 0.95 - camera.position.x) * (1 - Math.exp(-dt * 3.5));
       camera.position.y +=
         (0.2 + pointer.ndcY * 0.55 - scrollP * 0.35 - camera.position.y) *
@@ -506,8 +611,8 @@ function ParticleMorphCanvas({
         (1 - Math.exp(-dt * 3.5));
       camera.lookAt(0, 0, 0);
 
-      // Continuous sculptural rotation per formation
-      const rotRate = activeIdx === 3 ? 0.085 : 0.165;
+      // Continuous sculptural rotation scaled gently by swirlStrength
+      const rotRate = (activeIdx === 3 ? 0.085 : 0.165) * (0.55 + swirl * 0.45);
       points.rotation.y += dt * speed * rotRate;
       const targetRotX =
         activeIdx === 3 ? 0.12 : Math.sin(elapsed * 0.28) * 0.12 + scrollP * 0.25;
@@ -525,15 +630,19 @@ function ParticleMorphCanvas({
       pointerLocal.copy(pointerWorld).applyQuaternion(invQuat);
 
       const targetBuf = formations[activeIdx];
-      const baseLerp = 1 - Math.exp(-dt * (3.6 * speed));
+      // Temporarily relax formation spring during peak dispersion so particles explode outward before re-assembling
+      const springAttenuation = 1 - dispersionDecay * 0.78;
+      const baseLerp = (1 - Math.exp(-dt * (3.6 * speed))) * springAttenuation;
+      const velDamping = Math.exp(-dt * 3.15);
       const hasMagnetic = pointer.strength > 0.02;
-      const interactRadius = 2.65;
+      const interactRadius = 2.1 + swirl * 0.65;
       const interactRadiusSq = interactRadius * interactRadius;
-      const repelGain = 0.24 * pointer.strength;
-      const swirlGain = 0.28 * pointer.strength;
+      const repelGain = (0.16 + swirl * 0.1) * pointer.strength;
+      const swirlGain = 0.3 * swirl * pointer.strength;
       const px = pointerLocal.x;
       const py = pointerLocal.y;
       const pz = pointerLocal.z;
+      const hasVelocity = dispersionDecay > 0.002;
 
       for (let i = 0; i < count; i++) {
         const i3 = i * 3;
@@ -550,16 +659,35 @@ function ParticleMorphCanvas({
         let ny = cy + (ty - cy) * alpha;
         let nz = cz + (tz - cz) * alpha;
 
-        // Add subtle organic swirl while morphing between formations
+        // Integrate radial explosion velocity with exponential drag
+        let vx = velocities[i3];
+        let vy = velocities[i3 + 1];
+        let vz = velocities[i3 + 2];
+        if (
+          hasVelocity ||
+          Math.abs(vx) + Math.abs(vy) + Math.abs(vz) > 0.002
+        ) {
+          nx += vx * dt;
+          ny += vy * dt;
+          nz += vz * dt;
+          vx *= velDamping;
+          vy *= velDamping;
+          vz *= velDamping;
+          velocities[i3] = vx;
+          velocities[i3 + 1] = vy;
+          velocities[i3 + 2] = vz;
+        }
+
+        // Add organic swirl while morphing between formations or re-assembling
         if (morphBurst > 0.01) {
           const dxT = tx - cx;
           const dzT = tz - cz;
-          const swirlStep = morphBurst * 0.032 * morphWeights[i];
+          const swirlStep = morphBurst * 0.032 * swirl * morphWeights[i];
           nx += -dzT * swirlStep;
           nz += dxT * swirlStep;
         }
 
-        let energy = morphBurst * 0.65;
+        let energy = Math.max(morphBurst * 0.65, dispersionDecay * 1.35);
 
         // Real-time 3D pointer magnetic repulsion & swirl vortex
         if (hasMagnetic) {
@@ -574,12 +702,15 @@ function ParticleMorphCanvas({
             const force = falloff * falloff;
             const invDist = 1 / dist;
 
-            // Radial repulsion + tangential 3D vortex swirl
+            // Radial repulsion + tangential 3D vortex swirl scaled by swirlStrength
             nx += (dx * invDist * repelGain - dy * invDist * swirlGain) * force;
             ny += (dy * invDist * repelGain + dx * invDist * swirlGain) * force;
-            nz += (dz * invDist * repelGain * 0.6 + falloff * 0.22 * pointer.strength) * force;
+            nz +=
+              (dz * invDist * repelGain * 0.6 +
+                falloff * 0.22 * swirl * pointer.strength) *
+              force;
 
-            energy = Math.max(energy, force * 1.35 * pointer.strength);
+            energy = Math.max(energy, force * (0.95 + swirl * 0.45) * pointer.strength);
           }
         }
 
@@ -619,10 +750,14 @@ function ParticleMorphCanvas({
 function ParticleMorphFallback({
   accentColor,
   formationIndex,
+  palettePreset,
 }: {
   accentColor: string;
   formationIndex: number;
+  palettePreset: ParticlePalettePreset;
 }) {
+  const colors = resolvePaletteColors(palettePreset, accentColor);
+
   return (
     <div
       aria-hidden="true"
@@ -631,7 +766,7 @@ function ParticleMorphFallback({
       <div
         className="absolute inset-0 opacity-75 transition-opacity duration-700"
         style={{
-          backgroundImage: `radial-gradient(circle at 52% 46%, ${accentColor}30 0%, rgba(167,139,250,0.16) 28%, transparent 62%), radial-gradient(circle at 22% 78%, rgba(56,189,248,0.12) 0%, transparent 45%)`,
+          backgroundImage: `radial-gradient(circle at 52% 46%, ${colors.primary}30 0%, ${colors.secondary}26 28%, transparent 62%), radial-gradient(circle at 22% 78%, ${colors.primary}1F 0%, transparent 45%)`,
         }}
       />
       <svg
@@ -640,14 +775,28 @@ function ParticleMorphFallback({
         fill="none"
       >
         {formationIndex === 0 && (
-          <g stroke={accentColor} strokeOpacity="0.55">
+          <g stroke={colors.primary} strokeOpacity="0.55">
             <ellipse cx="400" cy="250" rx="220" ry="78" strokeDasharray="3 7" />
-            <ellipse cx="400" cy="250" rx="150" ry="52" stroke="#A78BFA" strokeDasharray="2 6" />
-            <ellipse cx="400" cy="250" rx="85" ry="28" stroke="#F8FAFC" strokeDasharray="2 5" />
+            <ellipse
+              cx="400"
+              cy="250"
+              rx="150"
+              ry="52"
+              stroke={colors.secondary}
+              strokeDasharray="2 6"
+            />
+            <ellipse
+              cx="400"
+              cy="250"
+              rx="85"
+              ry="28"
+              stroke={colors.highlight}
+              strokeDasharray="2 5"
+            />
           </g>
         )}
         {formationIndex === 1 && (
-          <g stroke={accentColor} strokeOpacity="0.6">
+          <g stroke={colors.primary} strokeOpacity="0.6">
             <path
               d="M210 250 C250 130, 550 370, 590 250 C550 130, 250 370, 210 250 Z"
               strokeWidth="1.5"
@@ -655,13 +804,13 @@ function ParticleMorphFallback({
             />
             <path
               d="M235 250 C275 155, 525 345, 565 250 C525 155, 275 345, 235 250 Z"
-              stroke="#A78BFA"
+              stroke={colors.secondary}
               strokeDasharray="2 5"
             />
           </g>
         )}
         {formationIndex === 2 && (
-          <g stroke={accentColor} strokeOpacity="0.55">
+          <g stroke={colors.primary} strokeOpacity="0.55">
             <circle cx="400" cy="250" r="108" strokeDasharray="3 6" />
             <ellipse
               cx="400"
@@ -669,7 +818,7 @@ function ParticleMorphFallback({
               rx="195"
               ry="62"
               transform="rotate(-24 400 250)"
-              stroke="#A78BFA"
+              stroke={colors.secondary}
               strokeDasharray="3 5"
             />
             <ellipse
@@ -678,17 +827,26 @@ function ParticleMorphFallback({
               rx="215"
               ry="68"
               transform="rotate(28 400 250)"
-              stroke="#F8FAFC"
+              stroke={colors.highlight}
               strokeOpacity="0.45"
               strokeDasharray="2 6"
             />
           </g>
         )}
         {formationIndex === 3 && (
-          <g stroke={accentColor} strokeOpacity="0.55">
+          <g stroke={colors.primary} strokeOpacity="0.55">
             <path d="M120 260 Q 260 175 400 260 T 680 260" strokeDasharray="3 5" />
-            <path d="M120 295 Q 260 210 400 295 T 680 295" stroke="#A78BFA" strokeDasharray="3 6" />
-            <path d="M120 225 Q 260 140 400 225 T 680 225" stroke="#F8FAFC" strokeOpacity="0.45" strokeDasharray="2 6" />
+            <path
+              d="M120 295 Q 260 210 400 295 T 680 295"
+              stroke={colors.secondary}
+              strokeDasharray="3 6"
+            />
+            <path
+              d="M120 225 Q 260 140 400 225 T 680 225"
+              stroke={colors.highlight}
+              strokeOpacity="0.45"
+              strokeDasharray="2 6"
+            />
           </g>
         )}
       </svg>
@@ -701,10 +859,14 @@ export function ParticleMorphStage({
   accentColor = "#38BDF8",
   motionSpeed = 1,
   scrollProgress = 0,
+  swirlStrength = 1.0,
+  dispersionPulse = 0,
+  palettePreset = "cosmos",
   enabled = true,
   className,
 }: ParticleMorphStageProps) {
   const clampedIndex = Math.max(0, Math.min(3, Math.round(formationIndex)));
+  const clampedSwirl = Math.max(0.3, Math.min(2.0, swirlStrength));
 
   return (
     <ViewportWebGLGuard
@@ -716,6 +878,7 @@ export function ParticleMorphStage({
         <ParticleMorphFallback
           accentColor={accentColor}
           formationIndex={clampedIndex}
+          palettePreset={palettePreset}
         />
       }
     >
@@ -725,6 +888,9 @@ export function ParticleMorphStage({
           accentColor={accentColor}
           motionSpeed={motionSpeed}
           scrollProgress={scrollProgress}
+          swirlStrength={clampedSwirl}
+          dispersionPulse={dispersionPulse}
+          palettePreset={palettePreset}
           isVisible={isVisible}
           isMobile={isMobile}
           dpr={dpr}

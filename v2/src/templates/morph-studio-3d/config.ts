@@ -1,4 +1,3 @@
-import { assetPath } from "@/lib/utils";
 import type { TemplateSectionSpec } from "@/lib/motion";
 import type { TemplateCustomConfig } from "@/lib/whiteboard";
 
@@ -8,6 +7,26 @@ export type LookPresetId =
   | "obsidian"
   | "hologram"
   | "velvet-gold";
+
+export type SculptureFormType = "mobius" | "crystal" | "orbital";
+
+export type StudioLightPreset = "studio" | "dramatic" | "neon";
+
+export interface SculptureFormSpec {
+  id: SculptureFormType;
+  index: string;
+  name: string;
+  enName: string;
+  spec: string;
+}
+
+export interface StudioLightPresetSpec {
+  id: StudioLightPreset;
+  name: string;
+  enName: string;
+  description: string;
+  badge: string;
+}
 
 export interface LookPresetAtmosphere {
   /** Base page background tint */
@@ -87,41 +106,71 @@ export interface LookPreset {
   stage: LookPresetStageParams;
 }
 
-export interface MorphLookbookItem {
-  id: string;
-  index: string;
-  title: string;
-  enTitle: string;
-  category: string;
-  materialSpec: string;
-  presetId: LookPresetId;
-  image: string;
-  caption: string;
-}
+export const SCULPTURE_FORMS: SculptureFormSpec[] = [
+  {
+    id: "mobius",
+    index: "01",
+    name: "莫比乌斯雕塑",
+    enName: "MOBIUS SCULPT",
+    spec: "连续环结流体曲面 · 柔和镜面反射",
+  },
+  {
+    id: "crystal",
+    index: "02",
+    name: "切面晶石",
+    enName: "FACETED CRYSTAL",
+    spec: "建筑多面体棱晶柱 · 锐利切面高光",
+  },
+  {
+    id: "orbital",
+    index: "03",
+    name: "悬浮星环",
+    enName: "ORBITAL GYRO",
+    spec: "嵌套陀螺星环阵列 · 核心引力球体",
+  },
+];
+
+export const STUDIO_LIGHT_PRESETS: StudioLightPresetSpec[] = [
+  {
+    id: "studio",
+    name: "柔和软箱",
+    enName: "SOFT STUDIO",
+    description: "均衡棚拍柔光箱与细腻高光过渡，适合精密材质检视",
+    badge: "SOFTBOX",
+  },
+  {
+    id: "dramatic",
+    name: "戏剧侧光",
+    enName: "DRAMATIC KEY",
+    description: "高对比雕塑侧逆主光与深邃暗部，强化建筑棱角纵深",
+    badge: "CHIAROSCURO",
+  },
+  {
+    id: "neon",
+    name: "赛博轮廓",
+    enName: "CYBER RIM",
+    description: "双色电光轮廓补光与能量线框增强，呈现未来光学张力",
+    badge: "DUAL RIM",
+  },
+];
 
 export const MORPH_STUDIO_SECTIONS: TemplateSectionSpec[] = [
   {
     id: "stage",
     label: "3D 幻形舞台",
-    description: "实时 PBR 物理光影雕塑舞台、一键五态换肤胶囊栏与光学扫描反馈",
+    description: "3 态雕塑形体 × 5 态实时 PBR 材质，360° 交互式物理光影舞台",
     defaultEnabled: true,
   },
   {
     id: "wardrobe",
-    label: "材质工艺谱系",
-    description: "五种实时表面材质与布光方案的参数矩阵，点击即刻同步至舞台",
-    defaultEnabled: true,
-  },
-  {
-    id: "gallery",
-    label: "造型画册",
-    description: "高定视觉画册卡片，支持白板单图替换并一键试穿同款材质",
+    label: "材质谱系与光影实验室",
+    description: "五态实时材质矩阵与棚拍光效、金属质感、表面光泽实时调控台",
     defaultEnabled: true,
   },
   {
     id: "cta",
-    label: "专属定制落款",
-    description: "极简高对比度预约定制落款与品牌页脚",
+    label: "极简定制入口",
+    description: "黑曜建筑风格预约定制落款与实时配置页脚",
     defaultEnabled: true,
   },
 ];
@@ -130,14 +179,13 @@ export const DEFAULT_MORPH_STUDIO_CONFIG: TemplateCustomConfig = {
   brandName: "幻形工坊 · FORMA",
   heroTitle: "一念换肤，实时重塑",
   heroSubtitle:
-    "以实时物理渲染雕塑、多态几何变形与微秒级布光切换，打造可交互的数字造型工坊。",
+    "以三态建筑雕塑形体、五态实时物理材质与棚拍光影实验室，打造 15 种组合可实时调控的数字造型工坊。",
   accentColor: "#F59E0B",
   motionSpeed: 1,
   enableWebGL: true,
   enabledSections: {
     stage: true,
     wardrobe: true,
-    gallery: true,
     cta: true,
   },
   ctaText: "预约材质定制",
@@ -158,8 +206,8 @@ export const LOOK_PRESETS: LookPreset[] = [
     index: "01",
     name: "液态铬银",
     enName: "LIQUID CHROME",
-    tagline: "冷冽镜面多面体晶体与冰蓝棚拍轮廓光",
-    materialNote: "高反射液态铬合金 · 锐利多面体折射",
+    tagline: "冷冽镜面液态合金与冰蓝棚拍轮廓光",
+    materialNote: "高反射液态铬合金 · 锐利镜面折射",
     metrics: {
       metalness: "0.98",
       roughness: "0.08",
@@ -216,7 +264,7 @@ export const LOOK_PRESETS: LookPreset[] = [
     index: "02",
     name: "虹彩琉璃",
     enName: "IRIDESCENT GLASS",
-    tagline: "流体雕塑曲面与紫青双色光学干涉清漆",
+    tagline: "流体光学干涉清漆与紫青双色折射场",
     materialNote: "光学薄膜琉璃 · 紫青双色轮廓补光",
     metrics: {
       metalness: "0.42",
@@ -274,7 +322,7 @@ export const LOOK_PRESETS: LookPreset[] = [
     index: "03",
     name: "哑光黑曜",
     enName: "MATTE OBSIDIAN",
-    tagline: "建筑级微砂黑曜几何体与戏剧暖金主光",
+    tagline: "建筑级微砂黑曜岩质感与戏剧暖金主光",
     materialNote: "微磨砂黑曜岩 · 雕塑侧逆暖金光",
     metrics: {
       metalness: "0.28",
@@ -390,7 +438,7 @@ export const LOOK_PRESETS: LookPreset[] = [
     index: "05",
     name: "暖金丝绒",
     enName: "VELVET GOLD",
-    tagline: "拉丝香槟金雕塑星环与温润雪花石琥珀光场",
+    tagline: "拉丝香槟金雕塑质感与温润雪花石琥珀光场",
     materialNote: "微拉丝香槟金 · 暖琥珀柔光箱",
     metrics: {
       metalness: "0.92",
@@ -442,44 +490,5 @@ export const LOOK_PRESETS: LookPreset[] = [
       envIntensity: 1.9,
       backdropHex: "#0F0C08",
     },
-  },
-];
-
-export const MORPH_LOOKBOOK_ITEMS: MorphLookbookItem[] = [
-  {
-    id: "forma-look-01",
-    index: "01",
-    title: "液态铬银 · 廓形纪",
-    enTitle: "CHROME SILHOUETTE",
-    category: "金属织物实验",
-    materialSpec: "镜面铬银 · 冰蓝轮廓光",
-    presetId: "chrome",
-    image: assetPath("/assets/templates/fashion-01.png"),
-    caption:
-      "将高反射液态金属光泽转译为可流动的服饰轮廓，在暗室柔光箱下呈现雕塑级高光层次。",
-  },
-  {
-    id: "forma-look-02",
-    index: "02",
-    title: "虹彩琉璃 · 光谱袍",
-    enTitle: "PRISM ATELIER",
-    category: "光学干涉材质",
-    materialSpec: "紫青干涉清漆 · 流体曲面",
-    presetId: "iridescent",
-    image: assetPath("/assets/templates/fashion-02.png"),
-    caption:
-      "捕捉随视角迁移的紫青虹彩薄膜反射，让数字礼服与空间器物在光束下呼吸变幻。",
-  },
-  {
-    id: "forma-look-03",
-    index: "03",
-    title: "暖金丝绒 · 器物志",
-    enTitle: "VELVET AMBER",
-    category: "高定空间展陈",
-    materialSpec: "拉丝香槟金 · 琥珀柔光",
-    presetId: "velvet-gold",
-    image: assetPath("/assets/templates/gallery-01.png"),
-    caption:
-      "在微砂黑曜与拉丝香槟金之间建立克制的对比秩序，为旗舰发布与虚拟展厅定调。",
   },
 ];

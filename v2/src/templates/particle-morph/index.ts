@@ -8,9 +8,11 @@ export {
   DEFAULT_PARTICLE_MORPH_CONFIG,
   PARTICLE_MORPH_SECTIONS,
   PARTICLE_MORPH_FORMATIONS,
-  PARTICLE_MORPH_CASES,
+  PARTICLE_PALETTE_PRESETS,
+  PARTICLE_PALETTE_MAP,
 } from "./config";
 export type {
   ParticleFormationSpec,
-  ParticleShowcaseCase,
+  ParticlePalettePreset,
+  ParticlePaletteSpec,
 } from "./config";

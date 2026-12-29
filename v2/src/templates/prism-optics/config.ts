@@ -37,8 +37,8 @@ export const PRISM_OPTICS_SECTIONS: TemplateSectionSpec[] = [
   },
   {
     id: "gallery",
-    label: "景深聚焦画廊",
-    description: "随滚动进入视口中心逐帧锐化的建筑与出版物光学展陈",
+    label: "长虹玻璃透视实验室",
+    description: "覆有真实竖纹长虹玻璃光学幕帘的实景标本，随指针滑移推开玻璃揭示锐利原像",
     defaultEnabled: true,
   },
   {
@@ -116,7 +116,7 @@ export const PRISM_OPTICS_RIBBON_ITEMS: string[] = [
   "柱面棱镜色散",
   "半调点阵光场",
   "四色丝绸流体",
-  "景深聚焦画廊",
+  "长虹玻璃透视",
   "实时光学参数",
   "暗室极光光谱",
   "空间数字展陈",

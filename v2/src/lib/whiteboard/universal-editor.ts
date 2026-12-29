@@ -7,6 +7,7 @@ export type UniversalElementKind =
   | "image"
   | "text"
   | "button"
+  | "container"
   | "background"
   | "free-text"
   | "free-image"
@@ -31,6 +32,16 @@ export type ImageFilterEffect =
   | "soft-blur"
   | "film-grain";
 
+export type ElementFontFamily = "sans" | "serif" | "mono";
+
+export type ElementTextAlign = "left" | "center" | "right";
+
+export type EffectPlacement = "ambient-backdrop" | "feathered-patch";
+
+export type EffectBlendMode = "screen" | "soft-light" | "overlay" | "normal";
+
+export type EffectLayerOrder = "behind-content" | "above-content";
+
 export interface UniversalElementOverride {
   text?: string;
   imageSrc?: string;
@@ -38,11 +49,15 @@ export interface UniversalElementOverride {
   dy: number;
   scale: number;
   fontSizeDelta?: number;
+  fontFamily?: ElementFontFamily;
+  textAlign?: ElementTextAlign;
   color?: string;
   opacity?: number;
   borderRadius?: number;
   zIndex?: number;
   hidden?: boolean;
+  /** True removal via display: none !important (distinct from soft hidden). */
+  deleted?: boolean;
   trigger?: MotionTrigger;
   motionPreset?: MotionPreset;
   imageFilter?: ImageFilterEffect;
@@ -54,13 +69,23 @@ export interface FreeformNode {
   label: string;
   text?: string;
   imageSrc?: string;
-  effectId?: string; // e.g. 'aurora-fluid-shader' | 'silk-wave-shader' | 'chromatic-blob-shader'
+  effectId?: string; // e.g. 'fluted-glass-shader' | 'aurora-fluid-shader' | 'silk-wave-shader' | 'chromatic-blob-shader'
+  effectPluginId?: string;
   x: number;
   y: number;
   width: number;
+  height?: number;
   scale: number;
   color?: string;
   fontSize?: number;
+  fontFamily?: ElementFontFamily;
+  textAlign?: ElementTextAlign;
+  opacity?: number;
+  effectPlacement?: EffectPlacement;
+  blendMode?: EffectBlendMode;
+  feather?: number;
+  syncTemplateAccent?: boolean;
+  layerOrder?: EffectLayerOrder;
   trigger?: MotionTrigger;
   motionPreset?: MotionPreset;
   hidden?: boolean;
@@ -68,7 +93,7 @@ export interface FreeformNode {
 
 export interface ScannedLayerItem {
   id: string;
-  kind: "image" | "text" | "button" | "background";
+  kind: "image" | "text" | "button" | "container" | "background";
   label: string;
   tagName: string;
   previewText?: string;
@@ -107,6 +132,35 @@ const VALID_IMAGE_FILTERS: ReadonlySet<ImageFilterEffect> = new Set([
   "parallax-dof",
   "soft-blur",
   "film-grain",
+]);
+
+const VALID_FONT_FAMILIES: ReadonlySet<ElementFontFamily> = new Set([
+  "sans",
+  "serif",
+  "mono",
+]);
+
+const VALID_TEXT_ALIGNS: ReadonlySet<ElementTextAlign> = new Set([
+  "left",
+  "center",
+  "right",
+]);
+
+const VALID_EFFECT_PLACEMENTS: ReadonlySet<EffectPlacement> = new Set([
+  "ambient-backdrop",
+  "feathered-patch",
+]);
+
+const VALID_EFFECT_BLEND_MODES: ReadonlySet<EffectBlendMode> = new Set([
+  "screen",
+  "soft-light",
+  "overlay",
+  "normal",
+]);
+
+const VALID_EFFECT_LAYER_ORDERS: ReadonlySet<EffectLayerOrder> = new Set([
+  "behind-content",
+  "above-content",
 ]);
 
 const VALID_FREEFORM_KINDS: ReadonlySet<FreeformNode["kind"]> = new Set([
@@ -169,6 +223,18 @@ export function normalizeUniversalOverride(
   ) {
     normalized.fontSizeDelta = override.fontSizeDelta;
   }
+  if (
+    typeof override?.fontFamily === "string" &&
+    VALID_FONT_FAMILIES.has(override.fontFamily as ElementFontFamily)
+  ) {
+    normalized.fontFamily = override.fontFamily as ElementFontFamily;
+  }
+  if (
+    typeof override?.textAlign === "string" &&
+    VALID_TEXT_ALIGNS.has(override.textAlign as ElementTextAlign)
+  ) {
+    normalized.textAlign = override.textAlign as ElementTextAlign;
+  }
   if (typeof override?.color === "string" && override.color.length > 0) {
     normalized.color = override.color;
   }
@@ -186,6 +252,9 @@ export function normalizeUniversalOverride(
   }
   if (typeof override?.hidden === "boolean") {
     normalized.hidden = override.hidden;
+  }
+  if (typeof override?.deleted === "boolean") {
+    normalized.deleted = override.deleted;
   }
 
   return normalized;
@@ -217,6 +286,7 @@ export function normalizeFreeformNode(
   }
 
   const kind = node.kind as FreeformNode["kind"];
+  const isEffect = kind === "free-effect";
   const normalized: FreeformNode = {
     id: node.id,
     kind,
@@ -234,6 +304,12 @@ export function normalizeFreeformNode(
       typeof node.scale === "number" && Number.isFinite(node.scale)
         ? clampNumber(node.scale, 0.1, 6)
         : 1,
+    opacity:
+      typeof node.opacity === "number" && Number.isFinite(node.opacity)
+        ? clampNumber(node.opacity, 0, 1)
+        : isEffect
+          ? 0.55
+          : 1,
     trigger:
       typeof node.trigger === "string" &&
       VALID_MOTION_TRIGGERS.has(node.trigger as MotionTrigger)
@@ -246,15 +322,88 @@ export function normalizeFreeformNode(
         : "none",
   };
 
+  if (typeof node.height === "number" && Number.isFinite(node.height)) {
+    normalized.height = Math.max(40, node.height);
+  } else if (isEffect) {
+    normalized.height = 360;
+  }
+
   if (typeof node.text === "string") {
     normalized.text = node.text;
   }
   if (typeof node.imageSrc === "string" && node.imageSrc.length > 0) {
     normalized.imageSrc = node.imageSrc;
   }
-  if (typeof node.effectId === "string" && node.effectId.length > 0) {
-    normalized.effectId = node.effectId;
+
+  const rawEffectPluginId =
+    typeof node.effectPluginId === "string" && node.effectPluginId.length > 0
+      ? node.effectPluginId
+      : undefined;
+  const rawEffectId =
+    typeof node.effectId === "string" && node.effectId.length > 0
+      ? node.effectId
+      : undefined;
+
+  if (isEffect) {
+    const resolvedEffect = rawEffectPluginId ?? rawEffectId ?? "fluted-glass-shader";
+    normalized.effectPluginId = resolvedEffect;
+    normalized.effectId = rawEffectId ?? resolvedEffect;
+    normalized.effectPlacement =
+      typeof node.effectPlacement === "string" &&
+      VALID_EFFECT_PLACEMENTS.has(node.effectPlacement as EffectPlacement)
+        ? (node.effectPlacement as EffectPlacement)
+        : "feathered-patch";
+    normalized.blendMode =
+      typeof node.blendMode === "string" &&
+      VALID_EFFECT_BLEND_MODES.has(node.blendMode as EffectBlendMode)
+        ? (node.blendMode as EffectBlendMode)
+        : "screen";
+    normalized.feather =
+      typeof node.feather === "number" && Number.isFinite(node.feather)
+        ? clampNumber(node.feather, 0, 100)
+        : 72;
+    normalized.syncTemplateAccent =
+      typeof node.syncTemplateAccent === "boolean"
+        ? node.syncTemplateAccent
+        : true;
+    normalized.layerOrder =
+      typeof node.layerOrder === "string" &&
+      VALID_EFFECT_LAYER_ORDERS.has(node.layerOrder as EffectLayerOrder)
+        ? (node.layerOrder as EffectLayerOrder)
+        : "behind-content";
+  } else {
+    if (rawEffectId) {
+      normalized.effectId = rawEffectId;
+    }
+    if (rawEffectPluginId) {
+      normalized.effectPluginId = rawEffectPluginId;
+    }
+    if (
+      typeof node.effectPlacement === "string" &&
+      VALID_EFFECT_PLACEMENTS.has(node.effectPlacement as EffectPlacement)
+    ) {
+      normalized.effectPlacement = node.effectPlacement as EffectPlacement;
+    }
+    if (
+      typeof node.blendMode === "string" &&
+      VALID_EFFECT_BLEND_MODES.has(node.blendMode as EffectBlendMode)
+    ) {
+      normalized.blendMode = node.blendMode as EffectBlendMode;
+    }
+    if (typeof node.feather === "number" && Number.isFinite(node.feather)) {
+      normalized.feather = clampNumber(node.feather, 0, 100);
+    }
+    if (typeof node.syncTemplateAccent === "boolean") {
+      normalized.syncTemplateAccent = node.syncTemplateAccent;
+    }
+    if (
+      typeof node.layerOrder === "string" &&
+      VALID_EFFECT_LAYER_ORDERS.has(node.layerOrder as EffectLayerOrder)
+    ) {
+      normalized.layerOrder = node.layerOrder as EffectLayerOrder;
+    }
   }
+
   if (typeof node.color === "string" && node.color.length > 0) {
     normalized.color = node.color;
   }
@@ -264,6 +413,18 @@ export function normalizeFreeformNode(
     node.fontSize > 0
   ) {
     normalized.fontSize = node.fontSize;
+  }
+  if (
+    typeof node.fontFamily === "string" &&
+    VALID_FONT_FAMILIES.has(node.fontFamily as ElementFontFamily)
+  ) {
+    normalized.fontFamily = node.fontFamily as ElementFontFamily;
+  }
+  if (
+    typeof node.textAlign === "string" &&
+    VALID_TEXT_ALIGNS.has(node.textAlign as ElementTextAlign)
+  ) {
+    normalized.textAlign = node.textAlign as ElementTextAlign;
   }
   if (typeof node.hidden === "boolean") {
     normalized.hidden = node.hidden;
@@ -308,7 +469,7 @@ function getDefaultFreeformWidth(kind: FreeformNode["kind"]): number {
     case "free-button":
       return 180;
     case "free-effect":
-      return 420;
+      return 520;
   }
 }
 
@@ -327,6 +488,7 @@ export function createFreeformNode(
           text: "双击编辑自由文本",
           color: "#FFFFFF",
           fontSize: 28,
+          opacity: 1,
           motionPreset: "float-up",
         }
       : kind === "free-button"
@@ -334,22 +496,42 @@ export function createFreeformNode(
             text: "探索更多",
             color: "#FFFFFF",
             fontSize: 15,
+            opacity: 1,
             trigger: "hover",
             motionPreset: "magnetic",
           }
         : kind === "free-effect"
           ? {
-              effectId: "aurora-fluid-shader",
+              width: 520,
+              height: 360,
+              effectPlacement: "feathered-patch",
+              blendMode: "screen",
+              feather: 72,
+              syncTemplateAccent: true,
+              layerOrder: "behind-content",
+              opacity: 0.55,
+              effectPluginId: "fluted-glass-shader",
+              effectId: "fluted-glass-shader",
               motionPreset: "none",
             }
           : {
+              opacity: 1,
               motionPreset: "zoom-focus",
             };
+
+  const resolvedInitialEffect =
+    initial?.effectPluginId ?? initial?.effectId;
 
   return (
     normalizeFreeformNode({
       ...defaultsByKind,
       ...initial,
+      ...(kind === "free-effect" && resolvedInitialEffect
+        ? {
+            effectPluginId: resolvedInitialEffect,
+            effectId: resolvedInitialEffect,
+          }
+        : {}),
       id,
       kind,
       label: initial?.label ?? getDefaultFreeformLabel(kind),
@@ -365,6 +547,7 @@ export function createFreeformNode(
       y: 140,
       width: getDefaultFreeformWidth(kind),
       scale: 1,
+      opacity: kind === "free-effect" ? 0.55 : 1,
       trigger: "enter",
       motionPreset: "none",
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import type {
   TemplateConfig,
   TemplateId,
@@ -17,6 +17,21 @@ import {
   CustomMediaStage,
 } from "@/components/whiteboard";
 import { CinematicPreloader } from "@/components/registry";
+import {
+  GravityPlaygroundTemplate,
+  DEFAULT_GRAVITY_PLAYGROUND_CONFIG,
+  GRAVITY_PLAYGROUND_SECTIONS,
+} from "@/templates/gravity-playground";
+import {
+  WebOsStudioTemplate,
+  DEFAULT_WEB_OS_CONFIG,
+  WEB_OS_SECTIONS,
+} from "@/templates/web-os-studio";
+import {
+  ScrollExplodeTemplate,
+  DEFAULT_SCROLL_EXPLODE_CONFIG,
+  SCROLL_EXPLODE_SECTIONS,
+} from "@/templates/scroll-explode";
 import {
   ParticleMorphTemplate,
   DEFAULT_PARTICLE_MORPH_CONFIG,
@@ -119,6 +134,27 @@ interface TemplateRegistryEntry {
 }
 
 const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
+  "gravity-playground": {
+    slug: "gravity-playground",
+    defaultConfig: DEFAULT_GRAVITY_PLAYGROUND_CONFIG,
+    sections: GRAVITY_PLAYGROUND_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "web-os-studio": {
+    slug: "web-os-studio",
+    defaultConfig: DEFAULT_WEB_OS_CONFIG,
+    sections: WEB_OS_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "scroll-explode": {
+    slug: "scroll-explode",
+    defaultConfig: DEFAULT_SCROLL_EXPLODE_CONFIG,
+    sections: SCROLL_EXPLODE_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
   "particle-morph": {
     slug: "particle-morph",
     defaultConfig: DEFAULT_PARTICLE_MORPH_CONFIG,
@@ -241,7 +277,8 @@ const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
 };
 
 function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
-  const { mode, setMode, config, customMedia } = useWhiteboard();
+  const { mode, setMode, config, customMedia, viewportPreview } =
+    useWhiteboard();
   const canvasRef = useRef<HTMLDivElement>(null);
 
   // Allow direct entry into edit mode via ?edit=1 (composes seamlessly with ?project=<id> hydration in WhiteboardProvider)
@@ -253,59 +290,86 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
     }
   }, [setMode]);
 
-  const stagePluginId = config.plugins.stagePlugin;
+  // Entering edit mode suppresses any opening preloader so workbench access has 0ms delay
+  const effectiveConfig = useMemo(() => {
+    if (mode !== "edit") return config;
+    return {
+      ...config,
+      plugins: {
+        ...config.plugins,
+        enablePreloader: false,
+      },
+    };
+  }, [config, mode]);
+
+  const stagePluginId = effectiveConfig.plugins.stagePlugin;
   const hasClassicCustomMedia = !entry.isV3Native && Boolean(customMedia);
   const hasAmbientStagePlugin =
     !entry.isV3Native &&
     !hasClassicCustomMedia &&
     Boolean(stagePluginId) &&
     stagePluginId !== "default" &&
-    config.enableWebGL;
+    effectiveConfig.enableWebGL;
 
   const showClassicPreloader =
-    !entry.isV3Native && Boolean(config.plugins.enablePreloader);
+    mode !== "edit" &&
+    !entry.isV3Native &&
+    Boolean(effectiveConfig.plugins.enablePreloader);
+
+  const isMobilePreview = viewportPreview === "mobile";
 
   const renderTemplate = () => {
     switch (entry.slug) {
+      case "gravity-playground":
+        return <GravityPlaygroundTemplate config={effectiveConfig} />;
+      case "web-os-studio":
+        return <WebOsStudioTemplate config={effectiveConfig} />;
+      case "scroll-explode":
+        return <ScrollExplodeTemplate config={effectiveConfig} />;
       case "particle-morph":
-        return <ParticleMorphTemplate config={config} />;
+        return <ParticleMorphTemplate config={effectiveConfig} />;
       case "morph-studio-3d":
-        return <MorphStudio3DTemplate config={config} />;
+        return <MorphStudio3DTemplate config={effectiveConfig} />;
       case "creator-persona":
-        return <CreatorPersonaTemplate config={config} />;
+        return <CreatorPersonaTemplate config={effectiveConfig} />;
       case "prism-optics":
-        return <PrismOpticsTemplate config={config} />;
+        return <PrismOpticsTemplate config={effectiveConfig} />;
       case "depth-tunnel":
-        return <DepthTunnelTemplate config={config} />;
+        return <DepthTunnelTemplate config={effectiveConfig} />;
       case "cinema-stage":
-        return <CinemaStageTemplate config={config} />;
+        return <CinemaStageTemplate config={effectiveConfig} />;
       case "spatial-3d":
-        return <Spatial3DTemplate config={config} />;
+        return <Spatial3DTemplate config={effectiveConfig} />;
       case "infinite-portfolio":
-        return <InfinitePortfolioTemplate config={config} />;
+        return <InfinitePortfolioTemplate config={effectiveConfig} />;
       case "interactive-pitch":
-        return <InteractivePitchTemplate config={config} />;
+        return <InteractivePitchTemplate config={effectiveConfig} />;
       case "agency":
-        return <AgencyTemplate config={config} />;
+        return <AgencyTemplate config={effectiveConfig} />;
       case "saas":
-        return <SaasTemplate config={config} />;
+        return <SaasTemplate config={effectiveConfig} />;
       case "product-3d":
-        return <Product3DTemplate config={config} />;
+        return <Product3DTemplate config={effectiveConfig} />;
       case "editorial":
-        return <EditorialTemplate config={config} />;
+        return <EditorialTemplate config={effectiveConfig} />;
       case "architecture":
-        return <ArchitectureTemplate config={config} />;
+        return <ArchitectureTemplate config={effectiveConfig} />;
       case "cinematic":
-        return <CinematicTemplate config={config} />;
+        return <CinematicTemplate config={effectiveConfig} />;
       case "fashion":
-        return <FashionTemplate config={config} />;
+        return <FashionTemplate config={effectiveConfig} />;
       case "gallery":
-        return <GalleryTemplate config={config} />;
+        return <GalleryTemplate config={effectiveConfig} />;
     }
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip">
+    <div
+      className={cn(
+        "relative min-h-screen w-full overflow-x-clip",
+        isMobilePreview && "bg-[#06070B]"
+      )}
+    >
       {/* Dedicated Full-Width Studio Top Bar (h-12) */}
       <WhiteboardTopBar />
 
@@ -328,10 +392,10 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
         >
           <StagePluginRenderer
             pluginId={stagePluginId}
-            accentColor={config.accentColor}
-            motionSpeed={config.motionSpeed}
-            params={config.plugins.pluginParams?.[stagePluginId]}
-            enabled={config.enableWebGL}
+            accentColor={effectiveConfig.accentColor}
+            motionSpeed={effectiveConfig.motionSpeed}
+            params={effectiveConfig.plugins.pluginParams?.[stagePluginId]}
+            enabled={effectiveConfig.enableWebGL}
             className="h-full w-full"
           />
         </div>
@@ -341,20 +405,39 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
       {showClassicPreloader && (
         <CinematicPreloader
           contained={false}
-          brandText={config.brandName}
-          accentColor={config.accentColor}
+          brandText={effectiveConfig.brandName}
+          accentColor={effectiveConfig.accentColor}
           bgColor={entry.isDark ? "#07090F" : "#F4F2ED"}
         />
       )}
 
-      {/* Center Canvas Wrapper: Three-Pane Zero-Obscuration Layout */}
+      {/* Center Canvas Wrapper: Three-Pane Zero-Obscuration Layout + Optional Mobile Device Frame */}
       <div
         className={cn(
           "relative pt-12 transition-[padding] duration-200 ease-out",
-          mode === "edit" ? "md:pl-[228px] md:pr-[264px]" : "pl-0 pr-0"
+          mode === "edit" ? "md:pl-[228px] md:pr-[264px]" : "pl-0 pr-0",
+          isMobilePreview && "min-h-screen px-3 pb-10"
         )}
+        style={
+          isMobilePreview
+            ? {
+                backgroundImage:
+                  "radial-gradient(circle at 50% 0%, rgba(56,189,248,0.08), transparent 55%), radial-gradient(rgba(148,163,184,0.14) 1px, transparent 1px)",
+                backgroundSize: "100% 100%, 24px 24px",
+              }
+            : undefined
+        }
       >
-        <div ref={canvasRef} className="relative w-full min-h-[calc(100vh-3rem)]">
+        <div
+          ref={canvasRef}
+          data-viewport-preview={viewportPreview}
+          className={cn(
+            "relative transition-all duration-300 ease-out",
+            isMobilePreview
+              ? "w-full max-w-[390px] mx-auto my-4 rounded-[28px] border border-white/15 shadow-2xl overflow-hidden min-h-[calc(100vh-5rem)] bg-[#08090C]"
+              : "w-full min-h-[calc(100vh-3rem)]"
+          )}
+        >
           {renderTemplate()}
           <FreeformLayer />
           <UniversalCanvasOverlay canvasRef={canvasRef} />

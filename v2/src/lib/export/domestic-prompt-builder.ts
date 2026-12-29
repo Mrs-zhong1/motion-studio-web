@@ -476,6 +476,78 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
         "极简暗室收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
     },
   ],
+  "gravity-playground": [
+    {
+      id: "hero",
+      label: "2D 重力物理碰撞游乐场首屏 (Gravity Physics Stage)",
+      summary:
+        "全屏交互式 2D 重力物理沙盒：胶囊标签与几何卡片真实受重力下落、弹性碰撞与惯性抛投，支持鼠标/触控拖拽甩动、零重力切换、引力扰动脉冲与一键重置排布",
+    },
+    {
+      id: "manifesto",
+      label: "实验宣言与动效原则 (Lab Manifesto)",
+      summary:
+        "高对比度瑞士排版实验宣言区，呈现物理弹性、阻尼反馈与直觉交互三项核心设计哲学",
+    },
+    {
+      id: "showcase",
+      label: "物理交互实验案例墙 (Interactive Experiments)",
+      summary:
+        "双栏高对比度交互实验档案卡片，点击任意实验可打开全屏详情灯箱（支持 ESC 与遮罩关闭）",
+    },
+    {
+      id: "cta",
+      label: "创意实验室合作尾屏与页脚 (CTA & Footer)",
+      summary:
+        "高反差实验收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
+  "web-os-studio": [
+    {
+      id: "desktop",
+      label: "可拖拽多窗口桌面工作室 (Interactive Web OS Desktop)",
+      summary:
+        "顶部极简系统状态栏（含实时时钟与环境主题切换）+ 桌面多扇可自由拖拽、置顶聚焦、最小化与关闭的毛玻璃应用窗口（关于工作室 / 精选案例 / 实时终端 / 视觉实验室）+ 底部悬浮 Dock 栏；移动端（<768px）自动切换为流畅卡片视图零横向溢出",
+    },
+    {
+      id: "apps",
+      label: "核心数字能力模块索引 (Studio Modules)",
+      summary:
+        "极简网格列出交互系统、实时渲染、动效工程与品牌架构四项工作室能力模块，点击可快速唤起对应桌面窗口",
+    },
+    {
+      id: "cta",
+      label: "桌面终端联络尾屏与页脚 (CTA & Footer)",
+      summary:
+        "深邃桌面收尾宣言 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
+  "scroll-explode": [
+    {
+      id: "hero",
+      label: "3D 滚动拆解结构舞台 (Scroll-Driven 3D Exploded Stage)",
+      summary:
+        "精密工业暗室舞台：5 层等轴三维结构组件随页面滚动或手动滑块沿 Z/Y 轴平滑展开与闭合，支持点击任意结构层高亮检视公差、材料与声光工程注解",
+    },
+    {
+      id: "layers",
+      label: "五层精密结构拆解档案 (Layer Architecture)",
+      summary:
+        "光学盖板、传感阵列、声学阻尼腔、主控计算板与一体底座五层结构交互切换，实时联动分解视图与工程参数",
+    },
+    {
+      id: "specs",
+      label: "工程级公差与性能参数矩阵 (Engineering Specs)",
+      summary:
+        "高精度瑞士网格参数矩阵，支持标准工况 / 极限负载双模式实时切换读数",
+    },
+    {
+      id: "cta",
+      label: "样机试产与工程预约尾屏 (CTA & Footer)",
+      summary:
+        "克制的高对比度收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
 };
 
 const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
@@ -496,6 +568,9 @@ const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
   "creator-persona": "个体引力 爆款个人交互名片（Creator Persona / 3D 全息名片与空间作品集）",
   "prism-optics": "棱镜视界 长虹玻璃光学交互站（Prism Optics / 实时光学着色器体验）",
   "depth-tunnel": "时空回廊 3D Z 轴纵深漫游画廊（Depth Tunnel / 三维纵深穿行展廊）",
+  "gravity-playground": "引力游乐场 2D 物理碰撞创意站（Gravity Playground / 真实重力拖拽沙盒）",
+  "web-os-studio": "云境桌面 交互式多窗口 Web OS 工作室（Web OS Studio / 可拖拽视窗与 Dock）",
+  "scroll-explode": "解构视界 3D 滚动分层拆解旗舰站（Scroll Explode / 工业级三维结构分解）",
 };
 
 const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
@@ -516,6 +591,9 @@ const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
   "creator-persona": "Creator Persona Holographic Identity Hub (CreatorPersonaTemplate)",
   "prism-optics": "Prism Optics Fluted Glass Interactive Stage (PrismOpticsTemplate)",
   "depth-tunnel": "Vortex 3D Z-Axis Depth Tunnel Gallery (DepthTunnelTemplate)",
+  "gravity-playground": "Gravity Playground 2D Physics Sandbox (GravityPlaygroundTemplate)",
+  "web-os-studio": "Web OS Studio Interactive Desktop Workspace (WebOsStudioTemplate)",
+  "scroll-explode": "Scroll Explode 3D Layer Disassembly Showcase (ScrollExplodeTemplate)",
 };
 
 const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
@@ -552,6 +630,12 @@ const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
     "全屏光学首屏必须支持实时切换 3 种光学模式（长虹玻璃折射 / 像素半调点阵 / 四色流体网格）并通过滑块即时调节折射强度与棱镜密度；双轨动效文字带随悬停柔和减速；下方画廊卡片随滚动进入视口中心从柔和虚化平滑锐化对焦。",
   "depth-tunnel":
     "3D 时空回廊必须通过真实的 Z 轴三维透视（translate3d Z 坐标插值）随滚动与 01–06 章节按钮/前进后退键平滑向前穿行 6 幅展陈画框，响应鼠标柔和空间倾斜，点击画框可开启全屏策展聚焦（支持 ESC 与遮罩关闭），移动端无横向溢出。",
+  "gravity-playground":
+    "首屏 2D 物理重力游乐场必须运行真实碰撞与重力积分，支持鼠标/触控抓取并抛投胶囊与几何卡片、一键切换零重力、触发引力冲击波与复位排布；案例实验卡片支持点击打开详情灯箱（支持 ESC 与遮罩关闭）。",
+  "web-os-studio":
+    "交互式桌面工作区必须支持拖拽标题栏自由移动窗口、点击任意窗口置顶聚焦、关闭与通过底部 Dock 一键重新打开/唤起窗口，顶部状态栏实时更新时钟并支持氛围光场切换；移动端自动切换为清晰堆叠卡片零横向溢出。",
+  "scroll-explode":
+    "3D 滚动拆解舞台必须随页面滚动及手动分解滑块平滑展开/合拢 5 层等轴三维结构，支持点击任意结构层或下方图层索引高亮检视工程注解，并支持标准工况/极限负载参数切换。",
 };
 
 function isSectionEnabled(
@@ -769,6 +853,36 @@ function getAestheticGuidelines(
           "` 点缀深度刻度标尺、激活展品节点与主 CTA。",
         "- **严禁事项**：严禁退化为普通垂直滚动图片墙；桌面端必须呈现真实的 Z 轴三维透视推拉穿行，移动端（390px）自动优雅切换为无横向溢出的纵深索引体验。",
         "- **交互灵魂**：固定视口三维透视空间随滚轮与 01–06 章节胶囊/前进后退键平滑穿行 6 幅悬浮画框 + 光标柔和空间倾斜视角 + 点击画框进入全屏策展聚焦。",
+      ].join("\n");
+
+    case "gravity-playground":
+      return [
+        "- **模板定位**：引力游乐场 2D 物理碰撞创意实验站（高触感重力沙盒与独立交互实验室）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**暖灰画纸底（`#F3F1EB`）+ 建筑碳黑（`#121214`）+ 清晰几何描边卡片**构成极强辨识度的瑞士实验风格；品牌强调色 `" +
+          accentColor +
+          "` 用于高亮物理胶囊、引力触发器与主 CTA。",
+        "- **严禁事项**：严禁做成死板静态文字排版或廉价发光粒子；物理沙盒必须拥有真实重力加速度、边界弹性反弹与鼠标抓抛交互。",
+        "- **交互灵魂**：鼠标/触控直接抓取并甩动重力胶囊与几何模块 + 零重力悬浮开关 + 引力冲击波脉冲与一键复位 + 案例实验灯箱。",
+      ].join("\n");
+
+    case "web-os-studio":
+      return [
+        "- **模板定位**：云境桌面 交互式多窗口 Web OS 创意工作室（打破常规长图页面的桌面操作系统式体验）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深邃夜幕蓝黑（`#090C14`）+ 细腻磨砂玻璃窗体（`rgba(18,22,34,0.76)`）+ 1px 半透明高光描边**营造沉浸式数字桌面；品牌强调色 `" +
+          accentColor +
+          "` 用于活跃窗口指示、Dock 聚焦点与终端高光。",
+        "- **严禁事项**：严禁做成伪静态桌面截图；窗口必须真正可拖拽移动、可置顶聚焦、可关闭并通过 Dock 重新打开，且移动端无横向溢出。",
+        "- **交互灵魂**：实时顶部系统状态栏 + 多扇可拖拽毛玻璃窗口（关于 / 案例 / 终端 / 视觉实验室）+ 底部悬浮 Dock 快捷唤起。",
+      ].join("\n");
+
+    case "scroll-explode":
+      return [
+        "- **模板定位**：解构视界 3D 滚动分层拆解旗舰站（工业级多层级精密拆解与工程叙事）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**哑光工程曜石黑（`#08090C`）+ 精密钛灰发丝线（`rgba(244,244,245,0.14)`）+ 冰白工程刻度字**营造实验室级精密质感；品牌强调色 `" +
+          accentColor +
+          "` 克制点缀展开比例读数、当前聚焦层与主 CTA。",
+        "- **严禁事项**：严禁使用花哨彩虹光效或静态平面图；5 层三维结构必须随滚动与滑块实时沿 Z/Y 轴分离并联动展示工程注解。",
+        "- **交互灵魂**：滚轮与手动滑块双轨驱动 5 层等轴三维结构展开 + 点击图层实时高亮拆解说明 + 双工况工程规格矩阵切换。",
       ].join("\n");
   }
 }

@@ -8,12 +8,16 @@ export {
   DEFAULT_MORPH_STUDIO_CONFIG,
   MORPH_STUDIO_SECTIONS,
   LOOK_PRESETS,
-  MORPH_LOOKBOOK_ITEMS,
+  SCULPTURE_FORMS,
+  STUDIO_LIGHT_PRESETS,
 } from "./config";
 export type {
   LookPreset,
   LookPresetId,
   LookPresetAtmosphere,
   LookPresetStageParams,
-  MorphLookbookItem,
+  SculptureFormType,
+  SculptureFormSpec,
+  StudioLightPreset,
+  StudioLightPresetSpec,
 } from "./config";

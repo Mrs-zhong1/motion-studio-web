@@ -165,6 +165,27 @@ const ACCENT_PRESETS: Record<TemplateId, { label: string; hex: string }[]> = {
     { label: "冷雾钛银", hex: "#CBD5E1" },
     { label: "苔原翡翠", hex: "#34D399" },
   ],
+  "gravity-playground": [
+    { label: "引力炽橙", hex: "#FF5E3A" },
+    { label: "酸橙荧光", hex: "#A3E635" },
+    { label: "电光天蓝", hex: "#38BDF8" },
+    { label: "脉冲紫晶", hex: "#A78BFA" },
+    { label: "糖果玫红", hex: "#FB7185" },
+  ],
+  "web-os-studio": [
+    { label: "视窗冰蓝", hex: "#38BDF8" },
+    { label: "极光紫晶", hex: "#A78BFA" },
+    { label: "翡翠终端", hex: "#34D399" },
+    { label: "暖金桌面", hex: "#F59E0B" },
+    { label: "珊瑚聚焦", hex: "#FB7185" },
+  ],
+  "scroll-explode": [
+    { label: "精密炽橙", hex: "#F97316" },
+    { label: "阳极钛银", hex: "#94A3B8" },
+    { label: "声学电蓝", hex: "#38BDF8" },
+    { label: "激光翡翠", hex: "#10B981" },
+    { label: "红宝石腔", hex: "#EF4444" },
+  ],
 };
 
 export function LightCustomizerDrawer({

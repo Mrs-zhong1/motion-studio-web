@@ -95,7 +95,10 @@ export type TemplateId =
   | "morph-studio-3d"
   | "creator-persona"
   | "prism-optics"
-  | "depth-tunnel";
+  | "depth-tunnel"
+  | "gravity-playground"
+  | "web-os-studio"
+  | "scroll-explode";
 
 export interface TemplateSectionSpec {
   /** Stable section key matching TemplateConfig.enabledSections */
@@ -128,6 +131,8 @@ export interface WhiteboardPluginBindings {
 export interface TemplateConfig {
   /** Brand or studio name displayed in navbar, hero, and footer */
   brandName: string;
+  /** Optional custom browser tab / exported HTML <title> */
+  customPageTitle?: string;
   /** Primary hero display headline */
   heroTitle: string;
   /** Supporting hero subtitle / manifesto lead */

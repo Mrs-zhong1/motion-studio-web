@@ -4,11 +4,26 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ViewportWebGLGuard } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { LOOK_PRESETS, type LookPreset, type LookPresetId } from "./config";
+import {
+  LOOK_PRESETS,
+  SCULPTURE_FORMS,
+  type LookPreset,
+  type LookPresetId,
+  type SculptureFormType,
+  type StudioLightPreset,
+} from "./config";
 
 export interface MorphSculptureStageProps {
   /** Currently active look preset id */
   activeLookId: LookPresetId;
+  /** Active 3D sculptural form */
+  formType?: SculptureFormType;
+  /** Live metalness offset (-0.5 .. +0.5) from the Studio Lighting Lab */
+  metalnessOffset?: number;
+  /** Live roughness offset (-0.4 .. +0.5) from the Studio Lighting Lab */
+  roughnessOffset?: number;
+  /** Active studio lighting rig preset */
+  lightPreset?: StudioLightPreset;
   /** Motion speed multiplier (from template config) */
   motionSpeed?: number;
   /** External master WebGL toggle */
@@ -19,10 +34,82 @@ export interface MorphSculptureStageProps {
 
 interface MorphCanvasProps {
   preset: LookPreset;
+  formType: SculptureFormType;
+  metalnessOffset: number;
+  roughnessOffset: number;
+  lightPreset: StudioLightPreset;
   motionSpeed: number;
   isVisible: boolean;
   dpr: number;
 }
+
+interface LightRigModifier {
+  keyPos: [number, number, number];
+  rimPos: [number, number, number];
+  fillPos: [number, number, number];
+  keyMult: number;
+  rimMult: number;
+  fillMult: number;
+  ambientMult: number;
+  envMult: number;
+  emissiveAdd: number;
+  wireOpacityAdd: number;
+  rimBlendColor: string | null;
+  rimBlendAmount: number;
+  fillBlendColor: string | null;
+  fillBlendAmount: number;
+}
+
+const LIGHT_RIG_MODIFIERS: Record<StudioLightPreset, LightRigModifier> = {
+  studio: {
+    keyPos: [4.5, 5.2, 4.8],
+    rimPos: [-4.8, 2.4, -3.2],
+    fillPos: [3.2, -3.5, 3.6],
+    keyMult: 1.0,
+    rimMult: 1.0,
+    fillMult: 1.2,
+    ambientMult: 1.18,
+    envMult: 1.15,
+    emissiveAdd: 0,
+    wireOpacityAdd: 0,
+    rimBlendColor: null,
+    rimBlendAmount: 0,
+    fillBlendColor: null,
+    fillBlendAmount: 0,
+  },
+  dramatic: {
+    keyPos: [7.6, 2.6, 1.1],
+    rimPos: [-6.4, 3.8, -4.4],
+    fillPos: [2.2, -4.2, 1.8],
+    keyMult: 1.9,
+    rimMult: 1.45,
+    fillMult: 0.24,
+    ambientMult: 0.3,
+    envMult: 0.72,
+    emissiveAdd: -0.04,
+    wireOpacityAdd: -0.04,
+    rimBlendColor: "#F59E0B",
+    rimBlendAmount: 0.25,
+    fillBlendColor: "#0F172A",
+    fillBlendAmount: 0.5,
+  },
+  neon: {
+    keyPos: [3.6, 4.4, 4.2],
+    rimPos: [-4.2, 2.2, -2.4],
+    fillPos: [4.4, -2.6, 3.2],
+    keyMult: 0.85,
+    rimMult: 2.15,
+    fillMult: 1.65,
+    ambientMult: 0.78,
+    envMult: 1.35,
+    emissiveAdd: 0.28,
+    wireOpacityAdd: 0.26,
+    rimBlendColor: "#22D3EE",
+    rimBlendAmount: 0.55,
+    fillBlendColor: "#EC4899",
+    fillBlendAmount: 0.55,
+  },
+};
 
 /**
  * Generates a high-contrast procedural studio softbox environment via PMREMGenerator
@@ -89,6 +176,10 @@ function buildStudioSoftboxEnv(
 
 function MorphSculptureCanvas({
   preset,
+  formType,
+  metalnessOffset,
+  roughnessOffset,
+  lightPreset,
   motionSpeed,
   isVisible,
   dpr,
@@ -98,22 +189,43 @@ function MorphSculptureCanvas({
 
   const liveRef = useRef({
     preset,
+    formType,
+    metalnessOffset,
+    roughnessOffset,
+    lightPreset,
     motionSpeed,
     isVisible,
     dpr,
   });
-  liveRef.current = { preset, motionSpeed, isVisible, dpr };
+  liveRef.current = {
+    preset,
+    formType,
+    metalnessOffset,
+    roughnessOffset,
+    lightPreset,
+    motionSpeed,
+    isVisible,
+    dpr,
+  };
 
   const morphBurstRef = useRef(0);
   const lastPresetIdRef = useRef<LookPresetId>(preset.id);
+  const lastFormTypeRef = useRef<SculptureFormType>(formType);
+  const lastLightPresetRef = useRef<StudioLightPreset>(lightPreset);
 
-  // Trigger a crisp physical morph burst whenever the active look switches
+  // Trigger a crisp physical morph burst whenever look, form, or light rig switches
   useEffect(() => {
-    if (lastPresetIdRef.current !== preset.id) {
+    if (
+      lastPresetIdRef.current !== preset.id ||
+      lastFormTypeRef.current !== formType ||
+      lastLightPresetRef.current !== lightPreset
+    ) {
       lastPresetIdRef.current = preset.id;
+      lastFormTypeRef.current = formType;
+      lastLightPresetRef.current = lightPreset;
       morphBurstRef.current = 1.0;
     }
-  }, [preset.id]);
+  }, [preset.id, formType, lightPreset]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -193,7 +305,7 @@ function MorphSculptureCanvas({
     const sculptureRoot = new THREE.Group();
     scene.add(sculptureRoot);
 
-    // Shared PBR core material (smoothly mutated per look)
+    // Shared PBR core material (smoothly mutated per look + live lab sliders)
     const coreMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(initialStage.coreColor),
       metalness: initialStage.coreMetalness,
@@ -207,23 +319,19 @@ function MorphSculptureCanvas({
       envMapIntensity: initialStage.envIntensity,
     });
 
-    // 1) Faceted Crystal Core (non-indexed for razor-sharp flat facets)
-    const rawIco = new THREE.IcosahedronGeometry(1.16, 1);
-    const crystalGeo = rawIco.toNonIndexed();
-    rawIco.dispose();
-    crystalGeo.computeVertexNormals();
-    const crystalMesh = new THREE.Mesh(crystalGeo, coreMaterial);
-    crystalMesh.scale.setScalar(initialStage.crystalScale);
-    sculptureRoot.add(crystalMesh);
+    // Precision metallic accent material for rings & gyro gimbals
+    const ringMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(initialStage.ringColor),
+      metalness: initialStage.ringMetalness,
+      roughness: initialStage.ringRoughness,
+      emissive: new THREE.Color(initialStage.ringEmissive),
+      emissiveIntensity: initialStage.ringEmissiveIntensity,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: initialStage.envIntensity * 1.1,
+    });
 
-    // 2) Smooth Sculpted Fluid Core (morphs in for Iridescent & Velvet Gold)
-    const sculptGeo = new THREE.TorusKnotGeometry(0.84, 0.27, 160, 28, 2, 3);
-    const sculptMesh = new THREE.Mesh(sculptGeo, coreMaterial);
-    sculptMesh.scale.setScalar(initialStage.sculptScale);
-    sculptureRoot.add(sculptMesh);
-
-    // 3) Inner Luminous Core (pulses inside Hologram & transparent transitions)
-    const innerCoreGeo = new THREE.OctahedronGeometry(0.68, 0);
+    // Inner luminous core material
     const innerCoreMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(initialStage.rimColor),
       emissive: new THREE.Color(initialStage.coreEmissive),
@@ -231,12 +339,99 @@ function MorphSculptureCanvas({
       metalness: 0.4,
       roughness: 0.2,
     });
-    const innerCoreMesh = new THREE.Mesh(innerCoreGeo, innerCoreMat);
-    innerCoreMesh.scale.setScalar(initialStage.innerCoreScale);
-    sculptureRoot.add(innerCoreMesh);
 
-    // 4) Geodesic Wireframe Cage (electric neon in Hologram, subtle halo otherwise)
-    const wireGeo = new THREE.IcosahedronGeometry(1.5, 1);
+    // =========================================================================
+    // FORM 1: "mobius" — 莫比乌斯雕塑 (Sculpted Torus-Knot Centerpiece)
+    // =========================================================================
+    const mobiusGroup = new THREE.Group();
+    const mobiusGeo = new THREE.TorusKnotGeometry(0.92, 0.28, 180, 32, 2, 3);
+    const mobiusMesh = new THREE.Mesh(mobiusGeo, coreMaterial);
+    mobiusGroup.add(mobiusMesh);
+
+    const mobiusAccentGeo = new THREE.TorusKnotGeometry(0.96, 0.022, 128, 12, 2, 3);
+    const mobiusAccentMesh = new THREE.Mesh(mobiusAccentGeo, ringMaterial);
+    mobiusGroup.add(mobiusAccentMesh);
+
+    mobiusGroup.scale.setScalar(liveRef.current.formType === "mobius" ? 1.06 : 0.001);
+    sculptureRoot.add(mobiusGroup);
+
+    // =========================================================================
+    // FORM 2: "crystal" — 切面晶石 (Multi-Faceted Architectural Crystal Monolith)
+    // =========================================================================
+    const crystalGroup = new THREE.Group();
+
+    const rawIco = new THREE.IcosahedronGeometry(1.16, 1);
+    const crystalGeo = rawIco.toNonIndexed();
+    rawIco.dispose();
+    crystalGeo.computeVertexNormals();
+    const crystalPrimaryMesh = new THREE.Mesh(crystalGeo, coreMaterial);
+    crystalPrimaryMesh.scale.set(0.9, 1.24, 0.9);
+    crystalGroup.add(crystalPrimaryMesh);
+
+    const rawOcta = new THREE.OctahedronGeometry(0.94, 0);
+    const crystalCrossGeo = rawOcta.toNonIndexed();
+    rawOcta.dispose();
+    crystalCrossGeo.computeVertexNormals();
+    const crystalCrossMesh = new THREE.Mesh(crystalCrossGeo, coreMaterial);
+    crystalCrossMesh.rotation.set(Math.PI / 4, Math.PI / 4, 0);
+    crystalCrossMesh.scale.set(1.18, 0.72, 1.18);
+    crystalGroup.add(crystalCrossMesh);
+
+    const crystalShardGeo = new THREE.OctahedronGeometry(0.56, 0);
+    const crystalShardMesh = new THREE.Mesh(crystalShardGeo, innerCoreMat);
+    crystalShardMesh.scale.set(0.7, 1.35, 0.7);
+    crystalGroup.add(crystalShardMesh);
+
+    crystalGroup.scale.setScalar(liveRef.current.formType === "crystal" ? 1.04 : 0.001);
+    sculptureRoot.add(crystalGroup);
+
+    // =========================================================================
+    // FORM 3: "orbital" — 悬浮星环 (Nested Gyroscopic Architectural Rings + Core Sphere)
+    // =========================================================================
+    const orbitalGroup = new THREE.Group();
+
+    const coreSphereGeo = new THREE.SphereGeometry(0.62, 48, 48);
+    const coreSphereMesh = new THREE.Mesh(coreSphereGeo, coreMaterial);
+    orbitalGroup.add(coreSphereMesh);
+
+    const coreHaloGeo = new THREE.IcosahedronGeometry(0.4, 1);
+    const coreHaloMesh = new THREE.Mesh(coreHaloGeo, innerCoreMat);
+    orbitalGroup.add(coreHaloMesh);
+
+    const gyroSpecs: Array<{
+      radius: number;
+      tube: number;
+      tiltX: number;
+      tiltZ: number;
+      speedX: number;
+      speedY: number;
+      speedZ: number;
+      useCoreMat: boolean;
+    }> = [
+      { radius: 0.96, tube: 0.068, tiltX: 0.45, tiltZ: 0.25, speedX: 0.35, speedY: 0.55, speedZ: 0.12, useCoreMat: true },
+      { radius: 1.28, tube: 0.048, tiltX: -0.92, tiltZ: 0.52, speedX: -0.22, speedY: 0.42, speedZ: 0.28, useCoreMat: false },
+      { radius: 1.58, tube: 0.036, tiltX: 1.18, tiltZ: -0.68, speedX: 0.18, speedY: -0.34, speedZ: 0.22, useCoreMat: true },
+      { radius: 1.88, tube: 0.024, tiltX: -0.38, tiltZ: -1.12, speedX: -0.15, speedY: 0.26, speedZ: -0.31, useCoreMat: false },
+    ];
+
+    const gyroGeometries: THREE.TorusGeometry[] = [];
+    const gyroMeshes: THREE.Mesh[] = [];
+    gyroSpecs.forEach((spec) => {
+      const geo = new THREE.TorusGeometry(spec.radius, spec.tube, 28, 128);
+      const mesh = new THREE.Mesh(geo, spec.useCoreMat ? coreMaterial : ringMaterial);
+      mesh.rotation.set(spec.tiltX, 0, spec.tiltZ);
+      orbitalGroup.add(mesh);
+      gyroGeometries.push(geo);
+      gyroMeshes.push(mesh);
+    });
+
+    orbitalGroup.scale.setScalar(liveRef.current.formType === "orbital" ? 1.02 : 0.001);
+    sculptureRoot.add(orbitalGroup);
+
+    // =========================================================================
+    // AMBIENT STAGE ACCENTS (Geodesic Wireframe Cage, Outer Rings, Satellites)
+    // =========================================================================
+    const wireGeo = new THREE.IcosahedronGeometry(1.56, 1);
     const wireMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(initialStage.wireColor),
       wireframe: true,
@@ -249,18 +444,6 @@ function MorphSculptureCanvas({
     wireCageMesh.scale.setScalar(initialStage.wireCageScale);
     sculptureRoot.add(wireCageMesh);
 
-    // 5) 3 Precision Orbiting Metallic Rings
-    const ringMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(initialStage.ringColor),
-      metalness: initialStage.ringMetalness,
-      roughness: initialStage.ringRoughness,
-      emissive: new THREE.Color(initialStage.ringEmissive),
-      emissiveIntensity: initialStage.ringEmissiveIntensity,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: initialStage.envIntensity * 1.1,
-    });
-
     const ringsGroup = new THREE.Group();
     sculptureRoot.add(ringsGroup);
 
@@ -272,15 +455,14 @@ function MorphSculptureCanvas({
       speedY: number;
       speedX: number;
     }> = [
-      { radius: 1.78, tube: 0.024, tiltX: 1.15, tiltZ: 0.32, speedY: 0.34, speedX: 0.12 },
-      { radius: 2.08, tube: 0.032, tiltX: -0.78, tiltZ: 0.65, speedY: -0.24, speedX: 0.18 },
-      { radius: 2.38, tube: 0.016, tiltX: 0.42, tiltZ: -0.95, speedY: 0.19, speedX: -0.14 },
+      { radius: 1.88, tube: 0.018, tiltX: 1.15, tiltZ: 0.32, speedY: 0.32, speedX: 0.1 },
+      { radius: 2.22, tube: 0.022, tiltX: -0.78, tiltZ: 0.65, speedY: -0.22, speedX: 0.16 },
     ];
 
     const ringGeometries: THREE.TorusGeometry[] = [];
     const ringMeshes: THREE.Mesh[] = [];
     ringSpecs.forEach((spec) => {
-      const geo = new THREE.TorusGeometry(spec.radius, spec.tube, 24, 128);
+      const geo = new THREE.TorusGeometry(spec.radius, spec.tube, 20, 128);
       const mesh = new THREE.Mesh(geo, ringMaterial);
       mesh.rotation.set(spec.tiltX, 0, spec.tiltZ);
       ringsGroup.add(mesh);
@@ -288,8 +470,8 @@ function MorphSculptureCanvas({
       ringMeshes.push(mesh);
     });
 
-    // 6) 16 Floating Micro-Satellites
-    const satGeo = new THREE.OctahedronGeometry(0.052, 0);
+    // 16 Floating Micro-Satellites
+    const satGeo = new THREE.OctahedronGeometry(0.05, 0);
     const satellitesGroup = new THREE.Group();
     sculptureRoot.add(satellitesGroup);
 
@@ -307,7 +489,7 @@ function MorphSculptureCanvas({
       const mesh = new THREE.Mesh(satGeo, ringMaterial);
       const goldenAngle = i * 2.3999632;
       const phi = Math.acos(1 - (2 * (i + 0.5)) / 16);
-      const baseRadius = 1.95 + (i % 4) * 0.24;
+      const baseRadius = 2.02 + (i % 4) * 0.22;
       satellitesGroup.add(mesh);
       satellites.push({
         mesh,
@@ -319,8 +501,8 @@ function MorphSculptureCanvas({
       });
     }
 
-    // 7) Subtle Studio Pedestal Reflection Halo
-    const pedestalGeo = new THREE.RingGeometry(1.42, 1.455, 96);
+    // Subtle Studio Pedestal Reflection Halo
+    const pedestalGeo = new THREE.RingGeometry(1.44, 1.48, 96);
     const pedestalMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(initialStage.wireColor),
       transparent: true,
@@ -330,12 +512,14 @@ function MorphSculptureCanvas({
     });
     const pedestalMesh = new THREE.Mesh(pedestalGeo, pedestalMat);
     pedestalMesh.rotation.x = Math.PI / 2;
-    pedestalMesh.position.y = -2.15;
+    pedestalMesh.position.y = -2.18;
     scene.add(pedestalMesh);
 
-    // Reusable target Color objects (zero per-frame GC allocation)
+    // Reusable scratch objects (zero per-frame GC allocation)
     const tmpColorA = new THREE.Color();
     const tmpColorB = new THREE.Color();
+    const tmpColorC = new THREE.Color();
+    const tmpVec3 = new THREE.Vector3();
 
     // Pointer 360° orbit state
     let isPointerDown = false;
@@ -413,7 +597,6 @@ function MorphSculptureCanvas({
       renderer.setPixelRatio(Math.min(liveRef.current.dpr, 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // Slightly pull camera back on narrow portrait viewports so rings never clip
       camera.position.z = w < 640 ? 7.4 : 6.2;
       camera.updateProjectionMatrix();
     });
@@ -437,8 +620,10 @@ function MorphSculptureCanvas({
       elapsed += dt * speed;
 
       const stage = liveRef.current.preset.stage;
-      const damp = 1 - Math.exp(-dt * 6.5);
-      const fastDamp = 1 - Math.exp(-dt * 9.0);
+      const activeForm = liveRef.current.formType;
+      const rigMod = LIGHT_RIG_MODIFIERS[liveRef.current.lightPreset];
+      const damp = 1 - Math.exp(-dt * 6.8);
+      const fastDamp = 1 - Math.exp(-dt * 9.2);
 
       // Decay morph burst impulse
       if (morphBurstRef.current > 0.001) {
@@ -448,9 +633,9 @@ function MorphSculptureCanvas({
       }
       const burst = morphBurstRef.current;
 
-      // Gentle idle rotation + kinetic spin burst during look switch
+      // Gentle idle rotation + kinetic spin burst during look/form switch
       if (!isPointerDown) {
-        targetRotY += dt * (0.24 * speed + burst * 4.2);
+        targetRotY += dt * (0.24 * speed + burst * 4.0);
       }
       currentRotY += (targetRotY + hoverOffsetX - currentRotY) * fastDamp;
       currentRotX += (targetRotX + hoverOffsetY - currentRotX) * fastDamp;
@@ -459,50 +644,74 @@ function MorphSculptureCanvas({
       sculptureRoot.rotation.x = currentRotX;
       sculptureRoot.position.y = Math.sin(elapsed * 1.15) * 0.1;
 
-      // Elastic scale pulse during look switch
-      const pulseScale = 1 + Math.sin(burst * Math.PI) * 0.14;
+      // Elastic scale pulse during look/form switch
+      const pulseScale = 1 + Math.sin(burst * Math.PI) * 0.12;
       sculptureRoot.scale.setScalar(pulseScale);
 
-      // Morph multi-part silhouette scales smoothly
+      // =======================================================================
+      // Smoothly morph between the 3 sculptural forms
+      // =======================================================================
+      const targetMobiusScale = activeForm === "mobius" ? 1.06 : 0.001;
+      const nextMobiusScale = THREE.MathUtils.lerp(
+        mobiusGroup.scale.x,
+        targetMobiusScale,
+        damp
+      );
+      mobiusGroup.scale.setScalar(nextMobiusScale);
+      mobiusGroup.visible = nextMobiusScale > 0.015;
+      if (mobiusGroup.visible) {
+        mobiusMesh.rotation.z -= dt * 0.16 * speed;
+        mobiusAccentMesh.rotation.z += dt * 0.24 * speed;
+      }
+
+      const targetCrystalScale = activeForm === "crystal" ? 1.04 : 0.001;
       const nextCrystalScale = THREE.MathUtils.lerp(
-        crystalMesh.scale.x,
-        stage.crystalScale,
+        crystalGroup.scale.x,
+        targetCrystalScale,
         damp
       );
-      crystalMesh.scale.setScalar(nextCrystalScale);
-      crystalMesh.visible = nextCrystalScale > 0.015;
-      crystalMesh.rotation.y += dt * 0.16 * speed;
+      crystalGroup.scale.setScalar(nextCrystalScale);
+      crystalGroup.visible = nextCrystalScale > 0.015;
+      if (crystalGroup.visible) {
+        crystalPrimaryMesh.rotation.y += dt * 0.18 * speed;
+        crystalCrossMesh.rotation.y -= dt * 0.26 * speed;
+        crystalShardMesh.rotation.y += dt * 0.55 * speed;
+      }
 
-      const nextSculptScale = THREE.MathUtils.lerp(
-        sculptMesh.scale.x,
-        stage.sculptScale,
+      const targetOrbitalScale = activeForm === "orbital" ? 1.02 : 0.001;
+      const nextOrbitalScale = THREE.MathUtils.lerp(
+        orbitalGroup.scale.x,
+        targetOrbitalScale,
         damp
       );
-      sculptMesh.scale.setScalar(nextSculptScale);
-      sculptMesh.visible = nextSculptScale > 0.015;
-      sculptMesh.rotation.z -= dt * 0.18 * speed;
+      orbitalGroup.scale.setScalar(nextOrbitalScale);
+      orbitalGroup.visible = nextOrbitalScale > 0.015;
+      if (orbitalGroup.visible) {
+        coreHaloMesh.rotation.y -= dt * 0.65 * speed;
+        coreHaloMesh.rotation.x += dt * 0.42 * speed;
+        for (let i = 0; i < gyroMeshes.length; i++) {
+          const gMesh = gyroMeshes[i];
+          const gSpec = gyroSpecs[i];
+          gMesh.rotation.x += dt * (gSpec.speedX * speed + burst * 1.1);
+          gMesh.rotation.y += dt * (gSpec.speedY * speed + burst * 1.4);
+          gMesh.rotation.z += dt * gSpec.speedZ * speed;
+        }
+      }
 
-      const nextInnerScale = THREE.MathUtils.lerp(
-        innerCoreMesh.scale.x,
-        stage.innerCoreScale * (1 + Math.sin(elapsed * 3.2) * 0.04),
-        damp
-      );
-      innerCoreMesh.scale.setScalar(nextInnerScale);
-      innerCoreMesh.rotation.y -= dt * 0.6 * speed;
-      innerCoreMesh.rotation.x += dt * 0.35 * speed;
-
+      // Wireframe cage & outer ambient rings
       const nextWireScale = THREE.MathUtils.lerp(
         wireCageMesh.scale.x,
-        stage.wireCageScale + burst * 0.24,
+        stage.wireCageScale + burst * 0.22,
         damp
       );
       wireCageMesh.scale.setScalar(nextWireScale);
       wireCageMesh.rotation.y -= dt * 0.12 * speed;
       wireCageMesh.rotation.z += dt * 0.09 * speed;
 
+      const outerRingBase = activeForm === "orbital" ? 1.14 : stage.ringSpread;
       const nextRingSpread = THREE.MathUtils.lerp(
         ringsGroup.scale.x,
-        stage.ringSpread + burst * 0.15,
+        outerRingBase + burst * 0.14,
         damp
       );
       ringsGroup.scale.setScalar(nextRingSpread);
@@ -510,12 +719,12 @@ function MorphSculptureCanvas({
       for (let i = 0; i < ringMeshes.length; i++) {
         const ring = ringMeshes[i];
         const spec = ringSpecs[i];
-        ring.rotation.y += dt * (spec.speedY * speed + burst * 1.6);
+        ring.rotation.y += dt * (spec.speedY * speed + burst * 1.5);
         ring.rotation.x += dt * spec.speedX * 0.35 * speed;
       }
 
       // Orbit micro-satellites with burst outward expansion
-      const satExpansion = stage.satelliteRadius + burst * 0.42;
+      const satExpansion = stage.satelliteRadius + burst * 0.4;
       for (let i = 0; i < satellites.length; i++) {
         const sat = satellites[i];
         const angle = sat.theta + elapsed * sat.speed;
@@ -531,22 +740,35 @@ function MorphSculptureCanvas({
         sat.mesh.rotation.y = elapsed * 1.1 + i;
       }
 
-      // Interpolate PBR core material
+      // =======================================================================
+      // Interpolate PBR core material with live metalness & roughness offsets
+      // =======================================================================
+      const targetCoreMetalness = THREE.MathUtils.clamp(
+        stage.coreMetalness + liveRef.current.metalnessOffset,
+        0,
+        1
+      );
+      const targetCoreRoughness = THREE.MathUtils.clamp(
+        stage.coreRoughness + liveRef.current.roughnessOffset,
+        0.02,
+        1
+      );
+
       coreMaterial.color.lerp(tmpColorA.set(stage.coreColor), damp);
       coreMaterial.emissive.lerp(tmpColorB.set(stage.coreEmissive), damp);
       coreMaterial.metalness = THREE.MathUtils.lerp(
         coreMaterial.metalness,
-        stage.coreMetalness,
+        targetCoreMetalness,
         damp
       );
       coreMaterial.roughness = THREE.MathUtils.lerp(
         coreMaterial.roughness,
-        stage.coreRoughness,
+        targetCoreRoughness,
         damp
       );
       coreMaterial.emissiveIntensity = THREE.MathUtils.lerp(
         coreMaterial.emissiveIntensity,
-        stage.coreEmissiveIntensity + burst * 0.65,
+        Math.max(0, stage.coreEmissiveIntensity + rigMod.emissiveAdd) + burst * 0.6,
         damp
       );
       coreMaterial.clearcoat = THREE.MathUtils.lerp(
@@ -556,7 +778,11 @@ function MorphSculptureCanvas({
       );
       coreMaterial.clearcoatRoughness = THREE.MathUtils.lerp(
         coreMaterial.clearcoatRoughness,
-        stage.coreClearcoatRoughness,
+        THREE.MathUtils.clamp(
+          stage.coreClearcoatRoughness + liveRef.current.roughnessOffset * 0.5,
+          0.02,
+          1
+        ),
         damp
       );
       coreMaterial.iridescence = THREE.MathUtils.lerp(
@@ -571,7 +797,7 @@ function MorphSculptureCanvas({
       );
       coreMaterial.envMapIntensity = THREE.MathUtils.lerp(
         coreMaterial.envMapIntensity,
-        stage.envIntensity,
+        stage.envIntensity * rigMod.envMult,
         damp
       );
 
@@ -580,71 +806,113 @@ function MorphSculptureCanvas({
       innerCoreMat.emissive.lerp(tmpColorB.set(stage.coreEmissive), damp);
       innerCoreMat.emissiveIntensity = THREE.MathUtils.lerp(
         innerCoreMat.emissiveIntensity,
-        Math.max(0.4, stage.coreEmissiveIntensity * 1.35) + burst * 0.9,
+        Math.max(0.4, (stage.coreEmissiveIntensity + rigMod.emissiveAdd) * 1.35) +
+          burst * 0.85,
         damp
       );
 
+      const targetRingMetalness = THREE.MathUtils.clamp(
+        stage.ringMetalness + liveRef.current.metalnessOffset * 0.6,
+        0,
+        1
+      );
+      const targetRingRoughness = THREE.MathUtils.clamp(
+        stage.ringRoughness + liveRef.current.roughnessOffset * 0.6,
+        0.02,
+        1
+      );
       ringMaterial.color.lerp(tmpColorA.set(stage.ringColor), damp);
       ringMaterial.emissive.lerp(tmpColorB.set(stage.ringEmissive), damp);
       ringMaterial.metalness = THREE.MathUtils.lerp(
         ringMaterial.metalness,
-        stage.ringMetalness,
+        targetRingMetalness,
         damp
       );
       ringMaterial.roughness = THREE.MathUtils.lerp(
         ringMaterial.roughness,
-        stage.ringRoughness,
+        targetRingRoughness,
         damp
       );
       ringMaterial.emissiveIntensity = THREE.MathUtils.lerp(
         ringMaterial.emissiveIntensity,
-        stage.ringEmissiveIntensity + burst * 0.45,
+        Math.max(0, stage.ringEmissiveIntensity + rigMod.emissiveAdd * 0.8) +
+          burst * 0.45,
         damp
       );
       ringMaterial.envMapIntensity = THREE.MathUtils.lerp(
         ringMaterial.envMapIntensity,
-        stage.envIntensity * 1.1,
+        stage.envIntensity * 1.1 * rigMod.envMult,
         damp
       );
 
       wireMat.color.lerp(tmpColorA.set(stage.wireColor), damp);
       wireMat.opacity = THREE.MathUtils.lerp(
         wireMat.opacity,
-        Math.min(1, stage.wireOpacity + burst * 0.35),
+        THREE.MathUtils.clamp(
+          stage.wireOpacity + rigMod.wireOpacityAdd + burst * 0.32,
+          0.04,
+          1
+        ),
         damp
       );
 
       pedestalMat.color.lerp(tmpColorA.set(stage.wireColor), damp);
       pedestalMat.opacity = THREE.MathUtils.lerp(
         pedestalMat.opacity,
-        0.18 + burst * 0.3,
+        0.18 + burst * 0.28,
         damp
       );
 
-      // Interpolate 3-point studio lights & backdrop
+      // =======================================================================
+      // Interpolate 3-point studio lights, positions & backdrop per lightPreset
+      // =======================================================================
       bgColor.lerp(tmpColorA.set(stage.backdropHex), damp);
+
       keyLight.color.lerp(tmpColorA.set(stage.keyColor), damp);
       keyLight.intensity = THREE.MathUtils.lerp(
         keyLight.intensity,
-        stage.keyIntensity + burst * 1.1,
+        stage.keyIntensity * rigMod.keyMult + burst * 1.0,
         damp
       );
-      rimLight.color.lerp(tmpColorA.set(stage.rimColor), damp);
+      keyLight.position.lerp(
+        tmpVec3.set(rigMod.keyPos[0], rigMod.keyPos[1], rigMod.keyPos[2]),
+        damp
+      );
+
+      tmpColorA.set(stage.rimColor);
+      if (rigMod.rimBlendColor && rigMod.rimBlendAmount > 0) {
+        tmpColorA.lerp(tmpColorC.set(rigMod.rimBlendColor), rigMod.rimBlendAmount);
+      }
+      rimLight.color.lerp(tmpColorA, damp);
       rimLight.intensity = THREE.MathUtils.lerp(
         rimLight.intensity,
-        stage.rimIntensity + burst * 1.4,
+        stage.rimIntensity * rigMod.rimMult + burst * 1.3,
         damp
       );
-      fillLight.color.lerp(tmpColorA.set(stage.fillColor), damp);
+      rimLight.position.lerp(
+        tmpVec3.set(rigMod.rimPos[0], rigMod.rimPos[1], rigMod.rimPos[2]),
+        damp
+      );
+
+      tmpColorA.set(stage.fillColor);
+      if (rigMod.fillBlendColor && rigMod.fillBlendAmount > 0) {
+        tmpColorA.lerp(tmpColorC.set(rigMod.fillBlendColor), rigMod.fillBlendAmount);
+      }
+      fillLight.color.lerp(tmpColorA, damp);
       fillLight.intensity = THREE.MathUtils.lerp(
         fillLight.intensity,
-        stage.fillIntensity,
+        stage.fillIntensity * rigMod.fillMult,
         damp
       );
+      fillLight.position.lerp(
+        tmpVec3.set(rigMod.fillPos[0], rigMod.fillPos[1], rigMod.fillPos[2]),
+        damp
+      );
+
       ambientLight.color.lerp(tmpColorA.set(stage.ambientColor), damp);
       ambientLight.intensity = THREE.MathUtils.lerp(
         ambientLight.intensity,
-        stage.ambientIntensity,
+        stage.ambientIntensity * rigMod.ambientMult,
         damp
       );
 
@@ -662,9 +930,14 @@ function MorphSculptureCanvas({
       window.removeEventListener("pointercancel", endDrag);
       canvas.removeEventListener("dblclick", onDoubleClick);
 
+      mobiusGeo.dispose();
+      mobiusAccentGeo.dispose();
       crystalGeo.dispose();
-      sculptGeo.dispose();
-      innerCoreGeo.dispose();
+      crystalCrossGeo.dispose();
+      crystalShardGeo.dispose();
+      coreSphereGeo.dispose();
+      coreHaloGeo.dispose();
+      gyroGeometries.forEach((g) => g.dispose());
       wireGeo.dispose();
       satGeo.dispose();
       pedestalGeo.dispose();
@@ -687,10 +960,13 @@ function MorphSculptureCanvas({
     };
   }, []);
 
+  const formSpec =
+    SCULPTURE_FORMS.find((f) => f.id === formType) ?? SCULPTURE_FORMS[0];
+
   return (
     <div
       ref={hostRef}
-      aria-label={`3D 实时变装雕塑舞台 — 当前造型：${preset.name}`}
+      aria-label={`3D 实时幻形雕塑舞台 — ${formSpec.name} × ${preset.name}`}
       className={cn(
         "h-full w-full select-none",
         dragging ? "cursor-grabbing" : "cursor-grab"
@@ -701,6 +977,10 @@ function MorphSculptureCanvas({
 
 export function MorphSculptureStage({
   activeLookId,
+  formType = "mobius",
+  metalnessOffset = 0,
+  roughnessOffset = 0,
+  lightPreset = "studio",
   motionSpeed = 1,
   enabled = true,
   className,
@@ -710,9 +990,14 @@ export function MorphSculptureStage({
     [activeLookId]
   );
 
+  const activeForm = useMemo(
+    () => SCULPTURE_FORMS.find((f) => f.id === formType) ?? SCULPTURE_FORMS[0],
+    [formType]
+  );
+
   const staticFallback = (
     <div
-      aria-label={`静态造型预览 — ${activePreset.name}`}
+      aria-label={`静态造型预览 — ${activeForm.name} × ${activePreset.name}`}
       className="relative flex h-full w-full items-center justify-center overflow-hidden transition-colors duration-700"
       style={{
         backgroundColor: activePreset.atmosphere.bg,
@@ -725,11 +1010,21 @@ export function MorphSculptureStage({
           style={{ borderColor: activePreset.accent }}
         />
         <div
-          className="absolute inset-6 rotate-45 rounded-3xl border opacity-60"
+          className={cn(
+            "absolute inset-6 border opacity-60 transition-all duration-500",
+            formType === "crystal"
+              ? "rotate-45 rounded-xl"
+              : formType === "orbital"
+                ? "rounded-full scale-95"
+                : "rotate-12 rounded-[2.5rem]"
+          )}
           style={{ borderColor: activePreset.swatch[0] }}
         />
         <div
-          className="h-32 w-32 rounded-full shadow-2xl sm:h-40 sm:w-40"
+          className={cn(
+            "h-32 w-32 shadow-2xl transition-all duration-500 sm:h-40 sm:w-40",
+            formType === "crystal" ? "rotate-45 rounded-2xl" : "rounded-full"
+          )}
           style={{
             background: `linear-gradient(135deg, ${activePreset.swatch[0]}, ${activePreset.swatch[1]})`,
           }}
@@ -749,6 +1044,10 @@ export function MorphSculptureStage({
       {({ isVisible, dpr }) => (
         <MorphSculptureCanvas
           preset={activePreset}
+          formType={formType}
+          metalnessOffset={metalnessOffset}
+          roughnessOffset={roughnessOffset}
+          lightPreset={lightPreset}
           motionSpeed={motionSpeed}
           isVisible={isVisible}
           dpr={dpr}

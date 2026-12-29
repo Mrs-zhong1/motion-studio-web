@@ -15,3 +15,8 @@ export {
   downloadBlob,
   copyToClipboard,
 } from "./project-exporter";
+
+export {
+  inlineHtmlAssetImages,
+  type InlineImageOptions,
+} from "./image-inliner";

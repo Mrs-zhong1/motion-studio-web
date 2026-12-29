@@ -5,6 +5,9 @@ import type { TemplateId } from "@/lib/motion";
 import { TemplatePreviewClient } from "@/components/studio/TemplatePreviewClient";
 
 const VALID_SLUGS: TemplateId[] = [
+  "gravity-playground",
+  "web-os-studio",
+  "scroll-explode",
   "particle-morph",
   "morph-studio-3d",
   "creator-persona",
@@ -25,6 +28,21 @@ const VALID_SLUGS: TemplateId[] = [
 ];
 
 const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
+  "gravity-playground": {
+    title: "重力实验室 · GRAVITY LAB — Motion Studio",
+    description:
+      "2D 物理重力碰撞创意沙盒模板，支持实体积木抛掷、碰撞弹跳、反重力失重切换与自由白板编辑。",
+  },
+  "web-os-studio": {
+    title: "云端桌面 · AETHER OS — Motion Studio",
+    description:
+      "交互式多窗口 Web OS 创意工作室模板，内置可拖拽视窗、磁吸 Dock、桌面壁纸切换与自由白板编辑。",
+  },
+  "scroll-explode": {
+    title: "精密解构 · AURA PRO — Motion Studio",
+    description:
+      "工业级 5 层 3D 滚动分层拆解旗舰模板，支持微米级透视爆炸视图、结构标注联动与自由白板编辑。",
+  },
   "particle-morph": {
     title: "星尘实验室 · AETHER — Motion Studio",
     description:

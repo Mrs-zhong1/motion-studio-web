@@ -10,6 +10,8 @@ import type {
 
 export type WhiteboardMode = "preview" | "edit";
 
+export type ViewportPreviewMode = "desktop" | "mobile";
+
 export type EditableSlotKind =
   | "stage"
   | "headline"

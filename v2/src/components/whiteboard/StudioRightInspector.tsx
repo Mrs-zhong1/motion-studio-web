@@ -19,6 +19,11 @@ import {
   normalizeMultilineText,
   useWhiteboard,
   type CustomMediaEffect,
+  type EffectBlendMode,
+  type EffectLayerOrder,
+  type EffectPlacement,
+  type ElementFontFamily,
+  type ElementTextAlign,
   type ImageFilterEffect,
   type MotionPreset,
   type MotionTrigger,
@@ -38,6 +43,18 @@ const COLOR_DOTS = [
   { label: "翡翠绿", value: "#34D399" },
 ];
 
+const FONT_FAMILY_OPTIONS: Array<{ id: ElementFontFamily; label: string }> = [
+  { id: "sans", label: "黑体" },
+  { id: "serif", label: "衬线" },
+  { id: "mono", label: "等宽" },
+];
+
+const TEXT_ALIGN_OPTIONS: Array<{ id: ElementTextAlign; label: string }> = [
+  { id: "left", label: "左" },
+  { id: "center", label: "中" },
+  { id: "right", label: "右" },
+];
+
 const STAGE_EFFECT_OPTIONS = [
   { id: "default", label: "默认" },
   { id: "aurora-fluid-shader", label: "流体极光" },
@@ -51,9 +68,30 @@ const STAGE_EFFECT_OPTIONS = [
 ];
 
 const FREE_EFFECT_OPTIONS = [
+  { id: "fluted-glass-shader", label: "长虹玻璃" },
   { id: "aurora-fluid-shader", label: "流体极光" },
   { id: "silk-wave-shader", label: "液态丝绸" },
   { id: "chromatic-blob-shader", label: "弥散光球" },
+  { id: "ascii-dither-shader", label: "点阵光场" },
+  { id: "mouse-trail-fluid-shader", label: "流体光带" },
+  { id: "mesh-aurora-gradient", label: "四色网格" },
+];
+
+const EFFECT_PLACEMENT_OPTIONS: Array<{ id: EffectPlacement; label: string }> = [
+  { id: "feathered-patch", label: "局部羽化光斑" },
+  { id: "ambient-backdrop", label: "全局氛围背景" },
+];
+
+const EFFECT_BLEND_OPTIONS: Array<{ id: EffectBlendMode; label: string }> = [
+  { id: "screen", label: "滤色" },
+  { id: "soft-light", label: "柔光" },
+  { id: "overlay", label: "叠加" },
+  { id: "normal", label: "正常" },
+];
+
+const EFFECT_LAYER_ORDER_OPTIONS: Array<{ id: EffectLayerOrder; label: string }> = [
+  { id: "behind-content", label: "置于文字后" },
+  { id: "above-content", label: "置于最前" },
 ];
 
 const TRIGGER_OPTIONS: Array<{ id: MotionTrigger; label: string }> = [
@@ -94,6 +132,7 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
     selectedElementId,
     selectedElementKind,
     selectedElementLabel,
+    selectElement,
     updateElementOverride,
     resetElementOverride,
     updateFreeNode,
@@ -171,6 +210,14 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
   const currentColor = activeFreeNode
     ? activeFreeNode.color ?? ""
     : domOverride.color ?? "";
+
+  const currentFontFamily = activeFreeNode
+    ? activeFreeNode.fontFamily
+    : domOverride.fontFamily;
+
+  const currentTextAlign = activeFreeNode
+    ? activeFreeNode.textAlign
+    : domOverride.textAlign;
 
   const currentOpacity = domOverride.opacity ?? 1;
   const currentBorderRadius = domOverride.borderRadius ?? 0;
@@ -432,8 +479,82 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
                   </div>
                 </div>
 
-                {/* 6 Color Dots */}
-                <div className="flex items-center justify-between">
+                {/* 字体气质 (sans / serif / mono) */}
+                <div className="space-y-1">
+                  <span className="block text-[11px] text-white/65">
+                    字体气质
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/35 p-1">
+                    {FONT_FAMILY_OPTIONS.map((opt) => {
+                      const active = (currentFontFamily ?? "sans") === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            if (activeFreeNode) {
+                              updateFreeNode(activeFreeNode.id, {
+                                fontFamily: opt.id,
+                              });
+                            } else if (selectedElementId) {
+                              updateElementOverride(selectedElementId, {
+                                fontFamily: opt.id,
+                              });
+                            }
+                          }}
+                          className={cn(
+                            "rounded-lg py-1 text-[11px] font-medium transition",
+                            active
+                              ? "bg-white text-[#080B12]"
+                              : "text-white/70 hover:text-white"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 对齐方式 (left / center / right) */}
+                <div className="space-y-1">
+                  <span className="block text-[11px] text-white/65">
+                    对齐方式
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/35 p-1">
+                    {TEXT_ALIGN_OPTIONS.map((opt) => {
+                      const active = currentTextAlign === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            if (activeFreeNode) {
+                              updateFreeNode(activeFreeNode.id, {
+                                textAlign: opt.id,
+                              });
+                            } else if (selectedElementId) {
+                              updateElementOverride(selectedElementId, {
+                                textAlign: opt.id,
+                              });
+                            }
+                          }}
+                          className={cn(
+                            "rounded-lg py-1 text-[11px] font-medium transition",
+                            active
+                              ? "bg-white text-[#080B12]"
+                              : "text-white/70 hover:text-white"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 6 Color Dots + Custom Color Picker */}
+                <div className="flex items-center justify-between gap-1.5">
                   <span className="text-[11px] text-white/65">文字颜色</span>
                   <div className="flex items-center gap-1.5">
                     {COLOR_DOTS.map((dot) => {
@@ -466,6 +587,31 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
                         />
                       );
                     })}
+                    <label
+                      title="自定义文字颜色"
+                      className="relative flex h-4 w-4 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-white/35 bg-[conic-gradient(from_0deg,#38BDF8,#A78BFA,#F472B6,#F59E0B,#34D399,#38BDF8)] transition-transform hover:scale-110"
+                    >
+                      <input
+                        type="color"
+                        aria-label="自定义文字颜色"
+                        value={
+                          /^#[0-9a-fA-F]{6}$/.test(currentColor)
+                            ? currentColor
+                            : "#ffffff"
+                        }
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (activeFreeNode) {
+                            updateFreeNode(activeFreeNode.id, { color: val });
+                          } else if (selectedElementId) {
+                            updateElementOverride(selectedElementId, {
+                              color: val,
+                            });
+                          }
+                        }}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
                   </div>
                 </div>
               </div>
@@ -473,33 +619,213 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
 
             {/* Free Effect Layer Controls */}
             {isFreeEffect && activeFreeNode && (
-              <div className="space-y-2">
-                <span className="block text-[11px] text-white/65">
-                  光影特效风格
-                </span>
-                <div className="grid grid-cols-3 gap-1">
-                  {FREE_EFFECT_OPTIONS.map((opt) => {
-                    const active =
-                      (activeFreeNode.effectId ?? "aurora-fluid-shader") ===
-                      opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() =>
-                          updateFreeNode(activeFreeNode.id, { effectId: opt.id })
-                        }
-                        className={cn(
-                          "rounded-lg px-2 py-1.5 text-[11px] font-medium transition",
-                          active
-                            ? "bg-[#38BDF8] text-[#050811]"
-                            : "bg-white/[0.06] text-white/75 hover:bg-white/12"
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
+              <div className="space-y-3">
+                {/* 7 Selectable Optical Shaders */}
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] text-white/65">
+                    光学特效材质
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {FREE_EFFECT_OPTIONS.map((opt) => {
+                      const active =
+                        (activeFreeNode.effectPluginId ??
+                          activeFreeNode.effectId ??
+                          "fluted-glass-shader") === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateFreeNode(activeFreeNode.id, {
+                              effectPluginId: opt.id,
+                              effectId: opt.id,
+                            })
+                          }
+                          className={cn(
+                            "rounded-lg px-2 py-1 text-[11px] font-medium transition",
+                            active
+                              ? "bg-[#38BDF8] text-[#050811]"
+                              : "bg-white/[0.06] text-white/75 hover:bg-white/12"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 融合范围 */}
+                <div className="space-y-1">
+                  <span className="block text-[11px] text-white/65">
+                    融合范围
+                  </span>
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/35 p-1">
+                    {EFFECT_PLACEMENT_OPTIONS.map((opt) => {
+                      const active =
+                        (activeFreeNode.effectPlacement ?? "feathered-patch") ===
+                        opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateFreeNode(activeFreeNode.id, {
+                              effectPlacement: opt.id,
+                            })
+                          }
+                          className={cn(
+                            "rounded-lg py-1 text-[11px] font-medium transition",
+                            active
+                              ? "bg-white text-[#080B12]"
+                              : "text-white/70 hover:text-white"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 混合模式 */}
+                <div className="space-y-1">
+                  <span className="block text-[11px] text-white/65">
+                    混合模式
+                  </span>
+                  <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/35 p-1">
+                    {EFFECT_BLEND_OPTIONS.map((opt) => {
+                      const active =
+                        (activeFreeNode.blendMode ?? "screen") === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateFreeNode(activeFreeNode.id, {
+                              blendMode: opt.id,
+                            })
+                          }
+                          className={cn(
+                            "rounded-lg py-1 text-[11px] font-medium transition",
+                            active
+                              ? "bg-white text-[#080B12]"
+                              : "text-white/70 hover:text-white"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 同步模板主色 toggle */}
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-white/65">同步模板主色</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={activeFreeNode.syncTemplateAccent !== false}
+                    onClick={() =>
+                      updateFreeNode(activeFreeNode.id, {
+                        syncTemplateAccent:
+                          activeFreeNode.syncTemplateAccent === false,
+                      })
+                    }
+                    className={cn(
+                      "relative inline-flex h-5 w-9 items-center rounded-full transition",
+                      activeFreeNode.syncTemplateAccent !== false
+                        ? "bg-[#38BDF8]"
+                        : "bg-white/15"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform",
+                        activeFreeNode.syncTemplateAccent !== false
+                          ? "translate-x-4.5"
+                          : "translate-x-1"
+                      )}
+                    />
+                  </button>
+                </div>
+
+                {/* 边缘羽化 slider (0-100%) */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-white/65">
+                    <span>边缘羽化</span>
+                    <span>{Math.round(activeFreeNode.feather ?? 72)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={2}
+                    value={activeFreeNode.feather ?? 72}
+                    onChange={(e) =>
+                      updateFreeNode(activeFreeNode.id, {
+                        feather: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-[#38BDF8]"
+                  />
+                </div>
+
+                {/* 图层位置 */}
+                <div className="space-y-1">
+                  <span className="block text-[11px] text-white/65">
+                    图层位置
+                  </span>
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/35 p-1">
+                    {EFFECT_LAYER_ORDER_OPTIONS.map((opt) => {
+                      const active =
+                        (activeFreeNode.layerOrder ?? "behind-content") ===
+                        opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateFreeNode(activeFreeNode.id, {
+                              layerOrder: opt.id,
+                            })
+                          }
+                          className={cn(
+                            "rounded-lg py-1 text-[11px] font-medium transition",
+                            active
+                              ? "bg-white text-[#080B12]"
+                              : "text-white/70 hover:text-white"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 透明度 slider */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-white/65">
+                    <span>透明度</span>
+                    <span>
+                      {Math.round((activeFreeNode.opacity ?? 0.55) * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.05}
+                    max={1}
+                    step={0.05}
+                    value={activeFreeNode.opacity ?? 0.55}
+                    onChange={(e) =>
+                      updateFreeNode(activeFreeNode.id, {
+                        opacity: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-[#38BDF8]"
+                  />
                 </div>
               </div>
             )}
@@ -686,6 +1012,25 @@ export function StudioRightInspector({ className }: StudioRightInspectorProps) {
                     </button>
                   )}
                 </div>
+
+                {/* Prominent Delete Element button for DOM elements */}
+                {!activeFreeNode && (
+                  <button
+                    type="button"
+                    data-testid="inspector-delete-btn"
+                    onClick={() => {
+                      updateElementOverride(selectedElementId, {
+                        deleted: true,
+                      });
+                      selectElement(null, null, "");
+                      showToast("已删除，按 Ctrl+Z 可撤销");
+                    }}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 hover:text-white"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>删除此元素</span>
+                  </button>
+                )}
               </div>
             )}
           </section>

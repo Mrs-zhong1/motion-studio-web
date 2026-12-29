@@ -5,10 +5,12 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
   Check,
-  ChevronLeft,
-  ChevronRight,
+  Orbit,
+  Palette,
+  Sliders,
   Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import { CjkSplitText, tactileSound, type TemplateConfig } from "@/lib/motion";
 import {
@@ -20,7 +22,6 @@ import {
   ButtonPluginRenderer,
   CustomMediaStage,
   EditableSlot,
-  GalleryPluginRenderer,
   HeadlinePluginRenderer,
   StagePluginRenderer,
 } from "@/components/whiteboard";
@@ -28,9 +29,10 @@ import { CinematicPreloader } from "@/components/registry";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_PARTICLE_MORPH_CONFIG,
-  PARTICLE_MORPH_CASES,
   PARTICLE_MORPH_FORMATIONS,
-  type ParticleShowcaseCase,
+  PARTICLE_PALETTE_MAP,
+  PARTICLE_PALETTE_PRESETS,
+  type ParticlePalettePreset,
 } from "./config";
 import { ParticleMorphStage } from "./ParticleMorphStage";
 
@@ -38,6 +40,13 @@ export interface ParticleMorphTemplateProps {
   config?: Partial<TemplateConfig>;
   embedded?: boolean;
 }
+
+const SWIRL_QUICK_PRESETS = [
+  { label: "0.5× 静谧", value: 0.5 },
+  { label: "1.0× 标准", value: 1.0 },
+  { label: "1.5× 激流", value: 1.5 },
+  { label: "2.0× 超新星", value: 2.0 },
+];
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -78,13 +87,16 @@ export function ParticleMorphTemplate({
   const customMedia = wb?.customMedia ?? null;
   const effectivePlugins = mergedConfig.plugins;
   const pluginParams = effectivePlugins.pluginParams ?? {};
-  const accentColor = mergedConfig.accentColor || "#38BDF8";
+  const baseAccentColor = mergedConfig.accentColor || "#38BDF8";
   const soundEnabled = Boolean(effectivePlugins.soundEnabled);
 
   const sections = {
     stage: mergedConfig.enabledSections?.stage ?? true,
     formations: mergedConfig.enabledSections?.formations ?? true,
-    showcase: mergedConfig.enabledSections?.showcase ?? true,
+    lab:
+      mergedConfig.enabledSections?.lab ??
+      mergedConfig.enabledSections?.showcase ??
+      true,
     cta: mergedConfig.enabledSections?.cta ?? true,
   };
 
@@ -92,6 +104,18 @@ export function ParticleMorphTemplate({
   const [activeFormation, setActiveFormation] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
   const manualLockScrollYRef = useRef<number | null>(null);
+
+  // Live Particle Lab physics state
+  const [swirlStrength, setSwirlStrength] = useState(1.0);
+  const [palettePreset, setPalettePreset] =
+    useState<ParticlePalettePreset>("cosmos");
+  const [dispersionPulse, setDispersionPulse] = useState(0);
+  const [burstActive, setBurstActive] = useState(false);
+  const burstTimerRef = useRef<number | null>(null);
+
+  const activePalette = PARTICLE_PALETTE_MAP[palettePreset];
+  const accentColor =
+    palettePreset === "cosmos" ? baseAccentColor : activePalette.primary;
 
   // Opening preloader state (never blocks edit mode or embedded thumbnails)
   const [preloaderDone, setPreloaderDone] = useState(
@@ -120,44 +144,28 @@ export function ParticleMorphTemplate({
     return () => window.clearTimeout(timer);
   }, [preloaderDone, embedded, isEditMode]);
 
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+      }
+    };
+  }, []);
+
   // Sync tactile sound engine
   useEffect(() => {
     tactileSound.setEnabled(soundEnabled);
   }, [soundEnabled]);
 
-  // Interactive modals (case lightbox + co-creation inquiry)
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  // Co-creation inquiry modal
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
 
   useEffect(() => {
     if (isEditMode) {
-      setLightboxIndex(null);
       setInquiryOpen(false);
     }
   }, [isEditMode]);
-
-  useEffect(() => {
-    if (lightboxIndex === null) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setLightboxIndex(null);
-      } else if (e.key === "ArrowRight") {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev + 1) % PARTICLE_MORPH_CASES.length
-        );
-      } else if (e.key === "ArrowLeft") {
-        setLightboxIndex((prev) =>
-          prev === null
-            ? null
-            : (prev - 1 + PARTICLE_MORPH_CASES.length) %
-              PARTICLE_MORPH_CASES.length
-        );
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIndex]);
 
   // Scroll-driven formation morphing + global scroll progress
   useEffect(() => {
@@ -240,6 +248,26 @@ export function ParticleMorphTemplate({
     [soundEnabled]
   );
 
+  const handleSelectPalette = useCallback(
+    (preset: ParticlePalettePreset) => {
+      if (soundEnabled) tactileSound.playClick();
+      setPalettePreset(preset);
+    },
+    [soundEnabled]
+  );
+
+  const handleTriggerBurst = useCallback(() => {
+    if (soundEnabled) tactileSound.playClick();
+    setDispersionPulse((prev) => prev + 1);
+    setBurstActive(true);
+    if (burstTimerRef.current !== null) {
+      window.clearTimeout(burstTimerRef.current);
+    }
+    burstTimerRef.current = window.setTimeout(() => {
+      setBurstActive(false);
+    }, 950);
+  }, [soundEnabled]);
+
   const handleOpenInquiry = useCallback(() => {
     if (isEditMode) return;
     if (soundEnabled) tactileSound.playClick();
@@ -259,13 +287,10 @@ export function ParticleMorphTemplate({
 
   const currentFormation =
     PARTICLE_MORPH_FORMATIONS[activeFormation] ?? PARTICLE_MORPH_FORMATIONS[0];
-  const activeCase: ParticleShowcaseCase | null =
-    lightboxIndex !== null ? PARTICLE_MORPH_CASES[lightboxIndex] ?? null : null;
 
   const stagePlugin = effectivePlugins.stagePlugin || "default";
   const headlinePlugin = effectivePlugins.headlinePlugin || "default";
   const buttonPlugin = effectivePlugins.buttonPlugin || "default";
-  const galleryPlugin = effectivePlugins.galleryPlugin || "default";
 
   const renderParticleUniverse = () => {
     if (stagePlugin !== "default") {
@@ -285,9 +310,12 @@ export function ParticleMorphTemplate({
     return (
       <ParticleMorphStage
         formationIndex={activeFormation}
-        accentColor={accentColor}
+        accentColor={baseAccentColor}
         motionSpeed={mergedConfig.motionSpeed}
         scrollProgress={scrollProgress}
+        swirlStrength={swirlStrength}
+        dispersionPulse={dispersionPulse}
+        palettePreset={palettePreset}
         enabled={mergedConfig.enableWebGL}
         className="h-full w-full"
       />
@@ -384,7 +412,7 @@ export function ParticleMorphTemplate({
           >
             <span className="inline-flex items-center gap-2.5 text-xs font-medium tracking-[0.22em] text-[#F8FAFC] sm:text-sm">
               <span
-                className="h-2 w-2 rounded-full shadow-[0_0_12px_currentColor]"
+                className="h-2 w-2 rounded-full shadow-[0_0_12px_currentColor] transition-colors duration-500"
                 style={{ backgroundColor: accentColor, color: accentColor }}
               />
               <span>{mergedConfig.brandName}</span>
@@ -401,16 +429,16 @@ export function ParticleMorphTemplate({
                 onClick={() => scrollToSection("particle-formations")}
                 className="transition-colors hover:text-[#F8FAFC]"
               >
-                几何形变
+                四重形态
               </button>
             )}
-            {sections.showcase && (
+            {sections.lab && (
               <button
                 type="button"
-                onClick={() => scrollToSection("particle-showcase")}
+                onClick={() => scrollToSection("particle-lab")}
                 className="transition-colors hover:text-[#F8FAFC]"
               >
-                实验档案
+                物理控制台
               </button>
             )}
             {sections.cta && (
@@ -434,7 +462,7 @@ export function ParticleMorphTemplate({
           </button>
         </header>
 
-        {/* SECTION 1: Hero Stage Overlay & Prominent Formation Switcher */}
+        {/* ACT 1: Hero Stage Overlay & Prominent Formation Switcher */}
         {sections.stage && (
           <section
             id="particle-stage"
@@ -447,7 +475,7 @@ export function ParticleMorphTemplate({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-[#090D18]/65 px-3.5 py-1.5 text-[11px] tracking-[0.16em] text-[#F8FAFC]/85 backdrop-blur-md">
                 <Sparkles
-                  className="h-3.5 w-3.5 shrink-0"
+                  className="h-3.5 w-3.5 shrink-0 transition-colors duration-500"
                   style={{ color: accentColor }}
                 />
                 <span className="font-mono text-white/60">
@@ -529,13 +557,14 @@ export function ParticleMorphTemplate({
                   />
                 </EditableSlot>
 
-                {sections.formations && (
+                {sections.lab && (
                   <button
                     type="button"
-                    onClick={() => scrollToSection("particle-formations")}
+                    onClick={() => scrollToSection("particle-lab")}
                     className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#090D18]/60 px-5 py-3 text-xs tracking-[0.16em] text-[#F8FAFC]/85 backdrop-blur-md transition hover:border-white/35 hover:bg-white/10 sm:text-sm"
                   >
-                    <span>探索四重几何</span>
+                    <Sliders className="h-3.5 w-3.5 opacity-80" />
+                    <span>实时物理控制台</span>
                   </button>
                 )}
               </div>
@@ -582,7 +611,7 @@ export function ParticleMorphTemplate({
           </section>
         )}
 
-        {/* SECTION 2: Four Curated Geometric Morph Chapters */}
+        {/* ACT 2: Four Curated Geometric Morph Chapters */}
         {sections.formations && (
           <section
             id="particle-formations"
@@ -591,17 +620,17 @@ export function ParticleMorphTemplate({
             <div className="mb-14 flex flex-col gap-4 md:mb-20 md:flex-row md:items-end md:justify-between">
               <div>
                 <p
-                  className="font-mono text-xs tracking-[0.26em] uppercase"
+                  className="font-mono text-xs tracking-[0.26em] uppercase transition-colors duration-500"
                   style={{ color: accentColor }}
                 >
-                  01 — 04 / MORPHING GEOMETRY
+                  ACT 02 / MORPHING GEOMETRY
                 </p>
                 <h2 className="mt-3 text-3xl font-medium tracking-[-0.02em] text-[#F8FAFC] sm:text-4xl md:text-5xl">
-                  四重三维粒子形态
+                  四重三维粒子形态叙事
                 </h2>
               </div>
               <p className="max-w-md text-sm leading-relaxed text-[#F8FAFC]/65">
-                向下滚动或点击任意篇章，数千枚发光粒子将沿三维矢量场实时重排，演绎宇宙星云、拓扑雕塑与声波干涉的秩序之美。
+                向下滚动或点击任意形态卡片，数千枚发光粒子将沿三维矢量场实时重排，演绎宇宙星云、拓扑雕塑与声波干涉的秩序之美。
               </p>
             </div>
 
@@ -612,6 +641,7 @@ export function ParticleMorphTemplate({
                 return (
                   <article
                     key={formation.id}
+                    data-ms-card="true"
                     ref={(el) => {
                       chapterRefs.current[idx] = el;
                     }}
@@ -620,15 +650,22 @@ export function ParticleMorphTemplate({
                       "group relative w-full max-w-xl cursor-pointer rounded-2xl border p-6 backdrop-blur-md transition-all duration-500 sm:p-8 md:p-10",
                       alignRight ? "md:ml-auto" : "md:mr-auto",
                       isActive
-                        ? "border-sky-400/45 bg-[#090F1E]/78 shadow-[0_24px_64px_rgba(0,0,0,0.55)]"
+                        ? "bg-[#090F1E]/80 shadow-[0_24px_64px_rgba(0,0,0,0.55)]"
                         : "border-white/10 bg-[#070B14]/55 hover:border-white/25 hover:bg-[#090F1E]/70"
                     )}
+                    style={
+                      isActive
+                        ? { borderColor: `${accentColor}75` }
+                        : undefined
+                    }
                   >
                     <div className="flex items-center justify-between gap-4">
                       <span
-                        className="font-mono text-xs tracking-[0.22em]"
+                        className="font-mono text-xs tracking-[0.22em] transition-colors duration-300"
                         style={{
-                          color: isActive ? accentColor : "rgba(248,250,252,0.5)",
+                          color: isActive
+                            ? accentColor
+                            : "rgba(248,250,252,0.5)",
                         }}
                       >
                         {formation.code} / {formation.enTitle}
@@ -637,9 +674,14 @@ export function ParticleMorphTemplate({
                         className={cn(
                           "rounded-full border px-2.5 py-0.5 text-[10px] tracking-[0.16em] transition-colors",
                           isActive
-                            ? "border-sky-400/40 bg-sky-400/15 text-sky-200"
+                            ? "bg-white/10 text-[#F8FAFC]"
                             : "border-white/10 text-white/45"
                         )}
+                        style={
+                          isActive
+                            ? { borderColor: `${accentColor}66`, color: accentColor }
+                            : undefined
+                        }
                       >
                         {isActive ? "当前激活" : "点击形变"}
                       </span>
@@ -668,118 +710,296 @@ export function ParticleMorphTemplate({
           </section>
         )}
 
-        {/* SECTION 3: Visual Experiment Showcase (Individual replaceable <img> tags) */}
-        {sections.showcase && (
+        {/* ACT 3: Real-Time Particle Physics Control Deck (Particle Lab) */}
+        {sections.lab && (
           <section
-            id="particle-showcase"
+            id="particle-lab"
             className="mx-auto w-full max-w-[1380px] px-5 py-20 sm:px-8 md:px-12 md:py-28"
           >
             <div className="mb-12 flex flex-col gap-4 md:mb-16 md:flex-row md:items-end md:justify-between">
               <div>
                 <p
-                  className="font-mono text-xs tracking-[0.26em] uppercase"
+                  className="font-mono text-xs tracking-[0.26em] uppercase transition-colors duration-500"
                   style={{ color: accentColor }}
                 >
-                  CURATED ARCHIVE / 视觉实验档案
+                  ACT 03 / PARTICLE LAB
                 </p>
                 <h2 className="mt-3 text-3xl font-medium tracking-[-0.02em] text-[#F8FAFC] sm:text-4xl md:text-5xl">
-                  粒子视觉策展案例
+                  实时粒子物理控制台
                 </h2>
               </div>
               <p className="max-w-md text-sm leading-relaxed text-[#F8FAFC]/65">
-                将实时粒子演算延伸至美术馆装置、现场舞台与空间计算界面，每一幅实验影像均可在白板中独立替换。
+                直接介入底层 GPU 粒子场动力学——调节磁力旋涡强度、切换四套宇宙光谱，或触发星尘爆裂脉冲见证万千光点瞬间炸裂与秩序重组。
               </p>
             </div>
 
-            <EditableSlot
-              id="gallery"
-              kind="gallery"
-              label="视觉实验档案"
-            >
-              <GalleryPluginRenderer
-                pluginId={galleryPlugin}
-                accentColor={accentColor}
-                params={pluginParams[galleryPlugin]}
-                fallback={
-                  <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-7">
-                    {PARTICLE_MORPH_CASES.map((item, idx) => (
-                      <article
+            <div className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#070B16]/78 p-6 shadow-[0_32px_80px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-8 md:p-10">
+              {/* Top Luminous Hairline */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px transition-all duration-500"
+                style={{
+                  backgroundImage: `linear-gradient(90deg, transparent, ${accentColor}, transparent)`,
+                }}
+              />
+
+              {/* Live Telemetry Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-6">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-white/80">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: accentColor }}
+                    />
+                    LIVE GPU FIELD · 6,200 PTS
+                  </span>
+                  <span className="font-mono text-[11px] tracking-[0.14em] text-white/50">
+                    形态：{currentFormation.code} {currentFormation.title}
+                  </span>
+                  <span className="hidden font-mono text-[11px] tracking-[0.14em] text-white/40 sm:inline">
+                    · 光谱：{activePalette.label}
+                  </span>
+                </div>
+
+                {/* Inline Formation Quick-Switch */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {PARTICLE_MORPH_FORMATIONS.map((item) => {
+                    const isActive = activeFormation === item.index;
+                    return (
+                      <button
                         key={item.id}
-                        className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#080C17]/75 backdrop-blur-md transition duration-500 hover:border-white/25"
+                        type="button"
+                        onClick={() => handleSelectFormation(item.index)}
+                        className={cn(
+                          "rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] transition",
+                          isActive
+                            ? "text-[#05070D]"
+                            : "border-white/12 bg-white/[0.03] text-white/60 hover:border-white/25 hover:text-white"
+                        )}
+                        style={
+                          isActive
+                            ? {
+                                backgroundColor: accentColor,
+                                borderColor: accentColor,
+                              }
+                            : undefined
+                        }
                       >
-                        <div
-                          role={isEditMode ? undefined : "button"}
-                          tabIndex={isEditMode ? undefined : 0}
-                          aria-label={
-                            isEditMode ? undefined : `查看案例：${item.title}`
-                          }
+                        {item.code}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Control Deck Grid */}
+              <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {/* Module 1: Magnetic Swirl Strength */}
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0B1020]/70 p-6 lg:col-span-4">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-medium tracking-[0.16em] text-white/85">
+                        <Orbit
+                          className="h-4 w-4 transition-colors duration-500"
+                          style={{ color: accentColor }}
+                        />
+                        <span>磁力旋涡强度</span>
+                      </div>
+                      <span
+                        className="font-mono text-sm font-semibold tabular-nums"
+                        style={{ color: accentColor }}
+                      >
+                        {swirlStrength.toFixed(2)}×
+                      </span>
+                    </div>
+
+                    <p className="mt-2.5 text-xs leading-relaxed text-white/55">
+                      控制指针引力漩涡半径、切向切变速度与星场公转角动量。
+                    </p>
+
+                    <div className="mt-6">
+                      <input
+                        type="range"
+                        aria-label="磁力旋涡强度"
+                        min={0.3}
+                        max={2.0}
+                        step={0.05}
+                        value={swirlStrength}
+                        onChange={(e) =>
+                          setSwirlStrength(parseFloat(e.target.value))
+                        }
+                        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-sky-400"
+                        style={{ accentColor }}
+                      />
+                      <div className="mt-2 flex justify-between font-mono text-[10px] text-white/40">
+                        <span>0.30× 静谧漂浮</span>
+                        <span>1.00× 标准</span>
+                        <span>2.00× 强涡流</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    {SWIRL_QUICK_PRESETS.map((preset) => {
+                      const isMatch = Math.abs(swirlStrength - preset.value) < 0.04;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
                           onClick={() => {
-                            if (isEditMode) return;
                             if (soundEnabled) tactileSound.playClick();
-                            setLightboxIndex(idx);
-                          }}
-                          onKeyDown={(e) => {
-                            if (isEditMode) return;
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              if (soundEnabled) tactileSound.playClick();
-                              setLightboxIndex(idx);
-                            }
+                            setSwirlStrength(preset.value);
                           }}
                           className={cn(
-                            "relative aspect-[4/3] w-full overflow-hidden bg-[#0B1020]",
-                            !isEditMode && "cursor-pointer"
+                            "rounded-full border px-3 py-1 text-[11px] tracking-[0.08em] transition",
+                            isMatch
+                              ? "text-[#05070D]"
+                              : "border-white/12 bg-white/[0.03] text-white/65 hover:border-white/30 hover:text-white"
                           )}
+                          style={
+                            isMatch
+                              ? {
+                                  backgroundColor: accentColor,
+                                  borderColor: accentColor,
+                                }
+                              : undefined
+                          }
                         >
-                          <img
-                            src={item.image}
-                            alt={item.title}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                          />
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070D]/80 via-transparent to-transparent" />
-                          <span className="pointer-events-none absolute left-4 top-4 rounded-full border border-white/15 bg-[#05070D]/70 px-3 py-1 font-mono text-[10px] tracking-[0.18em] text-white/80 backdrop-blur-md">
-                            {item.formationCode}
-                          </span>
-                        </div>
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-                        <div className="flex flex-1 flex-col justify-between p-6">
-                          <div>
-                            <div className="flex items-center justify-between text-[11px] tracking-[0.14em] text-white/50">
-                              <span>{item.category}</span>
-                              <span className="font-mono">
-                                {item.year} · {item.location}
+                {/* Module 2: 4 Spectral Palette Presets */}
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0B1020]/70 p-6 lg:col-span-5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-medium tracking-[0.16em] text-white/85">
+                        <Palette
+                          className="h-4 w-4 transition-colors duration-500"
+                          style={{ color: accentColor }}
+                        />
+                        <span>四套宇宙光谱配色</span>
+                      </div>
+                      <span className="font-mono text-[10px] tracking-[0.18em] text-white/45">
+                        {activePalette.enLabel}
+                      </span>
+                    </div>
+
+                    <p className="mt-2.5 text-xs leading-relaxed text-white/55">
+                      实时插值着色器主色、星云辅色与高能核心辉光，无割裂切换整体色域。
+                    </p>
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {PARTICLE_PALETTE_PRESETS.map((preset) => {
+                      const isActive = palettePreset === preset.id;
+                      const previewPrimary =
+                        preset.id === "cosmos" ? baseAccentColor : preset.primary;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => handleSelectPalette(preset.id)}
+                          className={cn(
+                            "flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-all duration-300",
+                            isActive
+                              ? "bg-white/[0.08] shadow-[0_0_24px_rgba(0,0,0,0.45)]"
+                              : "border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.05]"
+                          )}
+                          style={
+                            isActive
+                              ? { borderColor: `${previewPrimary}99` }
+                              : undefined
+                          }
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-[#F8FAFC]">
+                                {preset.label}
                               </span>
                             </div>
-
-                            <h3 className="mt-3 text-xl font-medium tracking-[-0.01em] text-[#F8FAFC]">
-                              {item.title}
-                            </h3>
-
-                            <p className="mt-1 font-mono text-[11px] tracking-[0.14em] text-white/40">
-                              {item.enTitle}
-                            </p>
-
-                            <p className="mt-3 text-sm leading-relaxed text-[#F8FAFC]/68">
-                              {item.caption}
+                            <p className="mt-0.5 truncate text-[10px] text-white/45">
+                              {preset.description}
                             </p>
                           </div>
 
-                          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/60">
-                            <span>查看全屏影像</span>
-                            <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                          <div className="flex shrink-0 items-center -space-x-1">
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#05070D]"
+                              style={{ backgroundColor: previewPrimary }}
+                            />
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#05070D]"
+                              style={{ backgroundColor: preset.secondary }}
+                            />
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#05070D]"
+                              style={{ backgroundColor: preset.highlight }}
+                            />
                           </div>
-                        </div>
-                      </article>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
-                }
-              />
-            </EditableSlot>
+                </div>
+
+                {/* Module 3: Stardust Dispersion & Re-Assembly Pulse */}
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0B1020]/70 p-6 lg:col-span-3">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-medium tracking-[0.16em] text-white/85">
+                        <Zap
+                          className="h-4 w-4 transition-colors duration-500"
+                          style={{ color: accentColor }}
+                        />
+                        <span>星尘爆裂脉冲</span>
+                      </div>
+                      <span className="font-mono text-[10px] text-white/45">
+                        #{String(dispersionPulse).padStart(2, "0")}
+                      </span>
+                    </div>
+
+                    <p className="mt-2.5 text-xs leading-relaxed text-white/55">
+                      向全宇宙粒子注入径向超新星冲量，随即在引力势阱中重新汇聚成型。
+                    </p>
+                  </div>
+
+                  <div className="mt-6 flex flex-col gap-3">
+                    <button
+                      type="button"
+                      data-testid="particle-burst-btn"
+                      onClick={handleTriggerBurst}
+                      className={cn(
+                        "group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl px-5 py-4 text-xs font-semibold tracking-[0.18em] text-[#05070D] transition-all duration-300 active:scale-[0.98]",
+                        burstActive && "scale-[1.02] brightness-110"
+                      )}
+                      style={{
+                        backgroundColor: accentColor,
+                        boxShadow: burstActive
+                          ? `0 0 42px ${accentColor}99`
+                          : `0 0 28px ${accentColor}44`,
+                      }}
+                    >
+                      <span>✦ 星尘爆裂重组</span>
+                    </button>
+
+                    <p className="text-center font-mono text-[10px] tracking-[0.14em] text-white/40">
+                      {burstActive
+                        ? "RADIAL IMPULSE ACTIVE · 重组中..."
+                        : "CLICK TO DETONATE & REFORM"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
         )}
 
-        {/* SECTION 4: Closing CTA & Minimalist Footer */}
+        {/* ACT 4: Clean Minimalist CTA & Footer */}
         {sections.cta && (
           <section
             id="particle-cta"
@@ -788,14 +1008,14 @@ export function ParticleMorphTemplate({
             <div className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#080C18]/78 px-6 py-14 text-center backdrop-blur-xl sm:px-12 md:py-20">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px transition-all duration-500"
                 style={{
                   backgroundImage: `linear-gradient(90deg, transparent, ${accentColor}, transparent)`,
                 }}
               />
 
               <p
-                className="font-mono text-xs tracking-[0.26em] uppercase"
+                className="font-mono text-xs tracking-[0.26em] uppercase transition-colors duration-500"
                 style={{ color: accentColor }}
               >
                 CO-CREATION LAB / 共创实验室
@@ -831,95 +1051,6 @@ export function ParticleMorphTemplate({
           </section>
         )}
       </div>
-
-      {/* Case Study Lightbox Modal */}
-      <AnimatePresence>
-        {activeCase && !isEditMode && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070D]/90 p-4 backdrop-blur-xl sm:p-8"
-            onClick={() => setLightboxIndex(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.25 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#090E1C] shadow-2xl"
-            >
-              <button
-                type="button"
-                aria-label="关闭灯箱"
-                onClick={() => setLightboxIndex(null)}
-                className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#05070D]/75 text-white/80 backdrop-blur-md transition hover:bg-white/15 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-
-              <div className="relative aspect-[16/10] w-full bg-[#05070D]">
-                <img
-                  src={activeCase.image}
-                  alt={activeCase.title}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
-              <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
-                <div>
-                  <p
-                    className="font-mono text-xs tracking-[0.2em]"
-                    style={{ color: accentColor }}
-                  >
-                    {activeCase.formationCode} · {activeCase.year} ·{" "}
-                    {activeCase.location}
-                  </p>
-                  <h3 className="mt-2 text-2xl font-medium text-[#F8FAFC]">
-                    {activeCase.title}
-                  </h3>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#F8FAFC]/70">
-                    {activeCase.caption}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="上一个案例"
-                    onClick={() =>
-                      setLightboxIndex((prev) =>
-                        prev === null
-                          ? 0
-                          : (prev - 1 + PARTICLE_MORPH_CASES.length) %
-                            PARTICLE_MORPH_CASES.length
-                      )
-                    }
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition hover:bg-white/10 hover:text-white"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="下一个案例"
-                    onClick={() =>
-                      setLightboxIndex((prev) =>
-                        prev === null
-                          ? 0
-                          : (prev + 1) % PARTICLE_MORPH_CASES.length
-                      )
-                    }
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition hover:bg-white/10 hover:text-white"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Co-Creation Inquiry Modal */}
       <AnimatePresence>

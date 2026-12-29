@@ -17,6 +17,7 @@ export type {
   SaveProjectOptions,
   SelectedSlotInfo,
   SelectedSlotRect,
+  ViewportPreviewMode,
   WhiteboardDraftExtras,
   WhiteboardMode,
   WhiteboardSnapshot,
@@ -47,6 +48,11 @@ export {
   normalizeUniversalOverrides,
 } from "./universal-editor";
 export type {
+  EffectBlendMode,
+  EffectLayerOrder,
+  EffectPlacement,
+  ElementFontFamily,
+  ElementTextAlign,
   FreeformNode,
   ImageFilterEffect,
   MotionPreset,

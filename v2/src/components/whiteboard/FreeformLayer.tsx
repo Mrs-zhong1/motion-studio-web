@@ -1,19 +1,30 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ImagePlus, Sparkles, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import {
+  AsciiDitherShader,
   AuroraFluidShader,
   ChromaticBlobShader,
+  FlutedGlassShader,
+  MeshAuroraGradient,
+  MouseTrailFluidShader,
   SilkWaveShader,
 } from "@/components/registry";
 import {
   compressImageFileToDataUrl,
   normalizeMultilineText,
   useWhiteboard,
+  type ElementFontFamily,
   type FreeformNode,
 } from "@/lib/whiteboard";
 import { cn } from "@/lib/utils";
+
+const FONT_FAMILY_CSS: Record<ElementFontFamily, string> = {
+  sans: 'var(--font-geist-sans), "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  serif: '"Songti SC", "Noto Serif SC", Georgia, "Times New Roman", serif',
+  mono: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+};
 
 const DEFAULT_EDITORIAL_SVG = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520">
@@ -55,6 +66,93 @@ function getMotionAnimationStyle(
   }
 }
 
+function renderEffectShader(effectKey: string, primaryColor: string) {
+  switch (effectKey) {
+    case "fluted-glass-shader":
+      return (
+        <FlutedGlassShader
+          colorA="#050811"
+          colorB={primaryColor}
+          accentColor={primaryColor}
+          speed={1}
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "silk-wave-shader":
+      return (
+        <SilkWaveShader
+          colorBase="#0A0D16"
+          colorSilk={primaryColor}
+          speed={1}
+          foldScale={3.2}
+          mouseReact
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "chromatic-blob-shader":
+      return (
+        <ChromaticBlobShader
+          colorPrimary={primaryColor}
+          colorSecondary="#EC4899"
+          colorAccent="#38BDF8"
+          speed={1}
+          dispersion={0.55}
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "ascii-dither-shader":
+      return (
+        <AsciiDitherShader
+          colorA="#050811"
+          colorB={primaryColor}
+          cellSize={10}
+          speed={1}
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "mouse-trail-fluid-shader":
+      return (
+        <MouseTrailFluidShader
+          colorA={primaryColor}
+          colorB="#818CF8"
+          colorC="#F472B6"
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "mesh-aurora-gradient":
+      return (
+        <MeshAuroraGradient
+          color1="#070B14"
+          color2={primaryColor}
+          color3="#818CF8"
+          color4="#F472B6"
+          speed={1}
+          enabled
+          className="h-full w-full"
+        />
+      );
+    case "aurora-fluid-shader":
+    default:
+      return (
+        <AuroraFluidShader
+          colorA={primaryColor}
+          colorB="#818CF8"
+          colorC="#F472B6"
+          speed={1}
+          amplitude={1.2}
+          mouseReact
+          enabled
+          className="h-full w-full"
+        />
+      );
+  }
+}
+
 interface FreeformNodeCardProps {
   node: FreeformNode;
   isEdit: boolean;
@@ -81,6 +179,7 @@ function FreeformNodeCard({
   const [livePos, setLivePos] = useState<{ x: number; y: number } | null>(null);
   const [liveScale, setLiveScale] = useState<number | null>(null);
   const [editingText, setEditingText] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
   const [magnetOffset, setMagnetOffset] = useState<{ x: number; y: number }>({
     x: 0,
     y: 0,
@@ -92,8 +191,19 @@ function FreeformNodeCard({
   const posY = livePos ? livePos.y : node.y;
   const scale = liveScale ?? node.scale;
 
+  const isEffect = node.kind === "free-effect";
+  const effectPlacement = node.effectPlacement ?? "feathered-patch";
+  const isAmbientBackdrop = isEffect && effectPlacement === "ambient-backdrop";
+  const blendMode = node.blendMode ?? "screen";
+  const feather = node.feather ?? 72;
+  const effectOpacity = node.opacity ?? 0.55;
+  const effectKey =
+    node.effectPluginId || node.effectId || "fluted-glass-shader";
+  const effectPrimaryColor =
+    node.syncTemplateAccent !== false ? accentColor : node.color || "#38BDF8";
+
   const handleDragPointerDown = (e: React.PointerEvent) => {
-    if (!isEdit || editingText || e.button !== 0) return;
+    if (!isEdit || editingText || isAmbientBackdrop || e.button !== 0) return;
     e.stopPropagation();
     onSelect();
 
@@ -129,7 +239,7 @@ function FreeformNodeCard({
   };
 
   const handleResizePointerDown = (e: React.PointerEvent) => {
-    if (!isEdit) return;
+    if (!isEdit || isAmbientBackdrop) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -178,6 +288,110 @@ function FreeformNodeCard({
   };
 
   const animStyle = getMotionAnimationStyle(node.motionPreset);
+  const resolvedFontFamily = node.fontFamily
+    ? FONT_FAMILY_CSS[node.fontFamily]
+    : undefined;
+
+  // Seamless Blended Effects Layer (ambient-backdrop OR feathered-patch)
+  if (isEffect) {
+    const featherMask =
+      !isAmbientBackdrop && feather > 0
+        ? `radial-gradient(ellipse at center, rgba(0,0,0,1) ${Math.max(10, 100 - feather)}%, rgba(0,0,0,0) 96%)`
+        : undefined;
+
+    const showEditOutline = isEdit && (isSelected || isHovered);
+
+    return (
+      <div
+        key={`${node.id}-${replayCounter}`}
+        data-freeform-node="true"
+        data-freeform-id={node.id}
+        data-freeform-effect="true"
+        onPointerEnter={() => setIsHovered(true)}
+        onPointerLeave={() => setIsHovered(false)}
+        onPointerDown={handleDragPointerDown}
+        style={
+          isAmbientBackdrop
+            ? {
+                position: "fixed",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                pointerEvents: "none",
+                mixBlendMode: blendMode,
+                opacity: node.hidden ? (isEdit ? 0.12 : 0) : effectOpacity,
+                animation: animStyle,
+              }
+            : {
+                position: "absolute",
+                left: posX,
+                top: posY,
+                width: node.width,
+                height: node.height ?? 360,
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
+                pointerEvents: isEdit ? "auto" : "none",
+                mixBlendMode: blendMode,
+                opacity: node.hidden ? (isEdit ? 0.14 : 0) : effectOpacity,
+                animation: animStyle,
+              }
+        }
+        className={cn(
+          "select-none",
+          !isAmbientBackdrop && isEdit && "cursor-grab active:cursor-grabbing",
+          showEditOutline &&
+            "rounded-2xl border border-dashed border-[#38BDF8]/75"
+        )}
+      >
+        <div
+          className="h-full w-full overflow-hidden"
+          style={
+            featherMask
+              ? {
+                  WebkitMaskImage: featherMask,
+                  maskImage: featherMask,
+                }
+              : undefined
+          }
+        >
+          {renderEffectShader(effectKey, effectPrimaryColor)}
+        </div>
+
+        {/* Quick toolbar above selected feathered-patch effect in edit mode */}
+        {isEdit && isSelected && !isAmbientBackdrop && (
+          <div
+            data-wb-chrome="true"
+            className="absolute -top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-white/15 bg-[#0C101A]/95 p-1 text-[11px] font-medium text-white shadow-lg"
+            style={{ mixBlendMode: "normal", opacity: 1 }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <span className="px-2 text-[10px] text-white/70">{node.label}</span>
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label="删除自由动效层"
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-rose-300 transition hover:bg-rose-500/20"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>删除</span>
+            </button>
+          </div>
+        )}
+
+        {/* Corner resize handle for feathered-patch effect */}
+        {isEdit && isSelected && !isAmbientBackdrop && (
+          <button
+            type="button"
+            data-wb-chrome="true"
+            aria-label="拖拽缩放自由动效层"
+            onPointerDown={handleResizePointerDown}
+            style={{ mixBlendMode: "normal", opacity: 1 }}
+            className="absolute -right-2 -bottom-2 z-20 h-3.5 w-3.5 cursor-nwse-resize rounded-full border-2 border-[#38BDF8] bg-white shadow transition-transform hover:scale-125"
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -193,7 +407,7 @@ function FreeformNodeCard({
         transform: `scale(${scale})`,
         transformOrigin: "top left",
         pointerEvents: "auto",
-        opacity: node.hidden ? 0.18 : 1,
+        opacity: node.hidden ? 0.18 : (node.opacity ?? 1),
         animation: animStyle,
       }}
       data-ms-motion={
@@ -204,8 +418,12 @@ function FreeformNodeCard({
       className={cn(
         "group select-none transition-shadow",
         isEdit && "cursor-grab active:cursor-grabbing",
-        isEdit && isSelected && "ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-transparent rounded-xl",
-        isEdit && !isSelected && "hover:ring-1 hover:ring-[#38BDF8]/65 rounded-xl"
+        isEdit &&
+          isSelected &&
+          "rounded-xl ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-transparent",
+        isEdit &&
+          !isSelected &&
+          "rounded-xl hover:ring-1 hover:ring-[#38BDF8]/65"
       )}
     >
       <input
@@ -274,6 +492,8 @@ function FreeformNodeCard({
               style={{
                 color: node.color || "#FFFFFF",
                 fontSize: `${node.fontSize ?? 28}px`,
+                fontFamily: resolvedFontFamily,
+                textAlign: node.textAlign,
                 whiteSpace: "pre-line",
               }}
               className="w-full resize-none bg-transparent font-semibold leading-tight outline-none"
@@ -284,6 +504,8 @@ function FreeformNodeCard({
               style={{
                 color: node.color || "#FFFFFF",
                 fontSize: `${node.fontSize ?? 28}px`,
+                fontFamily: resolvedFontFamily,
+                textAlign: node.textAlign,
                 whiteSpace: "pre-line",
               }}
               className="whitespace-pre-line font-semibold leading-tight tracking-tight"
@@ -320,6 +542,8 @@ function FreeformNodeCard({
             transform: `translate3d(${magnetOffset.x}px, ${magnetOffset.y}px, 0)`,
             color: node.color || "#FFFFFF",
             fontSize: `${node.fontSize ?? 15}px`,
+            fontFamily: resolvedFontFamily,
+            textAlign: node.textAlign,
             borderColor: `${accentColor}66`,
           }}
           className="inline-flex w-full items-center justify-center rounded-full border bg-[#0C1220]/85 px-6 py-3 font-semibold tracking-wide shadow-[0_12px_30px_rgba(0,0,0,0.4)] backdrop-blur-md transition-transform duration-200 hover:bg-[#141E33]"
@@ -344,53 +568,6 @@ function FreeformNodeCard({
             <span>{node.text || "探索更多"}</span>
           )}
         </button>
-      )}
-
-      {node.kind === "free-effect" && (
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/15 bg-[#07090F] shadow-[0_24px_60px_rgba(0,0,0,0.5)]">
-          {node.effectId === "silk-wave-shader" ? (
-            <SilkWaveShader
-              colorBase="#0E1018"
-              colorSilk={accentColor}
-              speed={1}
-              foldScale={3.2}
-              mouseReact
-              enabled
-              className="h-full w-full"
-            />
-          ) : node.effectId === "chromatic-blob-shader" ? (
-            <ChromaticBlobShader
-              colorPrimary={accentColor}
-              colorSecondary="#EC4899"
-              colorAccent="#38BDF8"
-              speed={1}
-              dispersion={0.55}
-              enabled
-              className="h-full w-full"
-            />
-          ) : (
-            <AuroraFluidShader
-              colorA={accentColor}
-              colorB="#818CF8"
-              colorC="#F472B6"
-              speed={1}
-              amplitude={1.2}
-              mouseReact
-              enabled
-              className="h-full w-full"
-            />
-          )}
-          <div className="pointer-events-none absolute bottom-2.5 left-3 inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-medium text-white/80 backdrop-blur-sm">
-            <Sparkles className="h-3 w-3 text-[#38BDF8]" />
-            <span>
-              {node.effectId === "silk-wave-shader"
-                ? "液态丝绸光场"
-                : node.effectId === "chromatic-blob-shader"
-                  ? "弥散光球场"
-                  : "流体极光场"}
-            </span>
-          </div>
-        </div>
       )}
 
       {/* Corner resize handle in edit mode */}
@@ -425,37 +602,71 @@ export function FreeformLayer() {
   }
 
   const isEdit = mode === "edit";
+  const accentColor = config.accentColor || "#38BDF8";
+
+  const behindNodes = freeNodes.filter(
+    (n) =>
+      n.kind === "free-effect" &&
+      (n.layerOrder ?? "behind-content") === "behind-content"
+  );
+  const foregroundNodes = freeNodes.filter(
+    (n) =>
+      !(
+        n.kind === "free-effect" &&
+        (n.layerOrder ?? "behind-content") === "behind-content"
+      )
+  );
+
+  const renderNode = (node: FreeformNode) => {
+    if (node.hidden && !isEdit) return null;
+    return (
+      <FreeformNodeCard
+        key={node.id}
+        node={node}
+        isEdit={isEdit}
+        isSelected={selectedElementId === node.id}
+        accentColor={accentColor}
+        replayCounter={replayCounter}
+        onSelect={() => selectElement(node.id, node.kind, node.label)}
+        onUpdate={(patch) => updateFreeNode(node.id, patch)}
+        onDelete={() => {
+          deleteFreeNode(node.id);
+          showToast("已删除自由图层");
+        }}
+        onToast={showToast}
+      />
+    );
+  };
 
   return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        pointerEvents: "none",
-        zIndex: 45,
-      }}
-      className="overflow-hidden"
-    >
-      {freeNodes.map((node) => {
-        if (node.hidden && !isEdit) return null;
-        return (
-          <FreeformNodeCard
-            key={node.id}
-            node={node}
-            isEdit={isEdit}
-            isSelected={selectedElementId === node.id}
-            accentColor={config.accentColor || "#38BDF8"}
-            replayCounter={replayCounter}
-            onSelect={() => selectElement(node.id, node.kind, node.label)}
-            onUpdate={(patch) => updateFreeNode(node.id, patch)}
-            onDelete={() => {
-              deleteFreeNode(node.id);
-              showToast("已删除自由图层");
-            }}
-            onToast={showToast}
-          />
-        );
-      })}
-    </div>
+    <>
+      {behindNodes.length > 0 && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            zIndex: 2,
+          }}
+          className="overflow-hidden"
+        >
+          {behindNodes.map(renderNode)}
+        </div>
+      )}
+
+      {foregroundNodes.length > 0 && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            zIndex: 45,
+          }}
+          className="overflow-hidden"
+        >
+          {foregroundNodes.map(renderNode)}
+        </div>
+      )}
+    </>
   );
 }

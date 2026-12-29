@@ -27,6 +27,7 @@ import {
   type PendingLabPluginPayload,
   type SaveProjectOptions,
   type SelectedSlotInfo,
+  type ViewportPreviewMode,
   type WhiteboardMode,
   type WhiteboardSnapshot,
   type WhiteboardToast,
@@ -64,6 +65,8 @@ export interface WhiteboardContextValue {
   mode: WhiteboardMode;
   setMode: (mode: WhiteboardMode) => void;
   toggleMode: () => void;
+  viewportPreview: ViewportPreviewMode;
+  setViewportPreview: (v: ViewportPreviewMode) => void;
   config: NormalizedTemplateConfig;
   defaultConfig: NormalizedTemplateConfig;
   selectedSlot: SelectedSlotInfo | null;
@@ -371,6 +374,12 @@ function computeSnapshotEditCount(
     (snapshot.customMedia ? 1 : 0);
 
   if (snapshot.config.brandName !== defaultConfig.brandName) count += 1;
+  if (
+    (snapshot.config.customPageTitle ?? "") !==
+    (defaultConfig.customPageTitle ?? "")
+  ) {
+    count += 1;
+  }
   if (snapshot.config.heroTitle !== defaultConfig.heroTitle) count += 1;
   if (snapshot.config.heroSubtitle !== defaultConfig.heroSubtitle) count += 1;
   if (snapshot.config.accentColor !== defaultConfig.accentColor) count += 1;
@@ -402,6 +411,8 @@ export function WhiteboardProvider({
   );
 
   const [mode, setModeState] = useState<WhiteboardMode>(initialMode);
+  const [viewportPreview, setViewportPreview] =
+    useState<ViewportPreviewMode>("desktop");
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlotInfo | null>(null);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [selectedElementKind, setSelectedElementKind] =
@@ -423,7 +434,6 @@ export function WhiteboardProvider({
   }));
 
   const hydratedTemplateRef = useRef<TemplateId | null>(null);
-  const cleanSnapshotRef = useRef<WhiteboardSnapshot | null>(null);
   const historyPresentRef = useRef<WhiteboardSnapshot>(history.present);
   const activeProjectCreatedAtRef = useRef<number | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -483,6 +493,7 @@ export function WhiteboardProvider({
       setModeState(hasEditParam ? "edit" : initialMode);
     }
 
+    setViewportPreview("desktop");
     setSelectedSlot(null);
     setSelectedElementId(null);
     setSelectedElementKind(null);
@@ -496,7 +507,6 @@ export function WhiteboardProvider({
         normalizedDefault.brandName ||
         "未命名作品"
     );
-    cleanSnapshotRef.current = pending ? null : initialSnapshot;
     setIsDirty(Boolean(pending));
     setHistory({
       past: [],
@@ -525,7 +535,6 @@ export function WhiteboardProvider({
             ),
             freeNodes: normalizeFreeformNodes(record.snapshot.freeNodes),
           };
-          cleanSnapshotRef.current = loadedSnapshot;
           activeProjectCreatedAtRef.current = record.createdAt;
           setActiveProjectId(record.id);
           setProjectTitleState(record.title);
@@ -550,16 +559,10 @@ export function WhiteboardProvider({
     };
   }, [templateId, normalizedDefault, initialMode, showToast]);
 
-  // Persist draft edits per templateId and track dirty state after initial hydration.
+  // Persist draft edits per templateId after initial hydration.
   useEffect(() => {
     if (hydratedTemplateRef.current !== templateId) return;
     writeDraftSnapshot(templateId, history.present);
-    if (
-      cleanSnapshotRef.current !== null &&
-      history.present !== cleanSnapshotRef.current
-    ) {
-      setIsDirty(true);
-    }
   }, [templateId, history.present]);
 
   // Warn user before leaving page with unsaved edits in edit mode.
@@ -645,6 +648,7 @@ export function WhiteboardProvider({
           future: [],
         };
       });
+      setIsDirty(true);
     },
     []
   );
@@ -741,24 +745,22 @@ export function WhiteboardProvider({
     [commitSnapshot]
   );
 
-  const resetNodeTransform = useCallback((slotId: string) => {
-    if (!slotId) return;
-    setHistory((prev) => {
-      if (!(slotId in prev.present.nodeTransforms)) return prev;
-      const nextTransforms = { ...prev.present.nodeTransforms };
-      delete nextTransforms[slotId];
-      const nextPresent: WhiteboardSnapshot = {
-        ...prev.present,
-        nodeTransforms: nextTransforms,
-      };
-      const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
-      return {
-        past: nextPast,
-        present: nextPresent,
-        future: [],
-      };
-    });
-  }, []);
+  const resetNodeTransform = useCallback(
+    (slotId: string) => {
+      if (!slotId) return;
+      if (!(slotId in historyPresentRef.current.nodeTransforms)) return;
+      commitSnapshot((current) => {
+        if (!(slotId in current.nodeTransforms)) return current;
+        const nextTransforms = { ...current.nodeTransforms };
+        delete nextTransforms[slotId];
+        return {
+          ...current,
+          nodeTransforms: nextTransforms,
+        };
+      });
+    },
+    [commitSnapshot]
+  );
 
   const setCustomMedia = useCallback(
     (media: CustomMediaConfig | null) => {
@@ -773,24 +775,16 @@ export function WhiteboardProvider({
 
   const updateCustomMedia = useCallback(
     (patch: Partial<CustomMediaConfig>) => {
-      setHistory((prev) => {
-        const base = prev.present.customMedia;
-        const candidate = base ? { ...base, ...patch } : patch;
-        const nextMedia = normalizeCustomMedia(candidate);
-        if (!nextMedia) return prev;
-        const nextPresent: WhiteboardSnapshot = {
-          ...prev.present,
-          customMedia: nextMedia,
-        };
-        const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
-        return {
-          past: nextPast,
-          present: nextPresent,
-          future: [],
-        };
-      });
+      const base = historyPresentRef.current.customMedia;
+      const candidate = base ? { ...base, ...patch } : patch;
+      const nextMedia = normalizeCustomMedia(candidate);
+      if (!nextMedia) return;
+      commitSnapshot((current) => ({
+        ...current,
+        customMedia: nextMedia,
+      }));
     },
-    []
+    [commitSnapshot]
   );
 
   const updateElementOverride = useCallback(
@@ -816,24 +810,22 @@ export function WhiteboardProvider({
     [commitSnapshot]
   );
 
-  const resetElementOverride = useCallback((id: string) => {
-    if (!id) return;
-    setHistory((prev) => {
-      if (!(id in prev.present.universalOverrides)) return prev;
-      const nextOverrides = { ...prev.present.universalOverrides };
-      delete nextOverrides[id];
-      const nextPresent: WhiteboardSnapshot = {
-        ...prev.present,
-        universalOverrides: nextOverrides,
-      };
-      const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
-      return {
-        past: nextPast,
-        present: nextPresent,
-        future: [],
-      };
-    });
-  }, []);
+  const resetElementOverride = useCallback(
+    (id: string) => {
+      if (!id) return;
+      if (!(id in historyPresentRef.current.universalOverrides)) return;
+      commitSnapshot((current) => {
+        if (!(id in current.universalOverrides)) return current;
+        const nextOverrides = { ...current.universalOverrides };
+        delete nextOverrides[id];
+        return {
+          ...current,
+          universalOverrides: nextOverrides,
+        };
+      });
+    },
+    [commitSnapshot]
+  );
 
   const addFreeNode = useCallback(
     (kind: FreeformNode["kind"], initial?: Partial<FreeformNode>): string => {
@@ -854,63 +846,63 @@ export function WhiteboardProvider({
   const updateFreeNode = useCallback(
     (id: string, patch: Partial<FreeformNode>) => {
       if (!id) return;
-      setHistory((prev) => {
-        const idx = prev.present.freeNodes.findIndex((n) => n.id === id);
-        if (idx === -1) return prev;
-        const existing = prev.present.freeNodes[idx];
+      const currentIdx = historyPresentRef.current.freeNodes.findIndex(
+        (n) => n.id === id
+      );
+      if (currentIdx === -1) return;
+      commitSnapshot((current) => {
+        const idx = current.freeNodes.findIndex((n) => n.id === id);
+        if (idx === -1) return current;
+        const existing = current.freeNodes[idx];
+        const syncedEffectPatch: Partial<FreeformNode> =
+          patch.effectPluginId && !patch.effectId
+            ? { effectId: patch.effectPluginId }
+            : patch.effectId && !patch.effectPluginId
+              ? { effectPluginId: patch.effectId }
+              : {};
         const nextNode = normalizeFreeformNode({
           ...existing,
           ...patch,
+          ...syncedEffectPatch,
           id: existing.id,
           kind: existing.kind,
         });
-        if (!nextNode) return prev;
-        const nextNodes = prev.present.freeNodes.slice();
+        if (!nextNode) return current;
+        const nextNodes = current.freeNodes.slice();
         nextNodes[idx] = nextNode;
-        const nextPresent: WhiteboardSnapshot = {
-          ...prev.present,
-          freeNodes: nextNodes,
-        };
-        const nextPast = [...prev.past, prev.present].slice(
-          -MAX_HISTORY_ENTRIES
-        );
         return {
-          past: nextPast,
-          present: nextPresent,
-          future: [],
+          ...current,
+          freeNodes: nextNodes,
         };
       });
     },
-    []
+    [commitSnapshot]
   );
 
-  const deleteFreeNode = useCallback((id: string) => {
-    if (!id) return;
-    setHistory((prev) => {
-      const exists = prev.present.freeNodes.some((n) => n.id === id);
-      if (!exists) return prev;
-      const nextNodes = prev.present.freeNodes.filter((n) => n.id !== id);
-      const nextPresent: WhiteboardSnapshot = {
-        ...prev.present,
-        freeNodes: nextNodes,
-      };
-      const nextPast = [...prev.past, prev.present].slice(-MAX_HISTORY_ENTRIES);
-      return {
-        past: nextPast,
-        present: nextPresent,
-        future: [],
-      };
-    });
-    setSelectedElementId((prevId) => {
-      if (prevId === id) {
-        setSelectedElementKind(null);
-        setSelectedElementLabel("");
-        return null;
+  const deleteFreeNode = useCallback(
+    (id: string) => {
+      if (!id) return;
+      const exists = historyPresentRef.current.freeNodes.some(
+        (n) => n.id === id
+      );
+      if (exists) {
+        commitSnapshot((current) => ({
+          ...current,
+          freeNodes: current.freeNodes.filter((n) => n.id !== id),
+        }));
       }
-      return prevId;
-    });
-    tactileSound.playClick();
-  }, []);
+      setSelectedElementId((prevId) => {
+        if (prevId === id) {
+          setSelectedElementKind(null);
+          setSelectedElementLabel("");
+          return null;
+        }
+        return prevId;
+      });
+      tactileSound.playClick();
+    },
+    [commitSnapshot]
+  );
 
   const triggerMotionReplay = useCallback(() => {
     setReplayCounter((c) => c + 1);
@@ -1015,7 +1007,6 @@ export function WhiteboardProvider({
 
         const saved = await saveProjectRecord(record);
         activeProjectCreatedAtRef.current = saved.createdAt;
-        cleanSnapshotRef.current = snapshotToSave;
         setActiveProjectId(saved.id);
         setProjectTitleState(saved.title);
         setLastSavedAt(saved.updatedAt);
@@ -1053,7 +1044,6 @@ export function WhiteboardProvider({
           freeNodes: normalizeFreeformNodes(record.snapshot.freeNodes),
         };
 
-        cleanSnapshotRef.current = loadedSnapshot;
         activeProjectCreatedAtRef.current = record.createdAt;
         setActiveProjectId(record.id);
         setProjectTitleState(record.title);
@@ -1084,6 +1074,8 @@ export function WhiteboardProvider({
       mode,
       setMode,
       toggleMode,
+      viewportPreview,
+      setViewportPreview,
       config: history.present.config,
       defaultConfig: normalizedDefault,
       selectedSlot,
@@ -1134,6 +1126,7 @@ export function WhiteboardProvider({
       mode,
       setMode,
       toggleMode,
+      viewportPreview,
       history.present.config,
       history.present.nodeTransforms,
       history.present.customMedia,

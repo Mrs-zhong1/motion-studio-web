@@ -40,6 +40,9 @@ const TEMPLATE_META: Record<
   TemplateId,
   { name: string; color: string }
 > = {
+  "gravity-playground": { name: "重力实验室 · 2D 物理", color: "#FF5E3A" },
+  "web-os-studio": { name: "云端桌面 · Web OS", color: "#38BDF8" },
+  "scroll-explode": { name: "精密解构 · 3D 拆解", color: "#F97316" },
   "cinema-stage": { name: "光影剧场 · 电影标杆", color: "#F59E0B" },
   "particle-morph": { name: "星尘形变 · 粒子宇宙", color: "#818CF8" },
   "morph-studio-3d": { name: "幻形工坊 · 3D 变装", color: "#F472B6" },
