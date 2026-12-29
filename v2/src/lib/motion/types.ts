@@ -98,7 +98,10 @@ export type TemplateId =
   | "depth-tunnel"
   | "gravity-playground"
   | "web-os-studio"
-  | "scroll-explode";
+  | "scroll-explode"
+  | "liquid-ink-reveal"
+  | "scrollytelling-reel"
+  | "globe-storyteller";
 
 export interface TemplateSectionSpec {
   /** Stable section key matching TemplateConfig.enabledSections */

@@ -47,6 +47,24 @@ interface TemplateMenuItem {
 
 const IMMERSIVE_TEMPLATES: TemplateMenuItem[] = [
   {
+    id: "liquid-ink-reveal",
+    shortName: "水墨流光 · 流体交互",
+    subtitle: "实时流体水墨与液态水银幕帘揭示",
+    dotColor: "#D4AF37",
+  },
+  {
+    id: "scrollytelling-reel",
+    shortName: "卷轴叙事 · 电影分镜",
+    subtitle: "滚轮驱动电影剪辑时间轴四幕叙事",
+    dotColor: "#E11D48",
+  },
+  {
+    id: "globe-storyteller",
+    shortName: "星球坐标 · 3D 星球",
+    subtitle: "实时 3D 发光行星与全球城市飞跃聚焦",
+    dotColor: "#38BDF8",
+  },
+  {
     id: "gravity-playground",
     shortName: "重力游乐场 · 物理交互",
     subtitle: "2D 物理重力与磁力碰撞互动沙盒",

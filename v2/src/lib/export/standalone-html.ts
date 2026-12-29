@@ -521,6 +521,70 @@ function buildInlineWebGLScript(
         col += uAccent * (halo * 0.22);
         gl_FragColor = vec4(col, 1.0);
       }`,
+    "liquid-ink-reveal": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        vec2 m = (uMouse * 2.0 - 1.0) * 0.55;
+        float t = uTime * 0.28;
+        float flow = sin(p.x * 2.1 + t + sin(p.y * 1.7 - t * 0.6)) * cos(p.y * 1.9 - t * 0.5);
+        float d = length(p - m);
+        float ripple = sin(d * 9.0 - t * 2.6) * exp(-1.8 * d);
+        float inkMask = smoothstep(-0.35, 0.85, flow * 0.55 + ripple * 0.45 + exp(-2.2 * d) * 0.45);
+        vec3 paper = vec3(0.961, 0.949, 0.922);
+        vec3 inkWash = vec3(0.145, 0.161, 0.188);
+        vec3 col = mix(paper, inkWash, clamp(inkMask * 0.42, 0.0, 0.52));
+        float sheen = exp(-2.6 * length(p - m * 0.85));
+        col = mix(col, uAccent, clamp(sheen * 0.22, 0.0, 0.26));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "scrollytelling-reel": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.36;
+        vec2 m = (uMouse - 0.5) * 0.35;
+        float sweep = exp(-5.2 * abs(p.y - 0.14 * sin(p.x * 1.5 + t) - m.y * 0.5));
+        float vig = smoothstep(1.55, 0.15, length(p - m * 0.3));
+        vec3 dark = vec3(0.031, 0.035, 0.047);
+        vec3 warm = vec3(0.125, 0.114, 0.102);
+        vec3 col = mix(dark, warm, clamp(vig * 0.48, 0.0, 1.0));
+        col += uAccent * (sweep * 0.26 + exp(-2.8 * length(p - m)) * 0.12);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    "globe-storyteller": `
+      precision mediump float;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uMouse;
+      uniform vec3 uAccent;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = uv * 2.0 - 1.0;
+        p.x *= uRes.x / max(uRes.y, 1.0);
+        float t = uTime * 0.3;
+        vec2 c = vec2(0.28, 0.04) + (uMouse - 0.5) * 0.28;
+        float d = length(p - c);
+        float orbit = exp(-3.6 * abs(d - 0.58 - 0.04 * sin(t + atan(p.y - c.y, p.x - c.x) * 3.0)));
+        float glow = exp(-1.6 * d);
+        vec3 space = vec3(0.024, 0.035, 0.075);
+        vec3 nebula = vec3(0.062, 0.098, 0.184);
+        vec3 col = mix(space, nebula, clamp(glow * 0.85, 0.0, 1.0));
+        col += uAccent * (orbit * 0.26 + glow * 0.15);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
   };
   const fragShader = shaderMap[mode];
 
@@ -11672,6 +11736,976 @@ function buildScrollExplodeStandaloneHtml(config: TemplateConfig): string {
 </html>`;
 }
 
+function buildLiquidInkRevealStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "墨韵流光工坊");
+  const heroTitle = escapeHtml(config.heroTitle || "一滴松烟落纸，流光自成山水");
+  const heroSub = escapeHtml(
+    config.heroSubtitle ||
+      "融合东方留白秩序与实时流体光影渲染：轻移光标扰动宣纸墨韵，在克制呼吸感中呈现品牌诗意叙事。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约东方美学共创");
+  const accent = sanitizeColor(config.accentColor, "#C83E2B");
+  const speed = clampSpeed(config.motionSpeed);
+  const pageTitle = resolvePageTitle(config, "水墨流光 · 流体交互站");
+
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showChapters = isEnabled(config.enabledSections, "chapters");
+  const showGallery = isEnabled(config.enabledSections, "gallery");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglScript = config.enableWebGL
+    ? buildInlineWebGLScript("liquid-ink-reveal", accent, speed)
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${pageTitle}</title>
+  <style>
+    :root {
+      --bg: #F5F2EB;
+      --surface: #ECE8DE;
+      --fg: #121316;
+      --muted: #5C5B57;
+      --line: rgba(18, 19, 22, 0.12);
+      --accent: ${accent};
+      --font-serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+      overflow-x: clip; -webkit-font-smoothing: antialiased;
+    }
+    .ink-header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px clamp(20px, 4vw, 56px);
+      background: rgba(245, 242, 235, 0.86); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.12em; }
+    .seal {
+      display: inline-grid; place-items: center; width: 22px; height: 22px;
+      border: 1.5px solid var(--accent); color: var(--accent); font-family: var(--font-serif);
+      font-size: 12px; font-weight: 700;
+    }
+    .nav-links { display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--fg); }
+    @media (max-width: 640px) { .nav-links { display: none; } }
+    .ink-hero {
+      position: relative; min-height: min(86vh, 760px); display: flex; align-items: center;
+      padding: clamp(56px, 8vw, 112px) clamp(20px, 5vw, 64px); overflow: hidden;
+      border-bottom: 1px solid var(--line);
+    }
+    #ambient-webgl, #ink-ripple-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    }
+    #ink-ripple-canvas { opacity: 0.72; }
+    .ink-hero-inner { position: relative; z-index: 2; max-width: 960px; }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em;
+      color: var(--accent); text-transform: uppercase; margin-bottom: 18px;
+    }
+    h1 {
+      font-family: var(--font-serif); font-size: clamp(34px, 5.8vw, 72px);
+      font-weight: 600; line-height: 1.16; letter-spacing: -0.02em; max-width: 15ch;
+    }
+    .hero-sub {
+      margin-top: 20px; max-width: 54ch; font-size: 16px; line-height: 1.8; color: var(--muted);
+    }
+    .ink-controls {
+      margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .ink-pill {
+      border: 1px solid var(--line); background: rgba(245, 242, 235, 0.75); color: var(--fg);
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+    .ink-pill.active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .ink-section { max-width: 1160px; margin: 0 auto; padding: clamp(56px, 7vw, 104px) clamp(20px, 4vw, 56px); }
+    .section-h2 { font-family: var(--font-serif); font-size: clamp(26px, 3.6vw, 44px); font-weight: 600; }
+    .chapter-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .chapter-stage {
+      margin-top: 24px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px;
+      border: 1px solid var(--line); background: var(--surface); padding: clamp(22px, 3vw, 38px);
+    }
+    @media (max-width: 820px) { .chapter-stage { grid-template-columns: 1fr; } }
+    .chapter-art {
+      min-height: 240px; border: 1px solid var(--line); position: relative; overflow: hidden;
+      display: flex; align-items: flex-end; padding: 20px; color: #F5F2EB;
+      background: radial-gradient(circle at 30% 35%, rgba(18,19,22,0.88), rgba(44,48,54,0.92));
+      transition: background 0.45s ease;
+    }
+    .gallery-grid {
+      margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;
+    }
+    .work-card {
+      border: 1px solid var(--line); background: #FAF8F3; padding: 18px; cursor: pointer;
+      transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+    .work-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .work-thumb {
+      aspect-ratio: 4 / 3; margin-bottom: 14px; position: relative; overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .work-title { font-family: var(--font-serif); font-size: 18px; font-weight: 600; }
+    .work-meta { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .cta-btn {
+      margin-top: 24px; padding: 14px 34px; border-radius: 999px; border: none;
+      background: var(--accent); color: #FAF8F3; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--muted); font-family: var(--font-mono);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80; background: rgba(18, 19, 22, 0.72);
+      backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: min(560px, 100%); background: var(--bg); color: var(--fg);
+      border: 1px solid var(--line); padding: 28px;
+    }
+  </style>
+</head>
+<body>
+  <header class="ink-header">
+    <div class="brand"><span class="seal">墨</span><span>${brand}</span></div>
+    <nav class="nav-links">
+      ${showChapters ? '<a href="#chapters">墨韵三境</a>' : ""}
+      ${showGallery ? '<a href="#gallery">流体作品</a>' : ""}
+      ${showCta ? '<a href="#cta">美学共创</a>' : ""}
+    </nav>
+  </header>
+
+  ${
+    showHero
+      ? `<section id="hero" class="ink-hero">
+    ${config.enableWebGL ? '<canvas id="ambient-webgl" aria-hidden="true"></canvas>' : ""}
+    <canvas id="ink-ripple-canvas" aria-hidden="true"></canvas>
+    <div class="ink-hero-inner">
+      <div class="eyebrow">LIQUID INK REVEAL · FLUID INTERACTION</div>
+      <h1>${heroTitle}</h1>
+      <p class="hero-sub">${heroSub}</p>
+      <div class="ink-controls" id="ink-mood-bar">
+        <button type="button" class="ink-pill active" data-mood="pine">松烟浓墨</button>
+        <button type="button" class="ink-pill" data-mood="mist">烟雨淡墨</button>
+        <button type="button" class="ink-pill" data-mood="vermilion">朱砂流金</button>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showChapters
+      ? `<section id="chapters" class="ink-section">
+    <div class="eyebrow">01 / INK POETICS</div>
+    <h2 class="section-h2">墨韵流变 · 东方流体三境</h2>
+    <div class="chapter-tabs" id="ink-ch-tabs">
+      <button type="button" class="ink-pill active" data-ch="0">01 落墨·初晕</button>
+      <button type="button" class="ink-pill" data-ch="1">02 流光·生境</button>
+      <button type="button" class="ink-pill" data-ch="2">03 留白·余韵</button>
+    </div>
+    <div class="chapter-stage">
+      <div class="chapter-art" id="ink-ch-art">
+        <div>
+          <div class="eyebrow" style="color:#F5F2EB;opacity:0.75;" id="ink-ch-code">CHAPTER 01</div>
+          <div style="font-family:var(--font-serif);font-size:24px;" id="ink-ch-heading">落墨·初晕</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;gap:14px;">
+        <p id="ink-ch-desc" style="font-size:15px;line-height:1.9;color:var(--muted);">水与墨在宣纸纤维间自然渗透，无需生硬边界，交互从光标落下的第一帧便产生温润扩散。</p>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--accent);" id="ink-ch-metric">DIFFUSION 0.84 · DAMPING 0.92</div>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showGallery
+      ? `<section id="gallery" class="ink-section" style="border-top:1px solid var(--line);">
+    <div class="eyebrow">02 / FLUID ARCHIVE</div>
+    <h2 class="section-h2">流体光影策展画廊</h2>
+    <div class="gallery-grid">
+      <article class="work-card" data-work="0">
+        <div class="work-thumb" style="background:radial-gradient(circle at 35% 40%, #1F2429, #D7D2C6 78%);"></div>
+        <div class="work-title">松烟云岫 · 流体序幕</div>
+        <div class="work-meta">2026 · 实时水墨着色器</div>
+      </article>
+      <article class="work-card" data-work="1">
+        <div class="work-thumb" style="background:radial-gradient(circle at 65% 35%, ${accent}, #222326 68%, #ECE8DE 100%);"></div>
+        <div class="work-title">朱砂折光 · 器物特展</div>
+        <div class="work-meta">2026 · 光学涟漪交互</div>
+      </article>
+      <article class="work-card" data-work="2">
+        <div class="work-thumb" style="background:linear-gradient(145deg, #161A1E 0%, #3E464C 55%, #E7E2D6 100%);"></div>
+        <div class="work-title">烟雨溪山 · 空间叙事</div>
+        <div class="work-meta">2025 · 滚动层次显影</div>
+      </article>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section id="cta" class="ink-section" style="border-top:1px solid var(--line);">
+    <div class="eyebrow">03 / COMMISSION</div>
+    <h2 class="section-h2">以克制的留白与流体光影，共创下一件数字作品</h2>
+    <button type="button" class="cta-btn" id="ink-cta-btn">${cta} ↗</button>
+    <footer>
+      <span>© ${new Date().getFullYear()} ${brand}</span>
+      <span>水墨流光 · 离线交互单页</span>
+    </footer>
+  </section>`
+      : ""
+  }
+
+  <div class="modal-backdrop" id="ink-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong id="ink-modal-title" style="font-family:var(--font-serif);font-size:22px;"></strong>
+        <button type="button" class="ink-pill" id="ink-modal-close">关闭 (ESC)</button>
+      </div>
+      <p id="ink-modal-desc" style="font-size:14px;line-height:1.85;color:var(--muted);"></p>
+    </div>
+  </div>
+
+  <script>
+    ${webglScript}
+    (function () {
+      var canvas = document.getElementById("ink-ripple-canvas");
+      var mood = "pine";
+      var drops = [];
+      if (canvas && canvas.getContext) {
+        var ctx = canvas.getContext("2d");
+        function resize() {
+          var rect = canvas.getBoundingClientRect();
+          canvas.width = Math.max(1, Math.floor(rect.width));
+          canvas.height = Math.max(1, Math.floor(rect.height));
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        window.addEventListener("pointermove", function (e) {
+          var rect = canvas.getBoundingClientRect();
+          if (e.clientY > rect.bottom || e.clientY < rect.top) return;
+          drops.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 8, a: 0.24 });
+          if (drops.length > 28) drops.shift();
+        }, { passive: true });
+        function tick() {
+          requestAnimationFrame(tick);
+          if (!ctx) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (var i = drops.length - 1; i >= 0; i--) {
+            var d = drops[i];
+            d.r += 1.65 * ${speed.toFixed(2)};
+            d.a *= 0.965;
+            if (d.a < 0.01) { drops.splice(i, 1); continue; }
+            var grad = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+            var tint = mood === "vermilion" ? ${JSON.stringify(accent)} : mood === "mist" ? "#5C6873" : "#121316";
+            grad.addColorStop(0, tint);
+            grad.addColorStop(1, "rgba(245,242,235,0)");
+            ctx.globalAlpha = d.a;
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        requestAnimationFrame(tick);
+      }
+
+      document.querySelectorAll("#ink-mood-bar .ink-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#ink-mood-bar .ink-pill").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          mood = btn.getAttribute("data-mood") || "pine";
+        });
+      });
+
+      var CHAPTERS = [
+        { code: "CHAPTER 01", title: "落墨·初晕", desc: "水与墨在宣纸纤维间自然渗透，无需生硬边界，交互从光标落下的第一帧便产生温润扩散。", metric: "DIFFUSION 0.84 · DAMPING 0.92", bg: "radial-gradient(circle at 30% 35%, rgba(18,19,22,0.9), rgba(44,48,54,0.92))" },
+        { code: "CHAPTER 02", title: "流光·生境", desc: "光线沿着墨色边缘柔和折射，在深浅层次间勾勒空间纵深，让数字界面拥有绢本般的呼吸感。", metric: "REFRACTION 0.62 · FLOW 1.15", bg: "radial-gradient(circle at 65% 40%, ${accent}, rgba(20,22,26,0.92) 72%)" },
+        { code: "CHAPTER 03", title: "留白·余韵", desc: "大面积素白空间承载核心排版秩序，让每一次停顿与滚动都回归克制、耐看的东方审美。", metric: "WHITESPACE 68% · CONTRAST AAA", bg: "linear-gradient(135deg, #27292D 0%, #575B62 60%, #9E988D 100%)" }
+      ];
+      document.querySelectorAll("#ink-ch-tabs .ink-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var idx = Number(btn.getAttribute("data-ch")) || 0;
+          var ch = CHAPTERS[idx] || CHAPTERS[0];
+          document.querySelectorAll("#ink-ch-tabs .ink-pill").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var codeEl = document.getElementById("ink-ch-code");
+          var headEl = document.getElementById("ink-ch-heading");
+          var descEl = document.getElementById("ink-ch-desc");
+          var metEl = document.getElementById("ink-ch-metric");
+          var artEl = document.getElementById("ink-ch-art");
+          if (codeEl) codeEl.textContent = ch.code;
+          if (headEl) headEl.textContent = ch.title;
+          if (descEl) descEl.textContent = ch.desc;
+          if (metEl) metEl.textContent = ch.metric;
+          if (artEl) artEl.style.background = ch.bg;
+        });
+      });
+
+      var WORKS = [
+        { title: "松烟云岫 · 流体序幕", desc: "以实时流体着色器模拟宣纸洇墨轨迹，结合柔和速度阻尼与中文衬线排版，打造静谧的品牌开场。" },
+        { title: "朱砂折光 · 器物特展", desc: "在素白展墙中克制引入朱砂色流光焦点，随指针移动呈现细腻光学折射与器物叙事。" },
+        { title: "烟雨溪山 · 空间叙事", desc: "通过多层半透明墨韵叠影与滚动显影节奏，在单页浏览中重构移步换景的东方长卷体验。" }
+      ];
+      var modal = document.getElementById("ink-modal");
+      var mTitle = document.getElementById("ink-modal-title");
+      var mDesc = document.getElementById("ink-modal-desc");
+      function closeModal() { if (modal) modal.classList.remove("open"); }
+      document.querySelectorAll(".work-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          var item = WORKS[Number(card.getAttribute("data-work")) || 0] || WORKS[0];
+          if (mTitle) mTitle.textContent = item.title;
+          if (mDesc) mDesc.textContent = item.desc;
+          if (modal) modal.classList.add("open");
+        });
+      });
+      var closeBtn = document.getElementById("ink-modal-close");
+      if (closeBtn) closeBtn.addEventListener("click", closeModal);
+      if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+      var ctaBtn = document.getElementById("ink-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到共创意向 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildScrollytellingReelStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "卷轴影业工坊");
+  const heroTitle = escapeHtml(config.heroTitle || "每一帧滚动，都是电影分镜的推进");
+  const heroSub = escapeHtml(
+    config.heroSubtitle ||
+      "以 2.39:1 宽银幕视口为核心的卷轴叙事站点：随页面滚动或章节切换，实时联动画面调度、焦段与时间码。"
+  );
+  const cta = escapeHtml(config.ctaText || "预约影像叙事共创");
+  const accent = sanitizeColor(config.accentColor, "#D97706");
+  const speed = clampSpeed(config.motionSpeed);
+  const pageTitle = resolvePageTitle(config, "卷轴叙事 · 电影分镜站");
+
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showReel = isEnabled(config.enabledSections, "reel");
+  const showDirector = isEnabled(config.enabledSections, "director");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  const webglScript = config.enableWebGL
+    ? buildInlineWebGLScript("scrollytelling-reel", accent, speed)
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${pageTitle}</title>
+  <style>
+    :root {
+      --bg: #08090C;
+      --surface: #111319;
+      --fg: #F4F1EA;
+      --muted: #9C9A93;
+      --line: rgba(244, 241, 234, 0.13);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+      overflow-x: clip; -webkit-font-smoothing: antialiased;
+    }
+    .reel-header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 15px clamp(20px, 4vw, 56px);
+      background: rgba(8, 9, 12, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; }
+    .rec-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .timecode { font-family: var(--font-mono); font-size: 12px; color: var(--accent); letter-spacing: 0.12em; }
+    .reel-hero {
+      position: relative; padding: clamp(72px, 10vw, 132px) clamp(20px, 5vw, 64px);
+      border-bottom: 1px solid var(--line); overflow: hidden;
+    }
+    #ambient-webgl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.85; }
+    .reel-hero-inner { position: relative; z-index: 2; max-width: 980px; margin: 0 auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 16px; }
+    h1 { font-size: clamp(34px, 5.5vw, 68px); line-height: 1.1; letter-spacing: -0.03em; max-width: 16ch; }
+    .hero-sub { margin-top: 18px; max-width: 58ch; font-size: 16px; line-height: 1.8; color: var(--muted); }
+    .reel-section { max-width: 1180px; margin: 0 auto; padding: clamp(56px, 7vw, 100px) clamp(20px, 4vw, 56px); }
+    .reel-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: start; margin-top: 28px; }
+    @media (max-width: 900px) { .reel-grid { grid-template-columns: 1fr; } }
+    .scope-frame {
+      position: sticky; top: 84px; border: 1px solid var(--line); background: #0D0F14; padding: 18px;
+    }
+    .scope-screen {
+      aspect-ratio: 2.39 / 1; position: relative; overflow: hidden;
+      border: 1px solid rgba(244, 241, 234, 0.16);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 18px;
+      transition: background 0.5s ease;
+    }
+    .scope-meta {
+      margin-top: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    }
+    .act-list { display: grid; gap: 14px; }
+    .act-card {
+      border: 1px solid var(--line); background: var(--surface); padding: 22px; cursor: pointer;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+    .act-card.active { border-color: var(--accent); transform: translateX(4px); }
+    .act-num { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.14em; }
+    .act-title { margin-top: 8px; font-size: 20px; font-weight: 600; }
+    .act-desc { margin-top: 8px; font-size: 13px; line-height: 1.75; color: var(--muted); }
+    .grade-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .grade-pill {
+      border: 1px solid var(--line); background: transparent; color: var(--muted);
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .grade-pill.active { background: var(--accent); color: #08090C; border-color: var(--accent); font-weight: 700; }
+    .grade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
+    .grade-card { border: 1px solid var(--line); background: var(--surface); padding: 20px; }
+    .grade-val { margin-top: 8px; font-family: var(--font-mono); font-size: 22px; color: var(--accent); }
+    .cta-btn {
+      margin-top: 24px; padding: 15px 34px; border-radius: 999px; border: none;
+      background: var(--accent); color: #08090C; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--muted); font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+  <header class="reel-header">
+    <div class="brand"><span class="rec-dot"></span><span>${brand}</span></div>
+    <div class="timecode" id="reel-tc">TC 00:00:01:00 · ACT 01</div>
+  </header>
+
+  ${
+    showHero
+      ? `<section id="hero" class="reel-hero">
+    ${config.enableWebGL ? '<canvas id="ambient-webgl" aria-hidden="true"></canvas>' : ""}
+    <div class="reel-hero-inner">
+      <div class="eyebrow">SCROLLYTELLING REEL · 2.39:1 ANAMORPHIC</div>
+      <h1>${heroTitle}</h1>
+      <p class="hero-sub">${heroSub}</p>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showReel
+      ? `<section id="reel" class="reel-section">
+    <div class="eyebrow">01 / FOUR-ACT STORYBOARD REEL</div>
+    <h2 style="font-size:clamp(26px,3.6vw,42px);">滚动驱动多幕电影分镜</h2>
+    <div class="reel-grid">
+      <div class="scope-frame">
+        <div class="scope-screen" id="scope-screen" style="background:linear-gradient(135deg,#12141A 0%,#26211B 58%,${accent} 145%);">
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;opacity:0.78;">
+            <span id="scope-act">ACT 01 / 04</span>
+            <span id="scope-lens">35mm ANAMORPHIC · T2.0</span>
+          </div>
+          <div>
+            <div style="font-size:clamp(20px,2.4vw,28px);font-weight:600;" id="scope-title">第一幕 · 暗室序曲</div>
+            <div style="margin-top:6px;font-size:13px;opacity:0.8;" id="scope-note">远景定场，光束切入静默空间，建立故事基调。</div>
+          </div>
+        </div>
+        <div class="scope-meta">
+          <span id="scope-tc">00:00:12:08</span>
+          <span>2.39:1 SCOPE · 24 FPS</span>
+        </div>
+      </div>
+
+      <div class="act-list" id="reel-acts">
+        <article class="act-card active" data-act="0">
+          <div class="act-num">ACT 01 · 00:00:12:08</div>
+          <h3 class="act-title">第一幕 · 暗室序曲</h3>
+          <p class="act-desc">远景定场，光线从画幅边缘缓慢切入，以克制节奏引导观众进入品牌语境。</p>
+        </article>
+        <article class="act-card" data-act="1">
+          <div class="act-num">ACT 02 · 00:00:46:19</div>
+          <h3 class="act-title">第二幕 · 轨道推进</h3>
+          <p class="act-desc">镜头沿中轴平稳推进至中景，细节材质与核心信息随滚动进度逐层聚焦。</p>
+        </article>
+        <article class="act-card" data-act="2">
+          <div class="act-num">ACT 03 · 00:01:24:04</div>
+          <h3 class="act-title">第三幕 · 光影转折</h3>
+          <p class="act-desc">明暗反差骤然拉升，高光色带与情绪节奏同步推向叙事高潮。</p>
+        </article>
+        <article class="act-card" data-act="3">
+          <div class="act-num">ACT 04 · 00:02:08:15</div>
+          <h3 class="act-title">第四幕 · 静默留白</h3>
+          <p class="act-desc">镜头缓慢拉远回归纯粹黑场与暖白字标，在余韵中完成品牌落款。</p>
+        </article>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showDirector
+      ? `<section id="director" class="reel-section" style="border-top:1px solid var(--line);">
+    <div class="eyebrow">02 / COLOR GRADING &amp; LENS NOTES</div>
+    <h2 style="font-size:clamp(26px,3.6vw,42px);">镜头调度与色彩分级手记</h2>
+    <div class="grade-pills" id="grade-pills">
+      <button type="button" class="grade-pill active" data-grade="warm">暖金银盐</button>
+      <button type="button" class="grade-pill" data-grade="cool">冷调青灰</button>
+      <button type="button" class="grade-pill" data-grade="mono">高反差单色</button>
+    </div>
+    <div class="grade-grid">
+      <div class="grade-card"><div style="font-size:12px;color:var(--muted);">色温设定</div><div class="grade-val" id="g-temp">4800 K</div></div>
+      <div class="grade-card"><div style="font-size:12px;color:var(--muted);">对比度曲线</div><div class="grade-val" id="g-contrast">S-Log3 · 1.18</div></div>
+      <div class="grade-card"><div style="font-size:12px;color:var(--muted);">推荐焦段</div><div class="grade-val" id="g-focal">35mm / 50mm</div></div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section id="cta" class="reel-section" style="border-top:1px solid var(--line);">
+    <div class="eyebrow">03 / FINAL REEL</div>
+    <h2 style="font-size:clamp(26px,3.8vw,46px);">把你的品牌故事拍成一部可交互的网页电影</h2>
+    <button type="button" class="cta-btn" id="reel-cta-btn">${cta} ↗</button>
+    <footer>
+      <span>© ${new Date().getFullYear()} ${brand}</span>
+      <span>卷轴叙事 · 离线交互单页</span>
+    </footer>
+  </section>`
+      : ""
+  }
+
+  <script>
+    ${webglScript}
+    (function () {
+      var ACTS = [
+        { act: "ACT 01 / 04", lens: "35mm ANAMORPHIC · T2.0", title: "第一幕 · 暗室序曲", note: "远景定场，光束切入静默空间，建立故事基调。", tc: "00:00:12:08", bg: "linear-gradient(135deg,#12141A 0%,#26211B 58%,${accent} 145%)" },
+        { act: "ACT 02 / 04", lens: "50mm PRIME · T1.8", title: "第二幕 · 轨道推进", note: "中景平滑推进，核心细节随卷轴滚动逐层聚焦。", tc: "00:00:46:19", bg: "linear-gradient(145deg,#0D131D 0%,#1E293B 58%,${accent} 150%)" },
+        { act: "ACT 03 / 04", lens: "75mm TELE · T2.4", title: "第三幕 · 光影转折", note: "高对比光影与主色调切入，将叙事推向视觉高潮。", tc: "00:01:24:04", bg: "radial-gradient(circle at 72% 35%, ${accent}, #181412 62%, #08090C 100%)" },
+        { act: "ACT 04 / 04", lens: "28mm WIDE · T2.8", title: "第四幕 · 静默留白", note: "镜头徐徐拉远，在极简明暗秩序中完成落款。", tc: "00:02:08:15", bg: "linear-gradient(180deg,#16181F 0%,#08090C 100%)" }
+      ];
+      var cards = document.querySelectorAll("#reel-acts .act-card");
+      var screen = document.getElementById("scope-screen");
+      var sAct = document.getElementById("scope-act");
+      var sLens = document.getElementById("scope-lens");
+      var sTitle = document.getElementById("scope-title");
+      var sNote = document.getElementById("scope-note");
+      var sTc = document.getElementById("scope-tc");
+      var headTc = document.getElementById("reel-tc");
+
+      function setAct(idx) {
+        var item = ACTS[idx] || ACTS[0];
+        cards.forEach(function (c, i) { c.classList.toggle("active", i === idx); });
+        if (screen) screen.style.background = item.bg;
+        if (sAct) sAct.textContent = item.act;
+        if (sLens) sLens.textContent = item.lens;
+        if (sTitle) sTitle.textContent = item.title;
+        if (sNote) sNote.textContent = item.note;
+        if (sTc) sTc.textContent = item.tc;
+        if (headTc) headTc.textContent = "TC " + item.tc + " · ACT 0" + (idx + 1);
+      }
+
+      cards.forEach(function (card) {
+        card.addEventListener("click", function () { setAct(Number(card.getAttribute("data-act")) || 0); });
+      });
+
+      var GRADES = {
+        warm: { temp: "4800 K", contrast: "S-Log3 · 1.18", focal: "35mm / 50mm" },
+        cool: { temp: "6400 K", contrast: "CineFlat · 1.08", focal: "28mm / 40mm" },
+        mono: { temp: "5500 K · B&W", contrast: "High-Key · 1.42", focal: "50mm / 75mm" }
+      };
+      document.querySelectorAll("#grade-pills .grade-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-grade") || "warm";
+          var g = GRADES[key] || GRADES.warm;
+          document.querySelectorAll("#grade-pills .grade-pill").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var tEl = document.getElementById("g-temp");
+          var cEl = document.getElementById("g-contrast");
+          var fEl = document.getElementById("g-focal");
+          if (tEl) tEl.textContent = g.temp;
+          if (cEl) cEl.textContent = g.contrast;
+          if (fEl) fEl.textContent = g.focal;
+        });
+      });
+
+      var ctaBtn = document.getElementById("reel-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到影像共创预约 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
+function buildGlobeStorytellerStandaloneHtml(config: TemplateConfig): string {
+  const brand = escapeHtml(config.brandName || "星轨地理叙事社");
+  const heroTitle = escapeHtml(config.heroTitle || "转动星球，连接跨越洲际的数字坐标");
+  const heroSub = escapeHtml(
+    config.heroSubtitle ||
+      "可拖拽旋转的 3D 交互经纬星球与全球城市叙事系统：点击任意坐标点，即时聚焦经纬度、脉冲航线与在地故事。"
+  );
+  const cta = escapeHtml(config.ctaText || "发起全球叙事合作");
+  const accent = sanitizeColor(config.accentColor, "#38BDF8");
+  const speed = clampSpeed(config.motionSpeed);
+  const pageTitle = resolvePageTitle(config, "星球坐标 · 3D 全球漫游站");
+
+  const showHero = isEnabled(config.enabledSections, "hero");
+  const showDestinations = isEnabled(config.enabledSections, "destinations");
+  const showTelemetry = isEnabled(config.enabledSections, "telemetry");
+  const showCta = isEnabled(config.enabledSections, "cta");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${pageTitle}</title>
+  <style>
+    :root {
+      --bg: #060913;
+      --surface: #0D1324;
+      --fg: #F1F5F9;
+      --muted: #94A3B8;
+      --line: rgba(148, 163, 184, 0.18);
+      --accent: ${accent};
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+      overflow-x: clip; -webkit-font-smoothing: antialiased;
+    }
+    .gs-header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 15px clamp(20px, 4vw, 56px);
+      background: rgba(6, 9, 19, 0.86); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; }
+    .brand-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .coord-hud { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+    .gs-section { max-width: 1180px; margin: 0 auto; padding: clamp(52px, 7vw, 96px) clamp(20px, 4vw, 56px); }
+    .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 14px; }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+    @media (max-width: 880px) { .hero-grid { grid-template-columns: 1fr; } }
+    h1 { font-size: clamp(32px, 4.8vw, 60px); line-height: 1.12; letter-spacing: -0.025em; }
+    .hero-sub { margin-top: 16px; color: var(--muted); font-size: 15px; line-height: 1.8; }
+    .globe-wrap {
+      position: relative; aspect-ratio: 1 / 1; max-width: 460px; width: 100%; margin: 0 auto;
+      border-radius: 24px; border: 1px solid var(--line);
+      background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 16%, transparent), #080D1B 68%);
+      display: grid; place-items: center; cursor: grab; overflow: hidden;
+    }
+    .globe-wrap:active { cursor: grabbing; }
+    #gs-globe-canvas { width: 100%; height: 100%; display: block; }
+    .city-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .city-pill {
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      padding: 8px 14px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+    .city-pill.active { background: var(--accent); color: #060913; border-color: var(--accent); font-weight: 700; }
+    .dest-card {
+      margin-top: 22px; border: 1px solid var(--line); background: var(--surface);
+      border-radius: 18px; padding: 26px; display: grid; gap: 10px;
+    }
+    .telemetry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
+    .tel-card { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 20px; }
+    .tel-val { margin-top: 8px; font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: var(--accent); }
+    .cta-btn {
+      margin-top: 24px; padding: 15px 34px; border-radius: 999px; border: none;
+      background: var(--accent); color: #060913; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--muted); font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+  <header class="gs-header">
+    <div class="brand"><span class="brand-dot"></span><span>${brand}</span></div>
+    <div class="coord-hud" id="gs-hud">31.23°N · 121.47°E · 上海</div>
+  </header>
+
+  ${
+    showHero
+      ? `<section id="hero" class="gs-section">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">GLOBE STORYTELLER · 3D ATLAS</div>
+        <h1>${heroTitle}</h1>
+        <p class="hero-sub">${heroSub}</p>
+        <div class="city-pills" id="gs-city-pills">
+          <button type="button" class="city-pill active" data-city="0">上海</button>
+          <button type="button" class="city-pill" data-city="1">东京</button>
+          <button type="button" class="city-pill" data-city="2">苏黎世</button>
+          <button type="button" class="city-pill" data-city="3">雷克雅未克</button>
+          <button type="button" class="city-pill" data-city="4">圣地亚哥</button>
+        </div>
+      </div>
+      <div class="globe-wrap" id="gs-globe-wrap" title="拖拽旋转 3D 星球">
+        <canvas id="gs-globe-canvas"></canvas>
+      </div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showDestinations
+      ? `<section id="destinations" class="gs-section" style="border-top:1px solid var(--line);">
+    <div class="eyebrow">01 / ACTIVE COORDINATE STORY</div>
+    <h2 style="font-size:clamp(26px,3.6vw,40px);">全球坐标站点叙事档案</h2>
+    <div class="dest-card">
+      <div style="font-family:var(--font-mono);font-size:12px;color:var(--accent);" id="dest-coord">31.23°N, 121.47°E · UTC+8</div>
+      <h3 style="font-size:24px;" id="dest-name">上海 · 东亚创意港</h3>
+      <p style="font-size:14px;line-height:1.85;color:var(--muted);" id="dest-desc">黄浦江畔的数字策展与空间交互枢纽，连接亚太与欧洲的实时创意协作节点。</p>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showTelemetry
+      ? `<section id="telemetry" class="gs-section" style="border-top:1px solid var(--line);">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+      <div>
+        <div class="eyebrow">02 / ORBIT TELEMETRY</div>
+        <h2 style="font-size:clamp(26px,3.6vw,40px);">跨洲航线与节点数据看板</h2>
+      </div>
+      <div class="city-pills" style="margin-top:0;" id="gs-route-pills">
+        <button type="button" class="city-pill active" data-route="culture">文化巡展</button>
+        <button type="button" class="city-pill" data-route="climate">气候观测</button>
+        <button type="button" class="city-pill" data-route="studio">创意据点</button>
+      </div>
+    </div>
+    <div class="telemetry-grid">
+      <div class="tel-card"><div style="font-size:12px;color:var(--muted);">活跃城市坐标</div><div class="tel-val" id="tel-nodes">24 座</div></div>
+      <div class="tel-card"><div style="font-size:12px;color:var(--muted);">跨洲脉冲航线</div><div class="tel-val" id="tel-arcs">68 条</div></div>
+      <div class="tel-card"><div style="font-size:12px;color:var(--muted);">同步刷新频率</div><div class="tel-val" id="tel-sync">60 FPS</div></div>
+    </div>
+  </section>`
+      : ""
+  }
+
+  ${
+    showCta
+      ? `<section id="cta" class="gs-section" style="border-top:1px solid var(--line);">
+    <div class="eyebrow">03 / GLOBAL COMMISSION</div>
+    <h2 style="font-size:clamp(26px,3.8vw,44px);">以立体地理叙事，点亮全球品牌版图</h2>
+    <button type="button" class="cta-btn" id="gs-cta-btn">${cta} ↗</button>
+    <footer>
+      <span>© ${new Date().getFullYear()} ${brand}</span>
+      <span>星球坐标 · 离线交互单页</span>
+    </footer>
+  </section>`
+      : ""
+  }
+
+  <script>
+    (function () {
+      var CITIES = [
+        { name: "上海 · 东亚创意港", short: "上海", lat: 31.23, lon: 121.47, coord: "31.23°N, 121.47°E · UTC+8", desc: "黄浦江畔的数字策展与空间交互枢纽，连接亚太与欧洲的实时创意协作节点。" },
+        { name: "东京 · 湾岸光影实验站", short: "东京", lat: 35.68, lon: 139.69, coord: "35.68°N, 139.69°E · UTC+9", desc: "融合建筑极简秩序与精密动态图形实验的环太平洋设计坐标。" },
+        { name: "苏黎世 · 瑞士网格研究中心", short: "苏黎世", lat: 47.37, lon: 8.54, coord: "47.37°N, 8.54°E · UTC+1", desc: "以精确排版网格与高精度数据可视化闻名的欧洲中枢节点。" },
+        { name: "雷克雅未克 · 极地观测点", short: "雷克雅未克", lat: 64.14, lon: -21.94, coord: "64.14°N, 21.94°W · UTC+0", desc: "北极圈边缘的自然地貌与极光光谱采集站，记录高纬度光影变迁。" },
+        { name: "圣地亚哥 · 南美星图站", short: "圣地亚哥", lat: -33.45, lon: -70.66, coord: "33.45°S, 70.66°W · UTC-3", desc: "面向安第斯山脉与南半球夜空的跨洲数字故事连接站。" }
+      ];
+      var activeIdx = 0;
+      var rotY = -2.1;
+      var targetRotY = -2.1;
+      var rotX = 0.35;
+      var dragging = false;
+      var lastX = 0;
+
+      var canvas = document.getElementById("gs-globe-canvas");
+      var wrap = document.getElementById("gs-globe-wrap");
+      var ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+
+      function resize() {
+        if (!canvas || !wrap) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        var rect = wrap.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      if (wrap) {
+        wrap.addEventListener("pointerdown", function (e) { dragging = true; lastX = e.clientX; });
+        window.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          var dx = e.clientX - lastX;
+          lastX = e.clientX;
+          targetRotY += dx * 0.008;
+        });
+        window.addEventListener("pointerup", function () { dragging = false; });
+      }
+
+      function project(latDeg, lonDeg, radius, cx, cy) {
+        var lat = (latDeg * Math.PI) / 180;
+        var lon = (lonDeg * Math.PI) / 180 + rotY;
+        var x = radius * Math.cos(lat) * Math.sin(lon);
+        var y = -radius * Math.sin(lat);
+        var z = radius * Math.cos(lat) * Math.cos(lon);
+        var y2 = y * Math.cos(rotX) - z * Math.sin(rotX);
+        var z2 = y * Math.sin(rotX) + z * Math.cos(rotX);
+        return { x: cx + x, y: cy + y2, z: z2 };
+      }
+
+      function draw() {
+        requestAnimationFrame(draw);
+        if (!ctx || !canvas) return;
+        if (!dragging) targetRotY += 0.0022 * ${speed.toFixed(2)};
+        rotY += (targetRotY - rotY) * 0.08;
+        var w = canvas.width, h = canvas.height;
+        var cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.38;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "rgba(148,163,184,0.2)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (var lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath();
+          for (var lon = -180; lon <= 180; lon += 12) {
+            var pt = project(lat, lon, r, cx, cy);
+            if (lon === -180) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.strokeStyle = "rgba(148,163,184,0.14)";
+          ctx.stroke();
+        }
+
+        for (var m = 0; m < 12; m++) {
+          var lonDeg = m * 30 - 180;
+          ctx.beginPath();
+          for (var la = -84; la <= 84; la += 12) {
+            var p2 = project(la, lonDeg, r, cx, cy);
+            if (la === -84) ctx.moveTo(p2.x, p2.y);
+            else ctx.lineTo(p2.x, p2.y);
+          }
+          ctx.strokeStyle = "rgba(148,163,184,0.12)";
+          ctx.stroke();
+        }
+
+        var pts = CITIES.map(function (c) { return project(c.lat, c.lon, r, cx, cy); });
+        for (var i = 0; i < pts.length; i++) {
+          var a = pts[i], b = pts[(i + 1) % pts.length];
+          if (a.z > -r * 0.25 && b.z > -r * 0.25) {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.quadraticCurveTo(cx, cy - r * 0.42, b.x, b.y);
+            ctx.strokeStyle = ${JSON.stringify(accent)};
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        pts.forEach(function (p, idx) {
+          if (p.z < -r * 0.15) return;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, idx === activeIdx ? 6 : 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = idx === activeIdx ? ${JSON.stringify(accent)} : "#F1F5F9";
+          ctx.fill();
+        });
+      }
+      requestAnimationFrame(draw);
+
+      function selectCity(idx) {
+        activeIdx = idx;
+        var c = CITIES[idx] || CITIES[0];
+        targetRotY = -(c.lon * Math.PI) / 180;
+        document.querySelectorAll("#gs-city-pills .city-pill").forEach(function (b, i) {
+          b.classList.toggle("active", i === idx);
+        });
+        var hud = document.getElementById("gs-hud");
+        var coord = document.getElementById("dest-coord");
+        var name = document.getElementById("dest-name");
+        var desc = document.getElementById("dest-desc");
+        if (hud) hud.textContent = c.coord.split(" · ")[0] + " · " + c.short;
+        if (coord) coord.textContent = c.coord;
+        if (name) name.textContent = c.name;
+        if (desc) desc.textContent = c.desc;
+      }
+
+      document.querySelectorAll("#gs-city-pills .city-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () { selectCity(Number(btn.getAttribute("data-city")) || 0); });
+      });
+
+      var ROUTES = {
+        culture: { nodes: "24 座", arcs: "68 条", sync: "60 FPS" },
+        climate: { nodes: "42 座", arcs: "118 条", sync: "实时遥测" },
+        studio: { nodes: "12 座", arcs: "36 条", sync: "低延迟 28ms" }
+      };
+      document.querySelectorAll("#gs-route-pills .city-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-route") || "culture";
+          var r = ROUTES[key] || ROUTES.culture;
+          document.querySelectorAll("#gs-route-pills .city-pill").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var nEl = document.getElementById("tel-nodes");
+          var aEl = document.getElementById("tel-arcs");
+          var sEl = document.getElementById("tel-sync");
+          if (nEl) nEl.textContent = r.nodes;
+          if (aEl) aEl.textContent = r.arcs;
+          if (sEl) sEl.textContent = r.sync;
+        });
+      });
+
+      var ctaBtn = document.getElementById("gs-cta-btn");
+      if (ctaBtn) {
+        ctaBtn.addEventListener("click", function () {
+          ctaBtn.textContent = "已收到全球叙事合作意向 ✓";
+          window.setTimeout(function () { ctaBtn.textContent = ${JSON.stringify(cta + " ↗")}; }, 2400);
+        });
+      }
+    })();
+  </script>${buildDomesticCdnLoader()}
+</body>
+</html>`;
+}
+
 /**
  * Generates a genuinely interactive, double-click-runnable standalone `.html` file
  * for any of the flagship templates, reflecting every TemplateConfig customization
@@ -11744,6 +12778,15 @@ export function generateStandaloneTemplateHtml(
       break;
     case "scroll-explode":
       html = buildScrollExplodeStandaloneHtml(config);
+      break;
+    case "liquid-ink-reveal":
+      html = buildLiquidInkRevealStandaloneHtml(config);
+      break;
+    case "scrollytelling-reel":
+      html = buildScrollytellingReelStandaloneHtml(config);
+      break;
+    case "globe-storyteller":
+      html = buildGlobeStorytellerStandaloneHtml(config);
       break;
   }
   const withTitle = applyCustomPageTitle(html, config);

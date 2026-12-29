@@ -5,6 +5,9 @@ import type { TemplateId } from "@/lib/motion";
 import { TemplatePreviewClient } from "@/components/studio/TemplatePreviewClient";
 
 const VALID_SLUGS: TemplateId[] = [
+  "liquid-ink-reveal",
+  "scrollytelling-reel",
+  "globe-storyteller",
   "gravity-playground",
   "web-os-studio",
   "scroll-explode",
@@ -28,6 +31,21 @@ const VALID_SLUGS: TemplateId[] = [
 ];
 
 const TEMPLATE_METADATA: Record<TemplateId, Metadata> = {
+  "liquid-ink-reveal": {
+    title: "墨境香氛 · MÒ JÌNG — Motion Studio",
+    description:
+      "实时 WebGL 流体水墨与液态水银幕帘交互旗舰模板，支持指针划过流体掀开、三境感官谱系展示与自由白板编辑。",
+  },
+  "scrollytelling-reel": {
+    title: "纪年影册 · CHRONICLE — Motion Studio",
+    description:
+      "电影剪辑时间轴四幕卷轴叙事旗舰模板，支持滚轮驱动时间码推进、SVG 增长曲线与光影拉帘对比，兼容白板二创与独立导出。",
+  },
+  "globe-storyteller": {
+    title: "星球坐标 · ATLAS — Motion Studio",
+    description:
+      "实时 Three.js 3D 发光行星地球与全球五城枢纽飞跃聚焦模板，内置脉冲航线光弧、浮动城市展卡与自由白板编辑。",
+  },
   "gravity-playground": {
     title: "重力实验室 · GRAVITY LAB — Motion Studio",
     description:

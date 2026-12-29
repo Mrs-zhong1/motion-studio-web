@@ -246,6 +246,24 @@ const INDEX_CSS_THEME: Record<
     fontFamily:
       '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
   },
+  "liquid-ink-reveal": {
+    bg: "#F5F2EB",
+    fg: "#121316",
+    fontFamily:
+      '"Songti SC", "Noto Serif SC", "STSong", "PingFang SC", "HarmonyOS Sans SC", Georgia, serif',
+  },
+  "scrollytelling-reel": {
+    bg: "#08090C",
+    fg: "#F4F1EA",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
+  "globe-storyteller": {
+    bg: "#060913",
+    fg: "#F1F5F9",
+    fontFamily:
+      '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  },
 };
 
 function buildIndexCss(templateId: TemplateId, config: TemplateConfig): string {
@@ -3739,6 +3757,309 @@ export default function App() {
 `;
   }
 
+  if (templateId === "liquid-ink-reveal") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const CHAPTERS = [
+  { id: "01", title: "落墨·初晕", desc: "水与墨在宣纸纤维间自然渗透，光标划过即触发柔和扩散与留白呼吸。" },
+  { id: "02", title: "流光·生境", desc: "光线沿墨韵边缘柔和折射，在深浅层次中勾勒出东方数字空间的纵深感。" },
+  { id: "03", title: "留白·余韵", desc: "大面积温润宣纸留白承载克制排版，让每一次停顿与滚动都回归静谧秩序。" },
+];
+
+export default function App() {
+  const [mood, setMood] = useState<"pine" | "mist" | "vermilion">("pine");
+  const [activeChapter, setActiveChapter] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+
+  return (
+    <div className="min-h-screen bg-[#F5F2EB] text-[#121316]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/10 bg-[#F5F2EB]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-widest">
+          <span
+            className="inline-flex h-5 w-5 items-center justify-center border text-[11px]"
+            style={{ borderColor: CONFIG.accentColor, color: CONFIG.accentColor }}
+          >
+            墨
+          </span>
+          {CONFIG.brandName}
+        </div>
+        <div className="flex gap-2">
+          {(["pine", "mist", "vermilion"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMood(m)}
+              className="rounded-full border px-3 py-1 text-xs transition"
+              style={{
+                borderColor: mood === m ? CONFIG.accentColor : "rgba(18,19,22,0.16)",
+                backgroundColor: mood === m ? "#121316" : "transparent",
+                color: mood === m ? "#F5F2EB" : "#5C5B57",
+              }}
+            >
+              {m === "pine" ? "松烟浓墨" : m === "mist" ? "烟雨淡墨" : "朱砂流金"}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {enabled("hero") && (
+        <section id="hero" className="mx-auto max-w-6xl px-6 py-24 md:px-12">
+          <p className="mb-4 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+            LIQUID INK REVEAL · FLUID INTERACTION
+          </p>
+          <h1 className="max-w-3xl text-4xl font-semibold leading-tight md:text-6xl">
+            {CONFIG.heroTitle}
+          </h1>
+          <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#5C5B57]">
+            {CONFIG.heroSubtitle}
+          </p>
+        </section>
+      )}
+
+      {enabled("chapters") && (
+        <section id="chapters" className="border-t border-black/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-6 flex flex-wrap gap-2">
+              {CHAPTERS.map((ch, idx) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => setActiveChapter(idx)}
+                  className="rounded-full border px-4 py-1.5 text-xs transition"
+                  style={{
+                    borderColor: activeChapter === idx ? CONFIG.accentColor : "rgba(18,19,22,0.16)",
+                    color: activeChapter === idx ? CONFIG.accentColor : "#5C5B57",
+                  }}
+                >
+                  {ch.id} · {ch.title}
+                </button>
+              ))}
+            </div>
+            <div className="border border-black/10 bg-[#ECE8DE] p-8">
+              <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>
+                CHAPTER {CHAPTERS[activeChapter].id} · {mood.toUpperCase()}
+              </div>
+              <h2 className="mt-2 text-2xl font-semibold">{CHAPTERS[activeChapter].title}</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#5C5B57]">
+                {CHAPTERS[activeChapter].desc}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-black/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-semibold">共创东方流体数字体验</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-semibold text-[#FAF8F3]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-black/10 pt-6 text-xs text-[#5C5B57]">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>水墨流光 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "scrollytelling-reel") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const ACTS = [
+  { id: "01", tc: "00:00:12:08", lens: "35mm · T2.0", title: "第一幕 · 暗室序曲", desc: "远景定场，光束切入静默空间，建立故事基调。" },
+  { id: "02", tc: "00:00:46:19", lens: "50mm · T1.8", title: "第二幕 · 轨道推进", desc: "镜头平稳推进至中景，细节材质随滚动逐层聚焦。" },
+  { id: "03", tc: "00:01:24:04", lens: "75mm · T2.4", title: "第三幕 · 光影转折", desc: "高反差明暗对比与主色调切入，推向叙事高潮。" },
+  { id: "04", tc: "00:02:08:15", lens: "28mm · T2.8", title: "第四幕 · 静默留白", desc: "镜头徐徐拉远，回归极简暗场完成品牌落款。" },
+];
+
+export default function App() {
+  const [act, setAct] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+
+  return (
+    <div className="min-h-screen bg-[#08090C] text-[#F4F1EA]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#08090C]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <span className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>
+          TC {ACTS[act].tc} · ACT {ACTS[act].id}
+        </span>
+      </header>
+
+      {enabled("hero") && (
+        <section id="hero" className="mx-auto max-w-6xl px-6 py-20 md:px-12">
+          <p className="mb-4 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+            SCROLLYTELLING REEL · 2.39:1 ANAMORPHIC
+          </p>
+          <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">{CONFIG.heroTitle}</h1>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#9C9A93]">{CONFIG.heroSubtitle}</p>
+        </section>
+      )}
+
+      {enabled("reel") && (
+        <section id="reel" className="border-t border-white/10 px-6 py-16 md:px-12">
+          <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-2">
+            <div className="flex aspect-[2.39/1] flex-col justify-between border border-white/15 bg-[#111319] p-6">
+              <div className="flex justify-between font-mono text-xs text-white/60">
+                <span>ACT {ACTS[act].id} / 04</span>
+                <span>{ACTS[act].lens}</span>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">{ACTS[act].title}</h2>
+                <p className="mt-1 text-xs text-white/70">{ACTS[act].desc}</p>
+              </div>
+            </div>
+            <div className="grid gap-3">
+              {ACTS.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setAct(idx)}
+                  className="border bg-[#111319] p-4 text-left transition"
+                  style={{
+                    borderColor: act === idx ? CONFIG.accentColor : "rgba(244,241,234,0.12)",
+                  }}
+                >
+                  <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>
+                    ACT {item.id} · {item.tc}
+                  </div>
+                  <div className="mt-1 text-base font-semibold">{item.title}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-white/10 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">预约电影级卷轴叙事共创</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-[#08090C]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-white/10 pt-6 text-xs text-[#9C9A93]">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>卷轴叙事 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
+  if (templateId === "globe-storyteller") {
+    return `import { useState } from "react";
+
+const CONFIG = ${serializedConfig} as const;
+
+const CITIES = [
+  { name: "上海", coord: "31.23°N, 121.47°E · UTC+8", story: "东亚创意港与实时数字空间协作枢纽。" },
+  { name: "东京", coord: "35.68°N, 139.69°E · UTC+9", story: "融合建筑极简秩序与动态图形实验的湾岸坐标。" },
+  { name: "苏黎世", coord: "47.37°N, 8.54°E · UTC+1", story: "高精度瑞士网格与地理数据可视化研究中枢。" },
+  { name: "雷克雅未克", coord: "64.14°N, 21.94°W · UTC+0", story: "北极圈边缘的自然地貌与高纬度光影观测站。" },
+  { name: "圣地亚哥", coord: "33.45°S, 70.66°W · UTC-3", story: "连接安第斯山脉与南半球星图的跨洲叙事站点。" },
+];
+
+export default function App() {
+  const [cityIdx, setCityIdx] = useState(0);
+  const enabled = (key: string) =>
+    (CONFIG.enabledSections as Record<string, boolean>)[key] !== false;
+  const active = CITIES[cityIdx];
+
+  return (
+    <div className="min-h-screen bg-[#060913] text-[#F1F5F9]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800 bg-[#060913]/85 px-6 py-4 backdrop-blur-md md:px-12">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-wider">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CONFIG.accentColor }} />
+          {CONFIG.brandName}
+        </div>
+        <span className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>
+          {active.coord}
+        </span>
+      </header>
+
+      {enabled("hero") && (
+        <section id="hero" className="mx-auto max-w-6xl px-6 py-20 md:px-12">
+          <p className="mb-4 font-mono text-xs tracking-[0.2em]" style={{ color: CONFIG.accentColor }}>
+            GLOBE STORYTELLER · 3D ATLAS
+          </p>
+          <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">{CONFIG.heroTitle}</h1>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400">{CONFIG.heroSubtitle}</p>
+          <div className="mt-8 flex flex-wrap gap-2">
+            {CITIES.map((c, idx) => (
+              <button
+                key={c.name}
+                type="button"
+                onClick={() => setCityIdx(idx)}
+                className="rounded-full border px-4 py-1.5 text-xs transition"
+                style={{
+                  borderColor: cityIdx === idx ? CONFIG.accentColor : "rgba(148,163,184,0.22)",
+                  backgroundColor: cityIdx === idx ? CONFIG.accentColor : "transparent",
+                  color: cityIdx === idx ? "#060913" : "#94A3B8",
+                }}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div className="mt-8 rounded-2xl border border-slate-800 bg-[#0D1324] p-8">
+            <div className="font-mono text-xs" style={{ color: CONFIG.accentColor }}>{active.coord}</div>
+            <h2 className="mt-2 text-2xl font-bold">{active.name}</h2>
+            <p className="mt-2 text-sm text-slate-300">{active.story}</p>
+          </div>
+        </section>
+      )}
+
+      {enabled("cta") && (
+        <section id="cta" className="border-t border-slate-800 px-6 py-20 md:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="mb-6 text-3xl font-bold">开启全球 3D 地理叙事合作</h2>
+            <button
+              type="button"
+              className="rounded-full px-8 py-4 text-sm font-bold text-[#060913]"
+              style={{ backgroundColor: CONFIG.accentColor }}
+            >
+              {CONFIG.ctaText} ↗
+            </button>
+            <footer className="mt-14 flex justify-between border-t border-slate-800 pt-6 text-xs text-slate-500">
+              <span>© {new Date().getFullYear()} {CONFIG.brandName}</span>
+              <span>星球坐标 · Motion Studio</span>
+            </footer>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+`;
+  }
+
   // interactive-pitch
   return `import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -3958,6 +4279,9 @@ const README_TEMPLATE_NAMES: Record<TemplateId, string> = {
   "gravity-playground": "引力游乐场 2D 物理碰撞创意站 (Gravity Playground)",
   "web-os-studio": "云境桌面 交互式多窗口 Web OS 工作室 (Web OS Studio)",
   "scroll-explode": "解构视界 3D 滚动分层拆解旗舰站 (Scroll Explode)",
+  "liquid-ink-reveal": "水墨流光 流体交互站 (Liquid Ink Reveal)",
+  "scrollytelling-reel": "卷轴叙事 电影分镜站 (Scrollytelling Reel)",
+  "globe-storyteller": "星球坐标 3D 全球漫游站 (Globe Storyteller)",
 };
 
 function buildReadme(templateId: TemplateId, config: TemplateConfig): string {

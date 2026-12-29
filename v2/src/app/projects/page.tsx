@@ -40,6 +40,9 @@ const TEMPLATE_META: Record<
   TemplateId,
   { name: string; color: string }
 > = {
+  "liquid-ink-reveal": { name: "水墨流光 · 流体交互", color: "#D4AF37" },
+  "scrollytelling-reel": { name: "卷轴叙事 · 电影分镜", color: "#E11D48" },
+  "globe-storyteller": { name: "星球坐标 · 3D 星球", color: "#38BDF8" },
   "gravity-playground": { name: "重力实验室 · 2D 物理", color: "#FF5E3A" },
   "web-os-studio": { name: "云端桌面 · Web OS", color: "#38BDF8" },
   "scroll-explode": { name: "精密解构 · 3D 拆解", color: "#F97316" },

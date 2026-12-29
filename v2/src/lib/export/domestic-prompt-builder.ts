@@ -548,6 +548,84 @@ const TEMPLATE_SECTIONS: Record<TemplateId, SectionDescriptor[]> = {
         "克制的高对比度收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
     },
   ],
+  "liquid-ink-reveal": [
+    {
+      id: "hero",
+      label: "水墨流光实时流体交互首屏 (Hero)",
+      summary:
+        "温润宣纸底色（#F5F2EB）叠合原生 WebGL1 水墨流体渲染画布，光标划过时在宣纸纹理上触发实时墨韵扩散、涟漪扰动与流光折射 + Intl.Segmenter 中文按词遮罩揭示主标题 + 墨色浓度与流速实时调节胶囊",
+    },
+    {
+      id: "chapters",
+      label: "墨韵流变诗意叙事章节 (Ink Chapters)",
+      summary:
+        "滚动驱动三境东方流体诗学章节（01 落墨·初晕 / 02 流光·生境 / 03 留白·余韵），支持逐词点亮显影与点击切换宣纸纹理/浓淡墨境",
+    },
+    {
+      id: "gallery",
+      label: "流体渲染与动态笔触作品画廊 (Fluid Gallery)",
+      summary:
+        "非对称留白策展画廊，展示 4 组流体光学与东方意境数字作品，卡片悬停呈现细腻墨晕扩散，点击弹出静谧策展详情灯箱（支持 ESC 与遮罩关闭）",
+    },
+    {
+      id: "cta",
+      label: "东方流体美学共创尾屏与页脚 (CTA & Footer)",
+      summary:
+        "留白印章式品牌收尾横幅 + 物理弹簧磁吸主按钮 + 极简落款页脚",
+    },
+  ],
+  "scrollytelling-reel": [
+    {
+      id: "hero",
+      label: "电影分镜卷轴序幕首屏 (Hero)",
+      summary:
+        "暗室胶片黑（#08090C）宽银幕序幕 + 顶部实时卷轴进度时间码 HUD + 细微光学暗角与 WebGL1 银盐流光基底 + Intl.Segmenter 按词升起大标题",
+    },
+    {
+      id: "reel",
+      label: "滚动驱动多幕分镜胶片卷轴 (Scrollytelling Reel)",
+      summary:
+        "左侧固定 2.39:1 电影分镜视口与右侧四幕叙事文字轨道联动（第一幕 序曲 / 第二幕 推进 / 第三幕 转折 / 第四幕 留白），随滚动或章节按钮平滑切换画面构图、焦段参数与光影色调",
+    },
+    {
+      id: "director",
+      label: "镜头调度与色彩分级手记 (Director Notes)",
+      summary:
+        "支持切换三种胶片调色风格（暖金银盐 / 冷调青灰 / 高反差单色）的实时镜头语言与构图参数对照卡",
+    },
+    {
+      id: "cta",
+      label: "影像叙事共创尾屏与页脚 (CTA & Footer)",
+      summary:
+        "电影片尾字幕式收尾横幅 + 物理弹簧磁吸主按钮 + 版权页脚",
+    },
+  ],
+  "globe-storyteller": [
+    {
+      id: "hero",
+      label: "3D 交互星球与全球坐标漫游首屏 (Hero & 3D Globe)",
+      summary:
+        "深空星轨曜石蓝黑（#060913）首屏常驻可拖拽旋转 3D 经纬星球画布，动态渲染大圆脉冲弧线与发光城市信标，配合 Intl.Segmenter 中文大标题与实时经纬度坐标 HUD",
+    },
+    {
+      id: "destinations",
+      label: "全球城市坐标与实时连线漫游章节 (Destinations)",
+      summary:
+        "5 座全球坐标站点交互切换（上海 / 东京 / 苏黎世 / 冰岛雷克雅未克 / 圣地亚哥），点击任意站点自动驱动 3D 星球平滑旋转聚焦并刷新当地经纬度、时区与人文故事卡片",
+    },
+    {
+      id: "telemetry",
+      label: "经纬轨迹与跨洲时区数据看板 (Telemetry)",
+      summary:
+        "精密单色发丝线网格数据看板，支持切换航线视图（文化巡展 / 气候观测 / 创意据点）实时联动跨洲节点统计与连线延迟读数",
+    },
+    {
+      id: "cta",
+      label: "全球数字叙事合作尾屏与页脚 (CTA & Footer)",
+      summary:
+        "星图坐标式高对比度收尾横幅 + 物理弹簧磁吸主按钮 + 全球据点落款页脚",
+    },
+  ],
 };
 
 const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
@@ -571,6 +649,9 @@ const TEMPLATE_TITLES_ZH: Record<TemplateId, string> = {
   "gravity-playground": "引力游乐场 2D 物理碰撞创意站（Gravity Playground / 真实重力拖拽沙盒）",
   "web-os-studio": "云境桌面 交互式多窗口 Web OS 工作室（Web OS Studio / 可拖拽视窗与 Dock）",
   "scroll-explode": "解构视界 3D 滚动分层拆解旗舰站（Scroll Explode / 工业级三维结构分解）",
+  "liquid-ink-reveal": "水墨流光 流体交互站（Liquid Ink Reveal / 实时墨韵扩散与东方流光）",
+  "scrollytelling-reel": "卷轴叙事 电影分镜站（Scrollytelling Reel / 滚动驱动多幕宽银幕卷轴）",
+  "globe-storyteller": "星球坐标 3D 全球漫游站（Globe Storyteller / 3D 经纬星球与跨洲叙事）",
 };
 
 const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
@@ -594,6 +675,9 @@ const TEMPLATE_TITLES_EN: Record<TemplateId, string> = {
   "gravity-playground": "Gravity Playground 2D Physics Sandbox (GravityPlaygroundTemplate)",
   "web-os-studio": "Web OS Studio Interactive Desktop Workspace (WebOsStudioTemplate)",
   "scroll-explode": "Scroll Explode 3D Layer Disassembly Showcase (ScrollExplodeTemplate)",
+  "liquid-ink-reveal": "Liquid Ink Reveal Fluid Interactive Showcase (LiquidInkRevealTemplate)",
+  "scrollytelling-reel": "Scrollytelling Reel Cinematic Storyboard Showcase (ScrollytellingReelTemplate)",
+  "globe-storyteller": "Globe Storyteller 3D Interactive Atlas Showcase (GlobeStorytellerTemplate)",
 };
 
 const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
@@ -636,6 +720,12 @@ const TEMPLATE_INTERACTION_CHECKLIST: Record<TemplateId, string> = {
     "交互式桌面工作区必须支持拖拽标题栏自由移动窗口、点击任意窗口置顶聚焦、关闭与通过底部 Dock 一键重新打开/唤起窗口，顶部状态栏实时更新时钟并支持氛围光场切换；移动端自动切换为清晰堆叠卡片零横向溢出。",
   "scroll-explode":
     "3D 滚动拆解舞台必须随页面滚动及手动分解滑块平滑展开/合拢 5 层等轴三维结构，支持点击任意结构层或下方图层索引高亮检视工程注解，并支持标准工况/极限负载参数切换。",
+  "liquid-ink-reveal":
+    "首屏水墨流体舞台必须实时响应鼠标/触控移动产生墨韵扩散与流光涟漪，支持切换浓淡墨境（松烟浓墨 / 烟雨淡墨 / 朱砂流金）与流速控制；诗意叙事章节支持交互切换；流体画廊卡片点击弹出静谧策展详情灯箱（支持 ESC 与遮罩关闭）。",
+  "scrollytelling-reel":
+    "多幕分镜卷轴必须实现左侧固定 2.39:1 电影视口与右侧四幕叙事轨道滚动及点击双轨联动，顶部实时刷新时间码与章节进度；导演手记支持切换三种胶片调色风格并实时更新镜头参数对照。",
+  "globe-storyteller":
+    "3D 经纬星球画布必须支持真实指针拖拽旋转与惯性自转，点击 5 座全球坐标站点自动平滑旋转聚焦并刷新经纬度、时区与人文叙事卡；跨洲数据看板支持切换航线视图实时更新统计读数。",
 };
 
 function isSectionEnabled(
@@ -883,6 +973,36 @@ function getAestheticGuidelines(
           "` 克制点缀展开比例读数、当前聚焦层与主 CTA。",
         "- **严禁事项**：严禁使用花哨彩虹光效或静态平面图；5 层三维结构必须随滚动与滑块实时沿 Z/Y 轴分离并联动展示工程注解。",
         "- **交互灵魂**：滚轮与手动滑块双轨驱动 5 层等轴三维结构展开 + 点击图层实时高亮拆解说明 + 双工况工程规格矩阵切换。",
+      ].join("\n");
+
+    case "liquid-ink-reveal":
+      return [
+        "- **模板定位**：水墨流光 流体交互站（融合东方宣纸留白美学与实时水墨流体光影渲染的数字旗舰）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**温润宣纸素白（`#F5F2EB`）+ 松烟浓墨字（`#121316`）+ 极细纸墨分隔线（`rgba(18,19,22,0.12)`）**营造高质感东方策展呼吸感；品牌强调色 `" +
+          accentColor +
+          "` 克制点缀印章标识、流体光晕与主 CTA。",
+        "- **严禁事项**：严禁使用荧光霓虹渐变、厚重暗黑卡片或廉价古风素材堆砌；标题优先使用国内商业安全衬线字体栈（`\"Songti SC\", \"Noto Serif SC\", \"STSong\", Georgia, serif`），一切流体动效保持细腻阻尼与高可读性。",
+        "- **交互灵魂**：原生 WebGL1 水墨流体渲染 + 光标涟漪扩散画布 + 三境墨韵（松烟浓墨 / 烟雨淡墨 / 朱砂流金）实时切换 + 诗意章节切换与静谧作品灯箱。",
+      ].join("\n");
+
+    case "scrollytelling-reel":
+      return [
+        "- **模板定位**：卷轴叙事 电影分镜站（以 2.39:1 宽银幕电影视口与滚动叙事轨道为核心的沉浸式长卷体验）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**暗室胶片黑（`#08090C`）+ 银盐暖白字（`#F4F1EA`）+ 1px 暗房画幅细线（`rgba(244,241,234,0.13)`）**构建影院放映级质感；品牌强调色 `" +
+          accentColor +
+          "` 仅点缀实时时间码 HUD、活跃幕次边框与主 CTA。",
+        "- **严禁事项**：严禁退化为普通图文博客或廉价科技蓝光模板；宽银幕视口必须保持 2.39:1 电影比例、清晰焦段与时间码元数据。",
+        "- **交互灵魂**：左侧固定宽银幕视口与右侧四幕叙事轨道实时联动 + 顶部时间码进度同步 + 导演手记三档胶片调色风格实时切换。",
+      ].join("\n");
+
+    case "globe-storyteller":
+      return [
+        "- **模板定位**：星球坐标 3D 全球漫游站（以可拖拽 3D 经纬星球与跨洲叙事节点为核心的空间地理体验）。",
+        "- **色彩系统（反 AI 廉价味铁律）**：以**深空星轨曜石蓝黑（`#060913`）+ 星图冰白字（`#F1F5F9`）+ 1px 精密经纬发丝线（`rgba(148,163,184,0.18)`）**塑造高可信度地理图集气质；品牌强调色 `" +
+          accentColor +
+          "` 用于大圆脉冲航线、当前选中城市信标与经纬度 HUD。",
+        "- **严禁事项**：严禁使用静态世界地图截图或刺眼炫彩地球；3D 经纬球体必须由实时代码绘制并支持真实拖拽旋转、惯性自转与点击城市平滑对焦。",
+        "- **交互灵魂**：可拖拽 3D 交互星球 + 5 座全球城市坐标一键聚焦与叙事卡联动 + 跨洲航线多视图遥测数据看板。",
       ].join("\n");
   }
 }

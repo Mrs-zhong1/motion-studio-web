@@ -57,8 +57,47 @@ interface FlagshipCardSpec {
 
 const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   {
+    slug: "liquid-ink-reveal",
+    code: "01 · FLUID INK SHADER",
+    title: "墨境香氛 · MÒ JÌNG",
+    subtitle: "实时 WebGL 流体水墨与液态水银幕帘，随指针划过掀开光影真容",
+    category: "optics-space",
+    interactionTag: "流体掀开",
+    secondaryTag: "水墨着色器",
+    accent: "#D4AF37",
+    accentSoft: "rgba(212, 175, 55, 0.24)",
+    image: "/assets/templates/editorial-01.png",
+    visualTreatment: "editorial",
+  },
+  {
+    slug: "scrollytelling-reel",
+    code: "02 · CINEMA NLE TIMELINE",
+    title: "纪年影册 · CHRONICLE",
+    subtitle: "滚轮驱动电影剪辑时间轴四幕分镜、增长曲线与光影拉帘对比",
+    category: "optics-space",
+    interactionTag: "剪辑时间轴",
+    secondaryTag: "四幕分镜",
+    accent: "#E11D48",
+    accentSoft: "rgba(225, 29, 72, 0.24)",
+    image: "/assets/templates/cinema-01.png",
+    visualTreatment: "editorial",
+  },
+  {
+    slug: "globe-storyteller",
+    code: "03 · 3D PLANET FOCUS",
+    title: "星球坐标 · ATLAS",
+    subtitle: "实时 Three.js 发光行星地球、脉冲航线光弧与五城枢纽飞跃聚焦",
+    category: "physics-3d",
+    interactionTag: "3D 星球聚焦",
+    secondaryTag: "全球航线",
+    accent: "#38BDF8",
+    accentSoft: "rgba(56, 189, 248, 0.24)",
+    image: "/assets/templates/arch-01.png",
+    visualTreatment: "editorial",
+  },
+  {
     slug: "gravity-playground",
-    code: "01 · 2D PHYSICS SANDBOX",
+    code: "04 · 2D PHYSICS SANDBOX",
     title: "重力实验室 · GRAVITY LAB",
     subtitle: "真实 2D 物理碰撞、积木抛掷与反重力失重交互沙盒",
     category: "physics-3d",
@@ -71,7 +110,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "web-os-studio",
-    code: "02 · INTERACTIVE WEB OS",
+    code: "05 · INTERACTIVE WEB OS",
     title: "云端桌面 · AETHER OS",
     subtitle: "可拖拽多窗口视窗、磁吸 Dock 与实时壁纸切换工作室",
     category: "os-persona",
@@ -84,7 +123,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "scroll-explode",
-    code: "03 · 3D LAYER DISASSEMBLY",
+    code: "06 · 3D LAYER DISASSEMBLY",
     title: "精密解构 · AURA PRO",
     subtitle: "随滚动驱动的 5 层硬件 3D 透视爆炸拆解与结构标注",
     category: "physics-3d",
@@ -97,7 +136,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "particle-morph",
-    code: "04 · GPU PARTICLES",
+    code: "07 · GPU PARTICLES",
     title: "星尘实验室 · AETHER",
     subtitle: "星云、莫比乌斯环与声波矩阵实时 GPU 粒子形变",
     category: "physics-3d",
@@ -110,7 +149,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "morph-studio-3d",
-    code: "05 · 3D MATERIAL STUDIO",
+    code: "08 · 3D MATERIAL STUDIO",
     title: "幻形工坊 · FORMA",
     subtitle: "五套 PBR 材质与几何轮廓一键实时变装工坊",
     category: "physics-3d",
@@ -123,7 +162,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "creator-persona",
-    code: "06 · HOLOGRAPHIC PROFILE",
+    code: "09 · HOLOGRAPHIC PROFILE",
     title: "林序 · 交互设计师",
     subtitle: "3D 倾斜全息名片、作品 Bento 墙与技能图谱",
     category: "os-persona",
@@ -137,7 +176,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "prism-optics",
-    code: "07 · OPTICAL SHADERS",
+    code: "10 · OPTICAL SHADERS",
     title: "棱镜视界 · PRISM",
     subtitle: "长虹玻璃折射、半调点阵与四色流体光学画廊",
     category: "optics-space",
@@ -150,7 +189,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "depth-tunnel",
-    code: "08 · SPATIAL CORRIDOR",
+    code: "11 · SPATIAL CORRIDOR",
     title: "时空回廊 · VORTEX",
     subtitle: "沿真实建筑透视线穿行三维 Z 轴悬浮展廊",
     category: "optics-space",
@@ -163,7 +202,7 @@ const FLAGSHIP_TEMPLATES: FlagshipCardSpec[] = [
   },
   {
     slug: "cinema-stage",
-    code: "09 · CINEMA INTERACTIVE",
+    code: "12 · CINEMA INTERACTIVE",
     title: "光影剧场 · LUMINA",
     subtitle: "开幕幕布、电影视口扩张与速度倾斜画廊",
     category: "optics-space",
@@ -229,10 +268,10 @@ const GALLERY_FILTERS: {
   label: string;
   count: number;
 }[] = [
-  { id: "all", label: "全部精选", count: 17 },
-  { id: "physics-3d", label: "物理与 3D 交互", count: 4 },
+  { id: "all", label: "全部精选", count: 20 },
+  { id: "physics-3d", label: "物理与 3D 交互", count: 5 },
   { id: "os-persona", label: "桌面 OS 与个人名片", count: 2 },
-  { id: "optics-space", label: "光学与空间漫游", count: 3 },
+  { id: "optics-space", label: "光学与空间漫游", count: 5 },
   { id: "classic", label: "经典行业", count: 8 },
 ];
 
@@ -499,7 +538,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 9 High-Interaction Flagships Bento Grid */}
+        {/* 12 High-Interaction Flagships Bento Grid */}
         {visibleFlagships.length > 0 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {visibleFlagships.map((card) => (

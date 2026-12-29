@@ -18,6 +18,21 @@ import {
 } from "@/components/whiteboard";
 import { CinematicPreloader } from "@/components/registry";
 import {
+  LiquidInkRevealTemplate,
+  DEFAULT_LIQUID_INK_CONFIG,
+  LIQUID_INK_SECTIONS,
+} from "@/templates/liquid-ink-reveal";
+import {
+  ScrollytellingReelTemplate,
+  DEFAULT_SCROLLYTELLING_CONFIG,
+  SCROLLYTELLING_SECTIONS,
+} from "@/templates/scrollytelling-reel";
+import {
+  GlobeStorytellerTemplate,
+  DEFAULT_GLOBE_STORYTELLER_CONFIG,
+  GLOBE_STORYTELLER_SECTIONS,
+} from "@/templates/globe-storyteller";
+import {
   GravityPlaygroundTemplate,
   DEFAULT_GRAVITY_PLAYGROUND_CONFIG,
   GRAVITY_PLAYGROUND_SECTIONS,
@@ -134,6 +149,27 @@ interface TemplateRegistryEntry {
 }
 
 const TEMPLATE_MAP: Record<TemplateId, TemplateRegistryEntry> = {
+  "liquid-ink-reveal": {
+    slug: "liquid-ink-reveal",
+    defaultConfig: DEFAULT_LIQUID_INK_CONFIG,
+    sections: LIQUID_INK_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "scrollytelling-reel": {
+    slug: "scrollytelling-reel",
+    defaultConfig: DEFAULT_SCROLLYTELLING_CONFIG,
+    sections: SCROLLYTELLING_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
+  "globe-storyteller": {
+    slug: "globe-storyteller",
+    defaultConfig: DEFAULT_GLOBE_STORYTELLER_CONFIG,
+    sections: GLOBE_STORYTELLER_SECTIONS,
+    isDark: true,
+    isV3Native: true,
+  },
   "gravity-playground": {
     slug: "gravity-playground",
     defaultConfig: DEFAULT_GRAVITY_PLAYGROUND_CONFIG,
@@ -320,6 +356,12 @@ function TemplatePreviewStage({ entry }: { entry: TemplateRegistryEntry }) {
 
   const renderTemplate = () => {
     switch (entry.slug) {
+      case "liquid-ink-reveal":
+        return <LiquidInkRevealTemplate config={effectiveConfig} />;
+      case "scrollytelling-reel":
+        return <ScrollytellingReelTemplate config={effectiveConfig} />;
+      case "globe-storyteller":
+        return <GlobeStorytellerTemplate config={effectiveConfig} />;
       case "gravity-playground":
         return <GravityPlaygroundTemplate config={effectiveConfig} />;
       case "web-os-studio":

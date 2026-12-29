@@ -40,6 +40,9 @@ type CategoryFilter = "all" | MotionCategory;
 const PAGE_SIZE = 12;
 
 const TARGET_TEMPLATES: { id: TemplateId; label: string }[] = [
+  { id: "liquid-ink-reveal", label: "墨境香氛 · MÒ JÌNG" },
+  { id: "scrollytelling-reel", label: "纪年影册 · CHRONICLE" },
+  { id: "globe-storyteller", label: "星球坐标 · ATLAS" },
   { id: "gravity-playground", label: "重力实验室 · GRAVITY LAB" },
   { id: "web-os-studio", label: "云端桌面 · AETHER OS" },
   { id: "scroll-explode", label: "精密解构 · AURA PRO" },
